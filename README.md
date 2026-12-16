@@ -1,2 +1,3 @@
-# khadamati
-Khadamati — Local Services Marketplace with built-in Netlify Functions server
+# Khadamati
+
+Auto-deployed to Netlify with built-in Netlify Functions (`netlify/functions/api.mjs`).

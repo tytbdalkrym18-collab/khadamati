@@ -1,0 +1,26 @@
+{
+  "name": "خدماتي · Khadamati",
+  "short_name": "Khadamati",
+  "description": "خدماتي: الحرفيين والعملاء، نظم وقتك بالصوت، الذكاء الاصطناعي، والحماية Police AI.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFBF5",
+  "theme_color": "#FF6B00",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
