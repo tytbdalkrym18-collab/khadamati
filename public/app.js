@@ -101,6 +101,63 @@ const I18N = {
     error: "حدث خطأ، أعد المحاولة.",
     langChanged: "تم تغيير اللغة",
     talk: "استمع",
+    navAccount: "حسابي · دخول",
+    accountTitle: "حسابي",
+    loginTitle: "تسجيل الدخول",
+    signupTitle: "إنشاء حساب جديد",
+    logout: "تسجيل الخروج",
+    email: "البريد الإلكتروني",
+    password: "كلمة المرور",
+    fullName: "الاسم الكامل",
+    phone: "رقم الهاتف",
+    iAmCustomer: "أنا زبون",
+    iAmCraftsman: "أنا حرفي",
+    login: "دخول",
+    signup: "إنشاء الحساب",
+    haveAccount: "عندك حساب؟",
+    noAccount: "ما عندكش حساب؟",
+    welcomeBack: "مرحبا بيك",
+    adminWelcomeTitle: "أهلا بيك يا مشرف خدماتي!",
+    adminWelcomeMsg: "الخدمة خدامة مزيان! السيرفر الداخلي المجاني نشط، والدخول تاعك ناجح. هذي لوحة التحكم تاعك، وهنا تلقى كل حاجة.",
+    adminDashboard: "لوحة التحكم",
+    myAccount: "معلوماتي",
+    myBookings: "حجوزاتي",
+    noBookings: "ما عندك حتى حجز بعد.",
+    roleLabel: "الصفة",
+    customer: "زبون",
+    craftsman: "حرفي",
+    countryLabel: "البلد",
+    currencyLabel: "العملة",
+    chooseCountry: "اختر بلدك",
+    adminOverview: "نظرة عامة",
+    totalWorkers: "الحرفيين",
+    totalBookings: "الحجوزات",
+    securityTitle: "الأمان · حسابات مشتبه بها",
+    securityNone: "ما كاينش حسابات مشتبه بها. كلشي مزيان!",
+    reasonDuplicateName: "نفس الاسم",
+    reasonDuplicatePhone: "نفس رقم الهاتف",
+    reasonDuplicatePhoto: "نفس الصورة",
+    approve: "موافقة",
+    block: "حظر",
+    blockReason: "السبب: حساب مكرر / مزيّف",
+    reviewed: "تمت المراجعة",
+    feeTitle: "رسوم دخول الحرفي",
+    feeDesc: "الدخول مجاني للزبائن. الحرفي يخلّص مرة وحدة صغيرة في أول دخول. الحرفي اللي ما خلّصش: الذكاء الاصطناعي ما يخدمش معاه، وما يبانش للزبائن.",
+    feeActive: "الرسوم مفعّلة",
+    feeRemoved: "الرسوم مرفوعة (مجاني للجميع)",
+    toggleFee: "تفعيل / رفع الرسوم",
+    payFee: "خلّص رسوم الدخول",
+    feePaid: "خلّصت الرسوم ✓",
+    feeUnpaid: "ما خلّصتش الرسوم",
+    emailDelivery: "إرسال البريد الإلكتروني",
+    emailNotConfigured: "غير مُهيّأ (يحتاج مفتاح مزوّد بريد مجاني)",
+    alarmTitle: "منبّه نظم وقتك",
+    alarmDesc: "سجّل وقتك (عمل، صلاة، نوم...) والمساعد يهدر معاك بالصوت في الوقت المحدد.",
+    addAlarm: "أضف منبّه",
+    alarmOn: "المنبّه مفعّل",
+    alarmOff: "المنبّه متوقف",
+    locationOk: "دخول عادي، بلا مشكل.",
+    locationSuspicious: "تنبيه: دخول من مكان غريب!",
   },
   fr: {
     dir: "ltr",
@@ -187,6 +244,63 @@ const I18N = {
     error: "Une erreur est survenue, réessayez.",
     langChanged: "Langue changée",
     talk: "Écouter",
+    navAccount: "Compte · Connexion",
+    accountTitle: "Mon compte",
+    loginTitle: "Connexion",
+    signupTitle: "Créer un compte",
+    logout: "Déconnexion",
+    email: "E-mail",
+    password: "Mot de passe",
+    fullName: "Nom complet",
+    phone: "Téléphone",
+    iAmCustomer: "Je suis client",
+    iAmCraftsman: "Je suis artisan",
+    login: "Se connecter",
+    signup: "Créer le compte",
+    haveAccount: "Vous avez un compte ?",
+    noAccount: "Pas encore de compte ?",
+    welcomeBack: "Bon retour",
+    adminWelcomeTitle: "Bienvenue, administrateur Khadamati !",
+    adminWelcomeMsg: "Tout est prêt : le serveur interne gratuit fonctionne et votre connexion est réussie. Voici votre tableau de bord.",
+    adminDashboard: "Tableau de bord",
+    myAccount: "Mes informations",
+    myBookings: "Mes réservations",
+    noBookings: "Aucune réservation pour l'instant.",
+    roleLabel: "Rôle",
+    customer: "Client",
+    craftsman: "Artisan",
+    countryLabel: "Pays",
+    currencyLabel: "Devise",
+    chooseCountry: "Choisissez votre pays",
+    adminOverview: "Aperçu",
+    totalWorkers: "Artisans",
+    totalBookings: "Réservations",
+    securityTitle: "Sécurité · Comptes suspects",
+    securityNone: "Aucun compte suspect. Tout est en ordre !",
+    reasonDuplicateName: "Même nom",
+    reasonDuplicatePhone: "Même numéro",
+    reasonDuplicatePhoto: "Même photo",
+    approve: "Approuver",
+    block: "Bloquer",
+    blockReason: "Motif : compte dupliqué / faux",
+    reviewed: "Examiné",
+    feeTitle: "Frais d'entrée artisan",
+    feeDesc: "L'entrée est gratuite pour les clients. L'artisan paie une petite fois à sa première entrée. S'il n'a pas payé : l'IA ne marche pas pour lui et il n'apparaît pas aux clients.",
+    feeActive: "Frais activés",
+    feeRemoved: "Frais retirés (gratuit pour tous)",
+    toggleFee: "Activer / retirer les frais",
+    payFee: "Payer les frais d'entrée",
+    feePaid: "Frais payés ✓",
+    feeUnpaid: "Frais non payés",
+    emailDelivery: "Envoi d'e-mails",
+    emailNotConfigured: "Non configuré (clé d'un fournisseur gratuit requise)",
+    alarmTitle: "Alarme Organise ton temps",
+    alarmDesc: "Enregistrez un moment (travail, prière, sommeil...) et l'assistant vous parle à l'heure prévue.",
+    addAlarm: "Ajouter une alarme",
+    alarmOn: "Alarme activée",
+    alarmOff: "Alarme désactivée",
+    locationOk: "Connexion normale, aucun souci.",
+    locationSuspicious: "Alerte : connexion depuis un lieu inhabituel !",
   },
   en: {
     dir: "ltr",
@@ -273,6 +387,63 @@ const I18N = {
     error: "Something went wrong, please retry.",
     langChanged: "Language changed",
     talk: "Listen",
+    navAccount: "Account · Login",
+    accountTitle: "My account",
+    loginTitle: "Log in",
+    signupTitle: "Create account",
+    logout: "Log out",
+    email: "Email",
+    password: "Password",
+    fullName: "Full name",
+    phone: "Phone number",
+    iAmCustomer: "I am a customer",
+    iAmCraftsman: "I am a craftsman",
+    login: "Log in",
+    signup: "Create account",
+    haveAccount: "Already have an account?",
+    noAccount: "No account yet?",
+    welcomeBack: "Welcome back",
+    adminWelcomeTitle: "Welcome, Khadamati administrator!",
+    adminWelcomeMsg: "All good! The free internal server is running and your login succeeded. Here is your dashboard.",
+    adminDashboard: "Admin dashboard",
+    myAccount: "My information",
+    myBookings: "My bookings",
+    noBookings: "No bookings yet.",
+    roleLabel: "Role",
+    customer: "Customer",
+    craftsman: "Craftsman",
+    countryLabel: "Country",
+    currencyLabel: "Currency",
+    chooseCountry: "Choose your country",
+    adminOverview: "Overview",
+    totalWorkers: "Craftsmen",
+    totalBookings: "Bookings",
+    securityTitle: "Security · Suspected accounts",
+    securityNone: "No suspected accounts. Everything is fine!",
+    reasonDuplicateName: "Same name",
+    reasonDuplicatePhone: "Same phone number",
+    reasonDuplicatePhoto: "Same photo",
+    approve: "Approve",
+    block: "Block",
+    blockReason: "Reason: duplicate / fake account",
+    reviewed: "Reviewed",
+    feeTitle: "Craftsman entry fee",
+    feeDesc: "Entry is free for customers. A craftsman pays a small fee once at first entry. If unpaid: the AI does not work for him and he is not shown to customers.",
+    feeActive: "Fee enabled",
+    feeRemoved: "Fee removed (free for everyone)",
+    toggleFee: "Enable / remove fee",
+    payFee: "Pay entry fee",
+    feePaid: "Fee paid ✓",
+    feeUnpaid: "Fee not paid",
+    emailDelivery: "Email delivery",
+    emailNotConfigured: "Not configured (a free provider key is required)",
+    alarmTitle: "Time Organizer alarm",
+    alarmDesc: "Save a time (work, prayer, sleep...) and the assistant speaks to you at the set time.",
+    addAlarm: "Add alarm",
+    alarmOn: "Alarm on",
+    alarmOff: "Alarm off",
+    locationOk: "Normal login, no problem.",
+    locationSuspicious: "Alert: login from a strange location!",
   },
 };
 
@@ -311,13 +482,36 @@ const state = {
   policeMessages: [],
   timeMessages: [],
   slots: JSON.parse(localStorage.getItem("khadamati.slots") || "[]"),
+  // account / auth
+  user: JSON.parse(localStorage.getItem("khadamati.user") || "null"),
+  authMode: "login", // login | signup
+  authRole: "customer", // customer | craftsman
+  authError: "",
+  // global
+  countries: [],
+  countryCode: localStorage.getItem("khadamati.country") || "DZ",
+  // admin
+  adminUnlocked: sessionStorage.getItem("khadamati.admin") === "1",
+  adminError: "",
+  adminOverview: null,
+  adminWorkers: [],
+  adminSuspects: [],
+  feeStatus: null,
+  emailStatus: null,
+  // time-organizer alarms
+  alarms: JSON.parse(localStorage.getItem("khadamati.alarms") || "[]"),
 };
 
 const t = (key) => (I18N[state.lang] && I18N[state.lang][key]) || I18N.ar[key] || key;
 const catLabel = (cat) => (CATEGORY_LABELS[cat] && CATEGORY_LABELS[cat][state.lang]) || cat;
 const cityLabel = (city) => (CITY_LABELS[city] && CITY_LABELS[city][state.lang]) || city;
 const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const fmtPrice = (n) => new Intl.NumberFormat(state.lang === "ar" ? "ar-DZ" : state.lang === "fr" ? "fr-FR" : "en-US").format(Number(n) || 0);
+const numberLocale = () => (state.lang === "ar" ? "ar-DZ" : state.lang === "fr" ? "fr-FR" : "en-US");
+const fmtPrice = (n) => new Intl.NumberFormat(numberLocale()).format(Number(n) || 0);
+// Global currencies: the price is shown in the currency of the selected country.
+const CURRENCY_BY_COUNTRY = { DZ: "DZD", MA: "MAD", TN: "TND", EG: "EGP", FR: "EUR", US: "USD" };
+const curCode = () => CURRENCY_BY_COUNTRY[state.countryCode] || "DZD";
+const money = (n) => `${fmtPrice(n)} ${curCode()}`;
 
 /* ------------------------------------------------------------------ voice (free Web Speech API) */
 const VOICE_LOCALE = { ar: "ar-SA", fr: "fr-FR", en: "en-US" };
@@ -330,13 +524,24 @@ if ("speechSynthesis" in window) {
   loadVoices();
   window.speechSynthesis.onvoiceschanged = loadVoices;
 }
+// Free browser voices only. We prefer a MALE voice in every language.
+const MALE_VOICE_HINTS = [
+  "majed", "maged", "hamza", "tarik", "tariq", "hassan", "ali", "male", "man",
+  "thomas", "henri", "guillaume", "nicolas", "paul", "david", "george", "daniel",
+  "mark", "alex", "fred", "james", "guy", "youssef", "khalid", "naayf",
+];
 function pickVoice(lang) {
   if (!voicesCache.length) loadVoices();
   const want = VOICE_LOCALE[lang] || "en-US";
   const base = want.split("-")[0];
+  const inLang = voicesCache.filter((v) => v.lang === want).length
+    ? voicesCache.filter((v) => v.lang === want)
+    : voicesCache.filter((v) => v.lang && v.lang.toLowerCase().startsWith(base));
+  const isMale = (v) => MALE_VOICE_HINTS.some((h) => String(v.name || "").toLowerCase().includes(h));
   return (
+    inLang.find(isMale) || // prefer a male voice first
     voicesCache.find((v) => v.lang === want) ||
-    voicesCache.find((v) => v.lang && v.lang.toLowerCase().startsWith(base)) ||
+    inLang[0] ||
     null
   );
 }
@@ -438,6 +643,8 @@ const ICON = {
   close: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   chat: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H8l-5 3 1.5-4.5A8 8 0 1 1 21 12Z"/></svg>',
   whatsapp: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.7-.1-.4-.1-.9-.3-1.5-.6-2.6-1.1-4.3-3.8-4.4-4-.1-.2-1.1-1.4-1.1-2.7s.7-1.9 1-2.2c.2-.2.4-.3.6-.3h.4c.1 0 .3 0 .5.4l.7 1.6c.1.1.1.3 0 .4l-.3.4-.3.3c-.1.1-.2.3-.1.5.1.2.6 1 1.3 1.6.9.8 1.6 1 1.8 1.1.2.1.3.1.5-.1l.6-.7c.1-.2.3-.2.5-.1l1.5.7c.2.1.4.2.4.3.1.2.1.9-.1 1.4Z"/></svg>',
+  user: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  lock: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
 };
 
 /* ------------------------------------------------------------------ toast */
@@ -460,6 +667,8 @@ function parseRoute() {
   if (parts[0] === "time-organizer") return { name: "time" };
   if (parts[0] === "police-ai") return { name: "police" };
   if (parts[0] === "ai-helper") return { name: "ai" };
+  if (parts[0] === "account") return { name: "account" };
+  if (parts[0] === "admin") return { name: "admin" };
   return { name: "home" };
 }
 function navigate(path) { location.hash = path; }
@@ -650,6 +859,20 @@ function pageTime() {
       </div>
 
       <div class="panel">
+        <h3 class="section-title" style="font-size:16px">${ICON.clock} ${t("alarmTitle")}</h3>
+        <p class="muted" style="margin:6px 0 12px;line-height:1.7">${t("alarmDesc")}</p>
+        <form id="alarm-form" class="stack">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div class="field"><label>${t("time")}</label><input class="input-field" type="time" name="alarmTime" value="22:00" required /></div>
+            <div class="field"><label>${t("slotLabel")}</label><input class="input-field" name="alarmTitle" placeholder="${t("slotPlaceholder")}" required /></div>
+          </div>
+          <button class="btn-primary" type="submit">${t("addAlarm")}</button>
+        </form>
+        <hr class="divider"/>
+        <div class="slot-list">${alarmsHtml()}</div>
+      </div>
+
+      <div class="panel">
         <h3 class="section-title" style="font-size:16px">${t("askAi")}</h3>
         ${voiceControls("time")}
         <div class="chat-box" id="time-chat" style="margin-top:12px"></div>
@@ -675,6 +898,17 @@ function slotsHtml() {
       <span class="slot-time">${escapeHtml(s.time)}</span>
       <span class="slot-title">${escapeHtml(s.title)}</span>
       <button class="btn-ghost" data-del-slot="${i}" style="min-height:32px;padding:4px 10px;color:#991b1b">${t("delete")}</button>
+    </div>`).join("");
+}
+
+function alarmsHtml() {
+  if (!state.alarms.length) return `<div class="empty" style="padding:20px">${t("noSlots")}</div>`;
+  return state.alarms
+    .map((a, i) => `<div class="slot">
+      <span class="slot-time">${escapeHtml(a.time)}</span>
+      <span class="slot-title">${escapeHtml(a.title)}</span>
+      <button class="btn-ghost" data-toggle-alarm="${i}" style="min-height:32px;padding:4px 10px">${a.on ? t("alarmOn") : t("alarmOff")}</button>
+      <button class="btn-ghost" data-del-alarm="${i}" style="min-height:32px;padding:4px 10px;color:#991b1b">${t("delete")}</button>
     </div>`).join("");
 }
 
@@ -723,7 +957,202 @@ function pageAi() {
   </main>`;
 }
 
-/* ------------------------------------------------------------------ assistant (floating) */
+/* ------------------------------------------------------------------ account / auth */
+const FALLBACK_COUNTRIES = [
+  { code: "DZ", name: { ar: "الجزائر", fr: "Algérie", en: "Algeria" }, currency: "DZD", language: "ar" },
+  { code: "MA", name: { ar: "المغرب", fr: "Maroc", en: "Morocco" }, currency: "MAD", language: "ar" },
+  { code: "TN", name: { ar: "تونس", fr: "Tunisie", en: "Tunisia" }, currency: "TND", language: "ar" },
+  { code: "EG", name: { ar: "مصر", fr: "Égypte", en: "Egypt" }, currency: "EGP", language: "ar" },
+  { code: "FR", name: { ar: "فرنسا", fr: "France", en: "France" }, currency: "EUR", language: "fr" },
+  { code: "US", name: { ar: "أمريكا", fr: "États-Unis", en: "United States" }, currency: "USD", language: "en" },
+];
+const countryList = () => (state.countries.length ? state.countries : FALLBACK_COUNTRIES);
+const countryName = (c) => (c.name && c.name[state.lang]) || c.name && c.name.en || c.code;
+
+function countrySelect() {
+  return `<div class="field"><label>${t("countryLabel")} · ${t("currencyLabel")}</label>
+    <select class="input-field" data-action="country">
+      ${countryList().map((c) => `<option value="${c.code}" ${state.countryCode === c.code ? "selected" : ""}>${escapeHtml(countryName(c))} · ${c.currency}</option>`).join("")}
+    </select>
+  </div>`;
+}
+
+function authForm() {
+  const isSignup = state.authMode === "signup";
+  return `
+  <form id="auth-form" class="stack" style="margin-top:14px">
+    <div class="chips">
+      <button type="button" class="pill ${!isSignup ? "active" : ""}" data-auth-mode="login">${t("loginTitle")}</button>
+      <button type="button" class="pill ${isSignup ? "active" : ""}" data-auth-mode="signup">${t("signupTitle")}</button>
+    </div>
+    ${isSignup ? `
+    <div class="chips">
+      <button type="button" class="pill ${state.authRole === "customer" ? "active" : ""}" data-auth-role="customer">${t("iAmCustomer")}</button>
+      <button type="button" class="pill ${state.authRole === "craftsman" ? "active" : ""}" data-auth-role="craftsman">${t("iAmCraftsman")}</button>
+    </div>
+    <div class="field"><label>${t("fullName")}</label><input class="input-field" name="fullName" required /></div>
+    <div class="field"><label>${t("phone")}</label><input class="input-field" name="phone" inputmode="tel" required /></div>` : ""}
+    <div class="field"><label>${t("email")}</label><input class="input-field" type="email" name="email" required /></div>
+    <div class="field"><label>${t("password")}</label><input class="input-field" type="password" name="password" minlength="4" required /></div>
+    ${countrySelect()}
+    ${state.authError ? `<p style="color:#b91c1c;font-weight:700;font-size:13px;margin:0">${escapeHtml(state.authError)}</p>` : ""}
+    <button class="btn-primary" type="submit">${isSignup ? t("signup") : t("login")}</button>
+  </form>`;
+}
+
+function pageAccount() {
+  const u = state.user;
+  if (!u) {
+    return `
+    <main class="page container has-bottom-nav" dir="${t("dir")}">
+      <div class="section-head" style="margin-top:0">
+        <div style="display:flex;gap:12px;align-items:center">
+          <span style="display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--k-navy);color:#fff">${ICON.user}</span>
+          <div><h2 class="section-title">${t(state.authMode === "signup" ? "signupTitle" : "loginTitle")}</h2><p class="section-sub">${t("welcomeBack")}, Khadamati</p></div>
+        </div>
+      </div>
+      <div class="panel" style="max-width:520px">${authForm()}</div>
+    </main>`;
+  }
+  const role = u.role === "admin" ? t("adminDashboard") : u.role === "craftsman" ? t("craftsman") : t("customer");
+  return `
+  <main class="page container has-bottom-nav" dir="${t("dir")}">
+    <div class="section-head" style="margin-top:0">
+      <div style="display:flex;gap:12px;align-items:center">
+        <span style="display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--k-orange);color:#fff">${ICON.user}</span>
+        <div><h2 class="section-title">${t("accountTitle")}</h2><p class="section-sub">${t("welcomeBack")}, ${escapeHtml(u.fullName || u.email)}</p></div>
+      </div>
+      <button class="btn-ghost" data-action="logout">${t("logout")}</button>
+    </div>
+
+    ${u.role === "admin" ? `
+    <div class="panel" style="border-color:var(--k-orange);background:var(--k-orange-soft);margin-bottom:18px">
+      <h3 class="section-title" style="font-size:18px">${t("adminWelcomeTitle")}</h3>
+      <p class="muted" style="line-height:1.8;margin:8px 0 14px">${t("adminWelcomeMsg")}</p>
+      <a class="btn-primary" href="#/admin">${ICON.lock} ${t("adminDashboard")}</a>
+    </div>` : ""}
+
+    ${u.role === "craftsman" ? `
+    <div class="panel" style="margin-bottom:18px">
+      <h3 class="section-title" style="font-size:16px">${t("feeTitle")}</h3>
+      <p class="muted" style="line-height:1.7;margin:8px 0 12px">${t("feeDesc")}</p>
+      ${u.feePaid ? `<span class="badge">${t("feePaid")}</span>` : `<button class="btn-primary" data-action="pay-fee">${t("payFee")}</button>`}
+    </div>` : ""}
+
+    <div class="panel" style="max-width:560px">
+      <h3 class="section-title" style="font-size:16px">${t("myAccount")}</h3>
+      <div class="meta-row" style="margin-top:12px">
+        <span>${t("fullName")}: <b>${escapeHtml(u.fullName || "-")}</b></span>
+        <span>${t("email")}: <b>${escapeHtml(u.email)}</b></span>
+        <span>${t("roleLabel")}: <b>${role}</b></span>
+      </div>
+      <div style="margin-top:14px">${countrySelect()}</div>
+    </div>
+
+    <div class="section-head"><h2 class="section-title" style="font-size:18px">${t("myBookings")}</h2></div>
+    <div class="cards-grid" id="my-bookings"><div class="empty">${t("loading")}</div></div>
+  </main>`;
+}
+
+/* ------------------------------------------------------------------ admin dashboard */
+const ADMIN_EMAIL = "khadamati.dz.admin@gmail.com";
+
+function adminLock() {
+  const isAdminUser = state.user && state.user.role === "admin";
+  if (!isAdminUser) {
+    return `<main class="page container has-bottom-nav" dir="${t("dir")}">
+      <div class="panel" style="max-width:520px;margin-top:20px">
+        <h2 class="section-title">${t("adminDashboard")}</h2>
+        <p class="muted" style="line-height:1.8">${t("adminWelcomeTitle")}</p>
+        <a class="btn-primary" href="#/account" style="margin-top:12px">${ICON.user} ${t("loginTitle")}</a>
+      </div></main>`;
+  }
+  const hasPin = !!localStorage.getItem("khadamati.adminPin");
+  return `<main class="page container has-bottom-nav" dir="${t("dir")}">
+    <div class="panel" style="max-width:480px;margin-top:20px">
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">
+        <span style="display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--k-navy);color:#fff">${ICON.lock}</span>
+        <h2 class="section-title">${t("adminDashboard")}</h2>
+      </div>
+      <p class="muted">${hasPin ? t("password") : t("signupTitle")}</p>
+      <form id="admin-unlock-form" class="stack" style="margin-top:12px">
+        <div class="field"><label>${t("password")}</label><input class="input-field" type="password" name="pin" minlength="4" required /></div>
+        ${state.adminError ? `<p style="color:#b91c1c;font-weight:700;font-size:13px;margin:0">${escapeHtml(state.adminError)}</p>` : ""}
+        <button class="btn-primary" type="submit">${hasPin ? t("login") : t("signup")}</button>
+      </form>
+    </div></main>`;
+}
+
+function pageAdmin() {
+  if (!state.adminUnlocked) return adminLock();
+  const ov = state.adminOverview || {};
+  const fee = state.feeStatus || {};
+  const email = state.emailStatus || {};
+  const suspects = state.adminSuspects || [];
+  return `
+  <main class="page container has-bottom-nav" dir="${t("dir")}">
+    <div class="section-head" style="margin-top:0">
+      <div style="display:flex;gap:12px;align-items:center">
+        <span style="display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--k-orange);color:#fff">${ICON.shield}</span>
+        <div><h2 class="section-title">${t("adminDashboard")}</h2><p class="section-sub">${t("adminWelcomeTitle")}</p></div>
+      </div>
+      <button class="btn-ghost" data-action="admin-lock">${t("logout")}</button>
+    </div>
+
+    <div class="panel" style="border-color:var(--k-orange);background:var(--k-orange-soft);margin-bottom:18px">
+      <p class="muted" style="line-height:1.8;margin:0">${t("adminWelcomeMsg")}</p>
+    </div>
+
+    <div class="section-head"><h2 class="section-title" style="font-size:18px">${t("adminOverview")}</h2></div>
+    <div class="admin-stats">
+      <div class="stat-card"><strong>${ov.workerCount ?? "-"}</strong><span>${t("totalWorkers")}</span></div>
+      <div class="stat-card"><strong>${ov.bookingCount ?? "-"}</strong><span>${t("totalBookings")}</span></div>
+      <div class="stat-card"><strong>${suspects.length}</strong><span>${t("securityTitle")}</span></div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h3 class="section-title" style="font-size:16px">${t("feeTitle")}</h3>
+      <p class="muted" style="line-height:1.7;margin:8px 0 12px">${t("feeDesc")}</p>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <span class="badge">${fee.smallFeeEnabled ? t("feeActive") : t("feeRemoved")}</span>
+        <button class="btn-secondary" data-action="toggle-fee" data-fee="${fee.smallFeeEnabled ? "0" : "1"}">${t("toggleFee")}</button>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h3 class="section-title" style="font-size:16px">${t("emailDelivery")}</h3>
+      <p class="muted" style="margin:8px 0 0">${email.configured ? `✓ ${email.provider || ""}` : t("emailNotConfigured")}</p>
+    </div>
+
+    <div class="section-head"><h2 class="section-title" style="font-size:18px">${t("securityTitle")}</h2></div>
+    <div class="suspects-list">
+      ${suspects.length ? suspects.map((s) => `
+        <div class="suspect">
+          <img src="${escapeHtml(s.photoUrl || "/images/worker-plumber.jpg")}" alt="${escapeHtml(s.name || "")}" />
+          <div class="suspect-info">
+            <strong>${escapeHtml(s.name || "")}</strong>
+            <span class="muted">${escapeHtml(s.phone || "-")}</span>
+            <span class="suspect-reason">${escapeHtml(reasonText(s.reason))}</span>
+          </div>
+          <div class="suspect-actions">
+            <button class="btn-primary" data-action="suspect-approve" data-id="${escapeHtml(s.id)}" data-worker="${s.workerId ?? ""}">${t("approve")}</button>
+            <button class="btn-secondary" data-action="suspect-block" data-id="${escapeHtml(s.id)}" data-worker="${s.workerId ?? ""}">${t("block")}</button>
+          </div>
+        </div>`).join("") : `<div class="empty">${t("securityNone")}</div>`}
+    </div>
+  </main>`;
+}
+
+function reasonText(reason) {
+  const map = {
+    duplicate_name: t("reasonDuplicateName"),
+    duplicate_phone: t("reasonDuplicatePhone"),
+    duplicate_photo: t("reasonDuplicatePhoto"),
+  };
+  return map[reason] || reason || t("blockReason");
+}
+
+
 function assistantPanel() {
   return `<div class="assistant-panel">
     <div class="assistant-head">
@@ -769,6 +1198,8 @@ function render() {
   else if (route.name === "time") page = pageTime();
   else if (route.name === "police") page = pagePolice();
   else if (route.name === "ai") page = pageAi();
+  else if (route.name === "account") page = pageAccount();
+  else if (route.name === "admin") page = pageAdmin();
 
   const root = document.getElementById("root");
   root.className = "app-shell";
@@ -802,7 +1233,7 @@ function render() {
           { href: "#/services", name: "services", icon: ICON.tools, label: t("navWorkers") },
           { href: "#/time-organizer", name: "time", icon: ICON.clock, label: t("navTime") },
           { href: "#/police-ai", name: "police", icon: ICON.shield, label: t("navPoliceShort") },
-          { href: "#/ai-helper", name: "ai", icon: ICON.spark, label: t("navAiShort") },
+          { href: "#/account", name: "account", icon: ICON.user, label: state.user ? t("accountTitle") : t("navAccount") },
         ].map((n) => `<a href="${n.href}" class="${currentNavName() === n.name ? "active" : ""}">${n.icon}<span>${n.label}</span></a>`).join("")}
       </div>
     </nav>
@@ -812,6 +1243,10 @@ function render() {
   bindEvents();
   renderConversations();
   renderVoiceIndicators();
+
+  // Lazy-load data for the account and admin pages.
+  if (route.name === "admin" && state.adminUnlocked && !state.adminLoadTried) loadAdminData();
+  if (route.name === "account" && state.user) loadMyBookings();
 }
 
 function renderVoiceIndicators() {
@@ -946,11 +1381,264 @@ function bindEvents() {
 
   const assistantForm = document.getElementById("assistant-form");
   if (assistantForm) assistantForm.addEventListener("submit", (e) => { e.preventDefault(); const v = new FormData(assistantForm).get("question"); assistantForm.reset(); sendAssistant(v); });
+
+  // account / auth
+  root.querySelectorAll("[data-auth-mode]").forEach((btn) =>
+    btn.addEventListener("click", () => { state.authMode = btn.dataset.authMode; state.authError = ""; render(); }));
+  root.querySelectorAll("[data-auth-role]").forEach((btn) =>
+    btn.addEventListener("click", () => { state.authRole = btn.dataset.authRole; render(); }));
+  root.querySelectorAll("[data-action='country']").forEach((sel) =>
+    sel.addEventListener("change", () => {
+      state.countryCode = sel.value;
+      localStorage.setItem("khadamati.country", state.countryCode);
+      const c = countryList().find((x) => x.code === state.countryCode);
+      if (c && c.language) setLanguage(c.language);
+      else render();
+    }));
+  const authForm = document.getElementById("auth-form");
+  if (authForm) authForm.addEventListener("submit", submitAuth);
+  root.querySelectorAll("[data-action='logout']").forEach((btn) =>
+    btn.addEventListener("click", logout));
+  root.querySelectorAll("[data-action='pay-fee']").forEach((btn) =>
+    btn.addEventListener("click", payFee));
+
+  // admin dashboard
+  const adminUnlock = document.getElementById("admin-unlock-form");
+  if (adminUnlock) adminUnlock.addEventListener("submit", submitAdminUnlock);
+  root.querySelectorAll("[data-action='admin-lock']").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      state.adminUnlocked = false;
+      sessionStorage.removeItem("khadamati.admin");
+      render();
+    }));
+  root.querySelectorAll("[data-action='toggle-fee']").forEach((btn) =>
+    btn.addEventListener("click", () => toggleFee(btn.dataset.fee === "1")));
+  root.querySelectorAll("[data-action='suspect-approve']").forEach((btn) =>
+    btn.addEventListener("click", () => reviewSuspect(btn.dataset.id, btn.dataset.worker, "approve")));
+  root.querySelectorAll("[data-action='suspect-block']").forEach((btn) =>
+    btn.addEventListener("click", () => reviewSuspect(btn.dataset.id, btn.dataset.worker, "block")));
+
+  // time-organizer alarms
+  const alarmForm = document.getElementById("alarm-form");
+  if (alarmForm) alarmForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const fd = new FormData(alarmForm);
+    state.alarms.push({ time: String(fd.get("alarmTime")), title: String(fd.get("alarmTitle")).trim(), on: true });
+    localStorage.setItem("khadamati.alarms", JSON.stringify(state.alarms));
+    render();
+  });
+  root.querySelectorAll("[data-del-alarm]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      state.alarms.splice(Number(btn.dataset.delAlarm), 1);
+      localStorage.setItem("khadamati.alarms", JSON.stringify(state.alarms));
+      render();
+    }));
+  root.querySelectorAll("[data-toggle-alarm]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const a = state.alarms[Number(btn.dataset.toggleAlarm)];
+      if (a) a.on = !a.on;
+      localStorage.setItem("khadamati.alarms", JSON.stringify(state.alarms));
+      render();
+    }));
 }
 
 function applyFilters() {
   computeFiltered();
   render();
+}
+
+/* ------------------------------------------------------------------ account actions */
+async function submitAuth(e) {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const fd = new FormData(form);
+  const email = String(fd.get("email") || "").trim().toLowerCase();
+  const password = String(fd.get("password") || "");
+  state.authError = "";
+  try {
+    let user;
+    if (state.authMode === "signup") {
+      const fullName = String(fd.get("fullName") || "").trim();
+      const phone = String(fd.get("phone") || "").trim();
+      const acc = await api("/auth/signup", { method: "POST", body: JSON.stringify({ email, password, fullName, countryCode: state.countryCode }) });
+      user = { ...acc.user };
+      if (state.authRole === "craftsman") {
+        user.role = "craftsman";
+        const reg = await api("/craftsman/register", { method: "POST", body: JSON.stringify({ email, name: fullName, phone, countryCode: state.countryCode }) });
+        user.feePaid = !!reg.feePaid;
+        user.needsFee = !!reg.feeRequired && !reg.feePaid;
+      }
+    } else {
+      const res = await api("/auth/login", { method: "POST", body: JSON.stringify({ email, password, countryCode: state.countryCode }) });
+      user = res.user;
+    }
+    state.user = user;
+    localStorage.setItem("khadamati.user", JSON.stringify(user));
+
+    let suspicious = false;
+    try {
+      const lc = await api("/security/location-check", { method: "POST", body: JSON.stringify({ email, countryCode: state.countryCode }) });
+      suspicious = !!lc.suspicious;
+    } catch (_e) { /* ignore */ }
+
+    if (user.role === "admin") {
+      state.adminUnlocked = false;
+      showToast(t("adminWelcomeTitle"));
+      speak(`${t("adminWelcomeTitle")} ${t("adminWelcomeMsg")}`);
+      navigate("/admin");
+    } else {
+      showToast(suspicious ? t("locationSuspicious") : t("welcomeBack"));
+      speak(suspicious ? t("locationSuspicious") : `${t("welcomeBack")} ${user.fullName || ""}`);
+      render();
+    }
+  } catch (err) {
+    state.authError = t("error");
+    render();
+  }
+}
+
+function logout() {
+  state.user = null;
+  localStorage.removeItem("khadamati.user");
+  state.adminUnlocked = false;
+  sessionStorage.removeItem("khadamati.admin");
+  showToast(t("logout"));
+  render();
+}
+
+async function payFee() {
+  if (!state.user) return;
+  try {
+    await api("/craftsman/pay", { method: "POST", body: JSON.stringify({ email: state.user.email }) });
+    state.user.feePaid = true;
+    state.user.needsFee = false;
+    localStorage.setItem("khadamati.user", JSON.stringify(state.user));
+    showToast(t("feePaid"));
+    speak(t("feePaid"));
+  } catch (_e) { showToast(t("error")); }
+  render();
+}
+
+/* ------------------------------------------------------------------ admin actions */
+function submitAdminUnlock(e) {
+  e.preventDefault();
+  const pin = String(new FormData(e.currentTarget).get("pin") || "").trim();
+  const stored = localStorage.getItem("khadamati.adminPin");
+  state.adminError = "";
+  if (!stored) {
+    if (pin.length < 4) { state.adminError = t("error"); render(); return; }
+    localStorage.setItem("khadamati.adminPin", pin);
+    unlockAdmin();
+  } else if (pin === stored) {
+    unlockAdmin();
+  } else {
+    state.adminError = t("error");
+    render();
+  }
+}
+function unlockAdmin() {
+  state.adminUnlocked = true;
+  sessionStorage.setItem("khadamati.admin", "1");
+  loadAdminData();
+  render();
+}
+async function loadAdminData() {
+  state.adminLoadTried = true;
+  try {
+    const [ov, sec, workers, fee, email] = await Promise.all([
+      api("/admin/overview"),
+      api("/security/similar-profiles"),
+      api("/admin/workers"),
+      api("/platform-fee/status"),
+      api("/admin/email/readiness"),
+    ]);
+    state.adminOverview = ov;
+    state.adminSuspects = sec.suspects || [];
+    state.blockVoiceMessage = sec.blockVoiceMessage || "";
+    state.adminWorkers = workers.workers || [];
+    state.feeStatus = fee;
+    state.emailStatus = email;
+  } catch (_e) { /* keep whatever we have */ }
+  render();
+}
+async function toggleFee(enabled) {
+  try {
+    const res = await api("/admin/platform-fee", { method: "PATCH", body: JSON.stringify({ smallFeeEnabled: enabled, smallFeeDzd: 100 }) });
+    state.feeStatus = res;
+    const msg = enabled ? t("feeActive") : t("feeRemoved");
+    showToast(msg);
+    speak(msg);
+  } catch (_e) { showToast(t("error")); }
+  render();
+}
+async function reviewSuspect(id, workerId, action) {
+  try {
+    await api("/admin/security/review", { method: "POST", body: JSON.stringify({ id, workerId: workerId ? Number(workerId) : null, action, reason: action === "block" ? "duplicate/fake" : "" }) });
+    state.adminSuspects = (state.adminSuspects || []).filter((s) => String(s.id) !== String(id));
+    const msg = action === "block" ? (state.blockVoiceMessage || t("block")) : t("approve");
+    showToast(msg);
+    speak(msg);
+  } catch (_e) { showToast(t("error")); }
+  render();
+}
+
+async function loadMyBookings() {
+  const box = document.getElementById("my-bookings");
+  if (!box) return;
+  try {
+    const list = await api("/bookings");
+    box.innerHTML = Array.isArray(list) && list.length
+      ? list.map((b) => `<div class="card"><strong>${escapeHtml(b.workerName || "")}</strong>
+          <p class="muted" style="margin:6px 0 0">${escapeHtml(b.bookingDate || "")} · ${escapeHtml(b.bookingTime || "")}</p>
+          <p class="muted" style="margin:4px 0 0">${t("yourCode")}: ${escapeHtml(b.lookupCode || "")}</p></div>`).join("")
+      : `<div class="empty">${t("noBookings")}</div>`;
+  } catch (_e) {
+    box.innerHTML = `<div class="empty">${t("noBookings")}</div>`;
+  }
+}
+
+/* ------------------------------------------------------------------ تظم وقتك alarms (for everyone) */
+const alarmFired = {};
+function alarmMessage(title) {
+  const name = String(title || "").trim();
+  if (!name) return t("alarmTitle");
+  const cheers = {
+    ar: `حان وقت ${name}! الله يعطيك الصحة، نظّم وقتك وربح صحتك.`,
+    fr: `C'est l'heure : ${name} ! Bravo, organisez bien votre temps.`,
+    en: `It's time for ${name}! Great job, keep your time organized.`,
+  };
+  return cheers[state.lang] || cheers.en;
+}
+function ringAlarm(a) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AC();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g);
+    g.connect(ctx.destination);
+    o.type = "sine";
+    o.frequency.value = 880;
+    g.gain.value = 0.15;
+    o.start();
+    setTimeout(() => { try { o.stop(); ctx.close(); } catch (_e) { /* ignore */ } }, 1500);
+  } catch (_e) { /* audio not available */ }
+  const msg = alarmMessage(a.title);
+  speak(msg);
+  showToast(msg);
+}
+function checkAlarms() {
+  if (!state.alarms.length) return;
+  const now = new Date();
+  const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const day = now.toISOString().slice(0, 10);
+  state.alarms.forEach((a) => {
+    if (!a.on || a.time !== hhmm) return;
+    const key = `${day} ${a.time}`;
+    if (alarmFired[key]) return;
+    alarmFired[key] = true;
+    ringAlarm(a);
+  });
 }
 
 /* ------------------------------------------------------------------ actions */
@@ -1166,7 +1854,13 @@ function setLanguage(lang) {
 async function boot() {
   window.addEventListener("hashchange", render);
   await loadWorkers();
+  try {
+    const res = await api("/countries");
+    if (res && Array.isArray(res.countries) && res.countries.length) state.countries = res.countries;
+  } catch (_e) { /* fallback list is already available */ }
   render();
+  // تظم وقتك alarms: check every 30s so an alarm rings and the assistant speaks.
+  setInterval(checkAlarms, 30000);
   if ("serviceWorker" in navigator && navigator.serviceWorker) {
     // updateViaCache:"none" always fetches the newest sw.js (never an old cached copy).
     navigator.serviceWorker

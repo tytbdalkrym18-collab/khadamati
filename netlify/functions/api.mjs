@@ -58,6 +58,58 @@ let warnings = [];
 let platformFee = { smallFeeEnabled: true, smallFeeDzd: 100, updatedAt: new Date().toISOString() };
 const accounts = new Map();
 
+// --- Security AI / moderation state -----------------------------------------
+// Craftsman profiles (registered) used to detect similar/fake/duplicate accounts.
+const craftProfiles = [];
+// Worker ids that are blocked (fake/duplicate). Blocked craftsmen cannot enter,
+// their service is removed from the marketplace and they cannot be booked.
+const blockedWorkerIds = new Set();
+// Reviewed accounts (id -> 'approved' | 'blocked') so they stop showing as suspects.
+const reviewedProfiles = new Map();
+// Craftsman entry fee state: email -> { paid: bool, paidAt }.
+const craftsmanFees = new Map();
+
+// Countries + currencies supported by the global app (free, no external API).
+const COUNTRIES = [
+  { code: 'DZ', name: { ar: 'الجزائر', fr: 'Algérie', en: 'Algeria' }, currency: 'DZD', rate: 1, language: 'ar' },
+  { code: 'MA', name: { ar: 'المغرب', fr: 'Maroc', en: 'Morocco' }, currency: 'MAD', rate: 0.074, language: 'ar' },
+  { code: 'TN', name: { ar: 'تونس', fr: 'Tunisie', en: 'Tunisia' }, currency: 'TND', rate: 0.023, language: 'ar' },
+  { code: 'EG', name: { ar: 'مصر', fr: 'Égypte', en: 'Egypt' }, currency: 'EGP', rate: 0.37, language: 'ar' },
+  { code: 'FR', name: { ar: 'فرنسا', fr: 'France', en: 'France' }, currency: 'EUR', rate: 0.0069, language: 'fr' },
+  { code: 'US', name: { ar: 'أمريكا', fr: 'États-Unis', en: 'United States' }, currency: 'USD', rate: 0.0074, language: 'en' },
+];
+
+function normKey(s) {
+  return String(s || '').toLowerCase().replace(/\s+/g, ' ').replace(/[^a-z0-9\u0600-\u06FF ]/g, '').trim();
+}
+
+// Security AI: find similar / duplicate / fake profiles (same name, phone or photo).
+function findSimilarProfiles() {
+  const all = [...craftProfiles, ...workers.map((w) => ({
+    id: `w-${w.id}`, workerId: w.id, name: w.name, phone: w.whatsappPhone || '',
+    photoUrl: w.photoUrl || '', category: w.category, city: w.city,
+  }))];
+  const groups = { name: {}, phone: {}, photo: {} };
+  all.forEach((p) => {
+    const n = normKey(p.name);
+    const ph = String(p.phone || '').replace(/\D/g, '');
+    const img = p.photoUrl || '';
+    if (n) (groups.name[n] = groups.name[n] || []).push(p);
+    if (ph) (groups.phone[ph] = groups.phone[ph] || []).push(p);
+    if (img) (groups.photo[img] = groups.photo[img] || []).push(p);
+  });
+  const suspects = new Map();
+  const flag = (p, reason) => {
+    const existing = suspects.get(p.id) || { ...p, reasons: [] };
+    if (!existing.reasons.includes(reason)) existing.reasons.push(reason);
+    suspects.set(p.id, existing);
+  };
+  Object.values(groups.name).forEach((g) => { if (g.length > 1) g.forEach((p) => flag(p, 'duplicate_name')); });
+  Object.values(groups.phone).forEach((g) => { if (g.length > 1) g.forEach((p) => flag(p, 'duplicate_phone')); });
+  Object.values(groups.photo).forEach((g) => { if (g.length > 1) g.forEach((p) => flag(p, 'duplicate_photo')); });
+  return Array.from(suspects.values()).filter((s) => !reviewedProfiles.has(s.id));
+}
+
 function simpleHash(input) {
   let h = 2166136261;
   for (let i = 0; i < input.length; i += 1) {
@@ -224,7 +276,7 @@ export async function handler(event) {
       return json(401, { ok: false, error: 'البريد الإلكتروني أو كلمة المرور غير صحيحة' });
     }
     if (!existing) {
-      accounts.set(email, { email, hash, role: isAdmin ? 'admin' : 'user', createdAt: new Date().toISOString() });
+      accounts.set(email, { email, hash, role: isAdmin ? 'admin' : 'user', homeCountry: String(body.countryCode || 'DZ').toUpperCase(), createdAt: new Date().toISOString() });
     }
     const role = isAdmin ? 'admin' : 'user';
     return json(200, {
@@ -249,7 +301,7 @@ export async function handler(event) {
     }
     const isAdmin = email === ADMIN_EMAIL;
     const role = isAdmin ? 'admin' : 'user';
-    accounts.set(email, { email, hash: simpleHash(`${email}::${password}`), role, createdAt: new Date().toISOString() });
+    accounts.set(email, { email, hash: simpleHash(`${email}::${password}`), role, homeCountry: String(body.countryCode || 'DZ').toUpperCase(), createdAt: new Date().toISOString() });
     return json(201, {
       ok: true,
       role,
@@ -269,6 +321,8 @@ export async function handler(event) {
     const category = String(query.category || '').trim();
     const countryCode = String(query.countryCode || 'DZ').toUpperCase();
     const list = workers.filter((w) => {
+      if (blockedWorkerIds.has(w.id)) return false; // blocked fake/duplicate removed
+      if (w.ownerEmail && !(craftsmanFees.get(w.ownerEmail) && craftsmanFees.get(w.ownerEmail).paid)) return false; // unpaid craftsman hidden
       if (w.countryCode.toUpperCase() !== countryCode) return false;
       if (category && w.category !== category) return false;
       if (city && w.city !== city) return false;
@@ -551,6 +605,95 @@ export async function handler(event) {
         { plan: 'business', amount: code === 'DZ' ? 500 : 15, jobLimit: 500 },
       ],
     });
+  }
+
+  // --- Global app: countries + currencies -----------------------------------
+  if (normalizedPath === '/api/countries' && method === 'GET') {
+    return json(200, { countries: COUNTRIES, default: 'DZ' });
+  }
+
+  // --- Strange-location login detection -------------------------------------
+  if (normalizedPath === '/api/security/location-check' && method === 'POST') {
+    const email = String(body.email || '').toLowerCase();
+    const country = String(body.countryCode || 'DZ').toUpperCase();
+    const acc = accounts.get(email);
+    const home = acc && acc.homeCountry ? acc.homeCountry : country;
+    const suspicious = !!acc && acc.homeCountry && acc.homeCountry !== country;
+    return json(200, { ok: true, suspicious, homeCountry: home, currentCountry: country });
+  }
+
+  // --- Craftsman registration + entry fee -----------------------------------
+  if (normalizedPath === '/api/craftsman/register' && method === 'POST') {
+    const email = String(body.email || '').trim().toLowerCase();
+    const profile = {
+      id: `c-${simpleHash(email || String(Date.now()))}`,
+      ownerEmail: email,
+      name: String(body.name || 'حرفي جديد'),
+      phone: String(body.phone || ''),
+      photoUrl: String(body.photoUrl || '/images/worker-plumber.jpg'),
+      category: String(body.category || 'Plombier'),
+      city: String(body.city || 'الجزائر'),
+      countryCode: String(body.countryCode || 'DZ'),
+      priceDzd: Number(body.priceDzd || 1500),
+      description: String(body.description || ''),
+    };
+    craftProfiles.push(profile);
+    const paid = !platformFee.smallFeeEnabled;
+    if (profile.ownerEmail) craftsmanFees.set(profile.ownerEmail, { paid, paidAt: paid ? new Date().toISOString() : null });
+    const created = {
+      id: Math.max(0, ...workers.map((w) => w.id)) + 1,
+      name: profile.name, category: profile.category, city: profile.city,
+      countryCode: profile.countryCode, priceDzd: profile.priceDzd, rating: 5, reviewCount: 0,
+      topListing: false, photoUrl: profile.photoUrl, whatsappPhone: profile.phone,
+      description: profile.description, ownerEmail: profile.ownerEmail, feePaid: paid,
+      createdAt: new Date().toISOString(),
+    };
+    workers = [created, ...workers];
+    return json(201, { ok: true, worker: created, feeRequired: platformFee.smallFeeEnabled, feePaid: paid });
+  }
+
+  if (normalizedPath === '/api/craftsman/fee-status' && method === 'GET') {
+    const email = String(query.email || '').toLowerCase();
+    const rec = craftsmanFees.get(email);
+    return json(200, {
+      required: platformFee.smallFeeEnabled,
+      smallFeeDzd: platformFee.smallFeeEnabled ? platformFee.smallFeeDzd : 0,
+      paid: !!(rec && rec.paid),
+    });
+  }
+
+  if (normalizedPath === '/api/craftsman/pay' && method === 'POST') {
+    const email = String(body.email || '').toLowerCase();
+    craftsmanFees.set(email, { paid: true, paidAt: new Date().toISOString() });
+    workers = workers.map((w) => (w.ownerEmail === email ? { ...w, feePaid: true } : w));
+    return json(200, { ok: true, paid: true });
+  }
+
+  // --- Security AI: similar / fake / duplicate profiles ---------------------
+  if (normalizedPath === '/api/security/similar-profiles' && method === 'GET') {
+    const suspects = findSimilarProfiles();
+    return json(200, {
+      suspects,
+      blockedWorkerIds: Array.from(blockedWorkerIds),
+      blockVoiceMessage: 'تم حظرك، على خاطر حاولت تخرب التطبيق',
+      craftsmanWarningVoiceMessage: 'هذا مشابه بيه، تواخو الحذر - هذا الحساب مشابه لحساب آخر، حذاري، ما تتعاملوش معاه حتى نتأكدو',
+    });
+  }
+
+  if (normalizedPath === '/api/admin/security/review' && method === 'POST') {
+    const id = String(body.id || '');
+    const action = body.action === 'block' ? 'blocked' : 'approved';
+    const workerId = body.workerId != null ? Number(body.workerId) : null;
+    reviewedProfiles.set(id, action);
+    if (body.blocked != null) reviewedProfiles.set(id, body.blocked ? 'blocked' : 'approved');
+    if (action === 'blocked' && workerId) blockedWorkerIds.add(workerId);
+    if (action === 'approved' && workerId) blockedWorkerIds.delete(workerId);
+    return json(200, { ok: true, id, status: action, reason: String(body.reason || '') });
+  }
+
+  if (normalizedPath === '/api/admin/workers' && method === 'GET') {
+    const list = workers.map((w) => ({ ...w, blocked: blockedWorkerIds.has(w.id) }));
+    return json(200, { workers: list, totalCount: list.length });
   }
 
   return json(200, { ok: true });

@@ -431,6 +431,28 @@ iframe[src*="app.netlify.com/badge"] {
   font-weight: 600; z-index: 60; box-shadow: 0 12px 30px #0f172a55;
 }
 
+/* admin dashboard */
+.admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+.stat-card {
+  border: 1px solid var(--k-line); border-radius: 16px; background: #fff; padding: 18px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.stat-card strong { font-size: 26px; font-weight: 800; color: var(--k-navy); }
+.stat-card span { font-size: 13px; color: var(--k-muted); font-weight: 600; }
+
+.suspects-list { display: flex; flex-direction: column; gap: 12px; }
+.suspect {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  border: 1px solid var(--k-line); border-radius: 16px; background: #fff; padding: 14px;
+}
+.suspect img { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; flex: none; background: var(--k-surface); }
+.suspect-info { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 160px; }
+.suspect-info strong { font-size: 15px; }
+.suspect-info .muted { font-size: 13px; }
+.suspect-reason { color: #b91c1c; font-size: 12px; font-weight: 700; }
+.suspect-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.suspect-actions .btn-primary, .suspect-actions .btn-secondary { min-height: 40px; padding: 8px 16px; font-size: 13px; }
+
 /* ---------------------------------------------------------------- responsive */
 @media (max-width: 860px) {
   .hero { grid-template-columns: 1fr; }
