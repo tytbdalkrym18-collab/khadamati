@@ -758,20 +758,22 @@ const FALLBACK_WORKERS = [
 ];
 
 async function loadWorkers() {
+  const code = String(state.countryCode || "DZ").toUpperCase();
   try {
-    const list = await api("/workers");
-    state.allWorkers = Array.isArray(list) && list.length ? list : FALLBACK_WORKERS.slice();
+    const list = await api(`/workers?countryCode=${encodeURIComponent(code)}`);
+    state.allWorkers = Array.isArray(list) && list.length ? list : (code === "DZ" ? FALLBACK_WORKERS.slice() : []);
   } catch (e) {
-    state.allWorkers = FALLBACK_WORKERS.slice();
+    state.allWorkers = code === "DZ" ? FALLBACK_WORKERS.slice() : [];
   }
   computeFiltered();
 }
 
 // Filtering happens on the client, so tapping a category ALWAYS shows the workers we already have.
 function computeFiltered() {
-  if (!state.allWorkers.length) state.allWorkers = FALLBACK_WORKERS.slice();
+  if (!state.allWorkers.length && String(state.countryCode || "DZ").toUpperCase() === "DZ") state.allWorkers = FALLBACK_WORKERS.slice();
   const q = state.filters.q.trim().toLowerCase();
   let list = state.allWorkers.filter((w) => {
+    if (String(w.countryCode || "DZ").toUpperCase() !== String(state.countryCode || "DZ").toUpperCase()) return false;
     if (state.filters.category && w.category !== state.filters.category) return false;
     if (state.filters.city && w.city !== state.filters.city) return false;
     if (q && !`${w.name} ${w.category} ${w.city} ${w.description || ""}`.toLowerCase().includes(q)) return false;
@@ -1207,6 +1209,20 @@ function money(n) {
   } catch (_e) {
     return `${fmtPrice(amount)} ${cur}`;
   }
+}
+
+// Selecting a country updates the currency and reloads that country's workers.
+async function setCountry(code) {
+  const c = countryByCode(String(code || "").toUpperCase());
+  if (!c) return;
+  state.countryCode = c.code;
+  state.currency = currencyCodeOf(c);
+  state.filters.city = "";
+  state.filters.q = "";
+  localStorage.setItem("khadamati.country", state.countryCode);
+  localStorage.setItem("khadamati.currency", state.currency);
+  await loadWorkers();
+  render();
 }
 
 function countrySelect() {
@@ -1682,13 +1698,8 @@ function bindEvents() {
     if (none) none.hidden = visible > 0;
   });
   root.querySelectorAll("[data-region-country]").forEach((btn) =>
-    btn.addEventListener("click", () => {
-      const code = btn.dataset.regionCountry;
-      state.countryCode = code;
-      localStorage.setItem("khadamati.country", code);
-      state.currency = currencyCodeOf(countryByCode(code));
-      localStorage.setItem("khadamati.currency", state.currency);
-      render();
+    btn.addEventListener("click", async () => {
+      await setCountry(btn.dataset.regionCountry);
       document.querySelector(".region-option.active")?.scrollIntoView({ block: "nearest" });
     }));
 
@@ -1804,14 +1815,8 @@ function bindEvents() {
   root.querySelectorAll("[data-auth-role]").forEach((btn) =>
     btn.addEventListener("click", () => { state.authRole = btn.dataset.authRole; render(); }));
   root.querySelectorAll("[data-action='country']").forEach((sel) =>
-    sel.addEventListener("change", () => {
-      state.countryCode = sel.value;
-      localStorage.setItem("khadamati.country", state.countryCode);
-      // auto-switch the currency to the chosen country's currency (user can override below)
-      const c = countryByCode(state.countryCode);
-      state.currency = currencyCodeOf(c);
-      localStorage.setItem("khadamati.currency", state.currency);
-      render();
+    sel.addEventListener("change", async () => {
+      await setCountry(sel.value);
     }));
   root.querySelectorAll("[data-action='currency']").forEach((sel) =>
     sel.addEventListener("change", () => {
@@ -2350,9 +2355,17 @@ let pendingGreeting = "";
 let pendingGreetingToast = "";
 let greetingSpoken = false;
 let greetingGestureArmed = false;
+let pendingGreetingAt = 0;
 
-function speakPendingGreeting() {
+function speakPendingGreeting(fromGesture = false) {
   if (!pendingGreeting || greetingSpoken || state.muted) return;
+  // A quick first tap must not speak the same greeting twice while it starts.
+  if (fromGesture && Date.now() - pendingGreetingAt < 1200) {
+    greetingGestureArmed = false;
+    armGreetingGesture();
+    return;
+  }
+  pendingGreetingAt = Date.now();
   speak(pendingGreeting, state.lang, () => { greetingSpoken = true; });
 }
 
@@ -2362,10 +2375,14 @@ function armGreetingGesture() {
   if (greetingGestureArmed || !("speechSynthesis" in window)) return;
   greetingGestureArmed = true;
   const fire = (ev) => {
-    ["pointerdown", "touchstart", "click", "keydown"].forEach((ev2) => document.removeEventListener(ev2, fire));
     const target = ev && ev.target;
-    if (target && target.closest && target.closest("[data-action='toggle-mute'], [data-action='stop'], [data-action='replay'], [data-action='speak-intro'], [data-action='speak-worker']")) return;
-    speakPendingGreeting();
+    if (target && target.closest && target.closest("[data-action='toggle-mute'], [data-action='stop'], [data-action='replay'], [data-action='speak-intro'], [data-action='speak-worker']")) {
+      greetingGestureArmed = false;
+      armGreetingGesture();
+      return;
+    }
+    ["pointerdown", "touchstart", "click", "keydown"].forEach((ev2) => document.removeEventListener(ev2, fire));
+    speakPendingGreeting(true);
   };
   ["pointerdown", "touchstart", "click", "keydown"].forEach((ev) => document.addEventListener(ev, fire, { once: true, passive: true }));
 }
