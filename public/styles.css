@@ -206,7 +206,7 @@ img { display: block; }
 .page { padding-block: 24px 40px; }
 .page-enter { animation: pageIn .28s ease both; }
 @keyframes pageIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.has-bottom-nav { padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 28px); }
+.has-bottom-nav { padding-bottom: 96px; }
 
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 26px 0 14px; }
 .section-title { font-size: 20px; font-weight: 800; margin: 0; }
@@ -408,20 +408,14 @@ img { display: block; }
 /* bottom nav — always fixed to the viewport bottom, on every page and while scrolling */
 .bottom-nav {
   z-index: 9000; border-top: 1px solid var(--k-line);
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-  background: #fff;
-  position: fixed !important;
-  top: auto !important; bottom: 0 !important;
-  left: 0 !important; right: 0 !important;
-  width: 100% !important;
+  padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
+  bottom: 0; background: #fff; position: fixed; inset-inline: 0;
   display: none;
-  box-shadow: 0 -6px 20px #0f172a14;
 }
-.bottom-nav-inner { display: flex; justify-content: space-between; gap: 2px; max-width: 640px; margin-inline: auto; }
+.bottom-nav-inner { display: flex; justify-content: space-between; max-width: 640px; margin-inline: auto; }
 .bottom-nav a {
   display: flex; flex-direction: column; align-items: center; gap: 3px;
-  font-size: 10px; font-weight: 700; color: var(--k-muted); flex: 1 1 0; min-width: 0; padding: 4px 2px;
-  text-align: center;
+  font-size: 10px; font-weight: 700; color: var(--k-muted); flex: 1 1 0; min-width: 0; padding: 4px;
 }
 .bottom-nav a span {
   display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -436,6 +430,18 @@ iframe[src*="app.netlify.com/badge"] {
   display: none !important;
   visibility: hidden !important;
   pointer-events: none !important;
+}
+
+/* Keep the fixed bottom bar and the floating assistant anchored to the real
+   viewport: neutralise any ancestor that could turn into a containing block
+   for position:fixed (transform / filter / perspective / contain / will-change),
+   which is what makes them scroll away on some phones. */
+#root, .app-shell {
+  transform: none !important;
+  filter: none !important;
+  perspective: none !important;
+  contain: none !important;
+  will-change: auto !important;
 }
 
 /* cards / helpers */
@@ -480,11 +486,24 @@ iframe[src*="app.netlify.com/badge"] {
   .time-layout { grid-template-columns: 1fr; }
 }
 @media (max-width: 720px) {
-  .topbar-row { grid-template-columns: 1fr auto; gap: 10px; min-height: 64px; }
-  .header-search { grid-area: 2 / 1 / auto / -1; max-width: none; margin-bottom: 12px; }
-  .topbar-row { padding-bottom: 12px; }
+  /* Phone topbar: brand + voice on row 1, full-width search on row 2, and the
+     language switcher on its own full-width row 3 so العربية / Français /
+     English always fit completely — nothing is cut off. */
+  .topbar-row {
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "brand voice"
+      "search search"
+      "lang lang";
+    gap: 10px;
+    padding-bottom: 12px;
+  }
+  .brand { grid-area: brand; }
+  .header-search { grid-area: search; max-width: none; margin-bottom: 0; }
   .brand-tag { display: none; }
+  .topbar-actions { display: contents; }
+  .topbar-actions .voice-toggle { grid-area: voice; justify-self: end; }
+  .lang-switch { grid-area: lang; justify-self: stretch; justify-content: center; }
   .bottom-nav { display: block; }
-  .assistant-launcher { bottom: 84px; }
-  .assistant-panel { inset-inline: 12px; width: auto; bottom: 84px; }
+  .assistant-panel { inset-inline: 12px; width: auto; }
 }
