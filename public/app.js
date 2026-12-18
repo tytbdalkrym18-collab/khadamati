@@ -2381,10 +2381,12 @@ function armGreetingGesture() {
       armGreetingGesture();
       return;
     }
-    ["pointerdown", "touchstart", "click", "keydown"].forEach((ev2) => document.removeEventListener(ev2, fire));
+    ["click", "keydown"].forEach((ev2) => document.removeEventListener(ev2, fire));
     speakPendingGreeting(true);
   };
-  ["pointerdown", "touchstart", "click", "keydown"].forEach((ev) => document.addEventListener(ev, fire, { once: true, passive: true }));
+  // "click" is the gesture iOS/Android reliably accept for speechSynthesis.
+  // Listening to pointerdown too would burn the gesture before click on iOS.
+  ["click", "keydown"].forEach((ev) => document.addEventListener(ev, fire, { once: true, passive: true }));
 }
 
 function greetOnEntry() {
