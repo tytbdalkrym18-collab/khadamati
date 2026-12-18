@@ -1,5 +1,6 @@
 [build]
     publish = "public"
+    ignore = "exit 1"
     functions = "netlify/functions"
 
     [[redirects]]
