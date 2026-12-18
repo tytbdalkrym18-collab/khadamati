@@ -55,6 +55,22 @@ const I18N = {
     bookingDone: "تم استلام طلب الحجز بنجاح!",
     yourCode: "رقم المتابعة",
     required: "يرجى إكمال الحقول المطلوبة",
+    favorites: "المفضلة",
+    addFavorite: "أضف للمفضلة",
+    removeFavorite: "إزالة من المفضلة",
+    savedToFavorites: "تضاف للمفضلة ❤",
+    removedFromFavorites: "تحيّد من المفضلة",
+    noFavorites: "ما زلت ما أضفت حتى حرفي للمفضلة. دوس على القلب ❤ عند أي حرفي.",
+    share: "شارك",
+    shareWorker: "شارك هذا الحرفي",
+    shareApp: "شارك خدماتي",
+    linkCopied: "تنسخ الرابط ✅",
+    available: "متوفر الآن",
+    unavailable: "غير متوفر حالياً",
+    bestRated: "الأعلى تقييماً",
+    filterCity: "كل المدن",
+    cancelBooking: "إلغاء الحجز",
+    bookingCancelled: "تم إلغاء الحجز. تقدر تعاود في أي وقت.",
     // time organizer
     timeTitle: "نظم وقتك",
     timeLead: "رتّب يومك بين العمل والصلاة والراحة، ودع مساعد خدماتي ينصحك بصوت واضح.",
@@ -203,6 +219,22 @@ const I18N = {
     bookingDone: "Votre demande de réservation a bien été reçue !",
     yourCode: "Code de suivi",
     required: "Veuillez remplir les champs requis",
+    favorites: "Favoris",
+    addFavorite: "Ajouter aux favoris",
+    removeFavorite: "Retirer des favoris",
+    savedToFavorites: "Ajouté aux favoris ❤",
+    removedFromFavorites: "Retiré des favoris",
+    noFavorites: "Vous n'avez pas encore d'artisan favori. Touchez le cœur ❤ sur un artisan.",
+    share: "Partager",
+    shareWorker: "Partager cet artisan",
+    shareApp: "Partager Khadamati",
+    linkCopied: "Lien copié ✅",
+    available: "Disponible",
+    unavailable: "Indisponible",
+    bestRated: "Les mieux notés",
+    filterCity: "Toutes les villes",
+    cancelBooking: "Annuler",
+    bookingCancelled: "Réservation annulée. Vous pouvez réessayer quand vous voulez.",
     timeTitle: "Organise ton temps",
     timeLead: "Organisez votre journée entre travail, prière et repos, avec des conseils vocaux clairs.",
     addSlot: "Ajouter un créneau",
@@ -346,6 +378,22 @@ const I18N = {
     bookingDone: "Your booking request was received!",
     yourCode: "Tracking code",
     required: "Please complete the required fields",
+    favorites: "Favorites",
+    addFavorite: "Add to favorites",
+    removeFavorite: "Remove from favorites",
+    savedToFavorites: "Added to favorites ❤",
+    removedFromFavorites: "Removed from favorites",
+    noFavorites: "No favorite craftsman yet. Tap the heart ❤ on any craftsman.",
+    share: "Share",
+    shareWorker: "Share this craftsman",
+    shareApp: "Share Khadamati",
+    linkCopied: "Link copied ✅",
+    available: "Available now",
+    unavailable: "Unavailable",
+    bestRated: "Top rated",
+    filterCity: "All cities",
+    cancelBooking: "Cancel",
+    bookingCancelled: "Booking cancelled. You can try again anytime.",
     timeTitle: "Time Organizer",
     timeLead: "Plan your day across work, prayer and rest, with clear voice guidance.",
     addSlot: "Add a new time",
@@ -471,6 +519,7 @@ const state = {
   workers: [],
   allWorkers: [],
   filters: { q: "", category: "", city: "" },
+  favorites: JSON.parse(localStorage.getItem("khadamati.favorites") || "[]"),
   lastSpoken: null,
   speaking: false,
   assistantOpen: false,
@@ -512,6 +561,54 @@ const fmtPrice = (n) => new Intl.NumberFormat(numberLocale()).format(Number(n) |
 const CURRENCY_BY_COUNTRY = { DZ: "DZD", MA: "MAD", TN: "TND", EG: "EGP", FR: "EUR", US: "USD" };
 const curCode = () => CURRENCY_BY_COUNTRY[state.countryCode] || "DZD";
 const money = (n) => `${fmtPrice(n)} ${curCode()}`;
+
+/* ------------------------------------------------------------------ favorites */
+const isFav = (id) => state.favorites.some((f) => String(f) === String(id));
+function toggleFavorite(id) {
+  if (isFav(id)) {
+    state.favorites = state.favorites.filter((f) => String(f) !== String(id));
+    showToast(t("removedFromFavorites"));
+  } else {
+    state.favorites.push(String(id));
+    showToast(t("savedToFavorites"));
+    speak(t("savedToFavorites"));
+  }
+  localStorage.setItem("khadamati.favorites", JSON.stringify(state.favorites));
+  render();
+}
+
+/* ------------------------------------------------------------------ share (free: native share / copy link) */
+const APP_URL = "https://khadamati-for.netlify.app/";
+const workerUrl = (id) => `${APP_URL}#/worker/${id}`;
+async function shareLink(title, text, url) {
+  if (navigator.share) {
+    try { await navigator.share({ title, text, url }); return; } catch (_e) { return; }
+  }
+  try {
+    await navigator.clipboard.writeText(`${text} ${url}`);
+    showToast(t("linkCopied"));
+  } catch (_e) {
+    try { window.prompt(t("share"), url); } catch (_e2) { /* ignore */ }
+  }
+}
+function shareApp() {
+  shareLink("Khadamati · خدماتي", `${t("heroTitle")} — ${t("heroLead")}`, APP_URL);
+}
+function shareWorker(id) {
+  const w = (state.allWorkers.length ? state.allWorkers : state.workers).find((x) => String(x.id) === String(id));
+  if (!w) { shareApp(); return; }
+  shareLink(`${w.name} · Khadamati`, `${w.name} — ${catLabel(w.category)} · ${cityLabel(w.city)} · ${fmtPrice(w.priceDzd)} ${t("perVisit")}`, workerUrl(w.id));
+}
+
+function cancelBooking() {
+  const form = document.getElementById("booking-form");
+  if (form) form.reset();
+  const res = document.getElementById("booking-result");
+  if (res) { res.classList.add("hidden"); res.innerHTML = ""; }
+  const box = document.getElementById("booking-cancel");
+  if (box) box.classList.add("hidden");
+  showToast(t("bookingCancelled"));
+}
 
 /* ------------------------------------------------------------------ voice (free Web Speech API) */
 const VOICE_LOCALE = { ar: "ar-SA", fr: "fr-FR", en: "en-US" };
@@ -645,6 +742,9 @@ const ICON = {
   whatsapp: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.7-.1-.4-.1-.9-.3-1.5-.6-2.6-1.1-4.3-3.8-4.4-4-.1-.2-1.1-1.4-1.1-2.7s.7-1.9 1-2.2c.2-.2.4-.3.6-.3h.4c.1 0 .3 0 .5.4l.7 1.6c.1.1.1.3 0 .4l-.3.4-.3.3c-.1.1-.2.3-.1.5.1.2.6 1 1.3 1.6.9.8 1.6 1 1.8 1.1.2.1.3.1.5-.1l.6-.7c.1-.2.3-.2.5-.1l1.5.7c.2.1.4.2.4.3.1.2.1.9-.1 1.4Z"/></svg>',
   user: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
   lock: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
+  heart: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5 4.6 13a4.6 4.6 0 0 1 6.5-6.5l.9.9.9-.9A4.6 4.6 0 0 1 19.4 13Z"/></svg>',
+  heartFill: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5 4.6 13a4.6 4.6 0 0 1 6.5-6.5l.9.9.9-.9A4.6 4.6 0 0 1 19.4 13Z"/></svg>',
+  share: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg>',
 };
 
 /* ------------------------------------------------------------------ toast */
@@ -696,10 +796,17 @@ function voiceControls(idPrefix) {
 
 function workerCard(w) {
   const photo = w.photoUrl || "/images/worker-plumber.jpg";
+  const available = w.available !== false;
+  const fav = isFav(w.id);
   return `<article class="worker-card" data-worker="${w.id}">
     <div class="thumb">
       <img src="${escapeHtml(photo)}" alt="${escapeHtml(w.name)}" loading="lazy" />
       ${w.topListing ? `<span class="worker-badge">★ ${t("topWorkers").split(" ")[0]}</span>` : ""}
+      <span class="avail-badge ${available ? "ok" : "off"}">${available ? t("available") : t("unavailable")}</span>
+      <div class="thumb-actions">
+        <button type="button" class="icon-round ${fav ? "is-fav" : ""}" data-fav="${w.id}" title="${fav ? t("removeFavorite") : t("addFavorite")}" aria-label="${fav ? t("removeFavorite") : t("addFavorite")}">${fav ? ICON.heartFill : ICON.heart}</button>
+        <button type="button" class="icon-round" data-share-worker="${w.id}" title="${t("shareWorker")}" aria-label="${t("shareWorker")}">${ICON.share}</button>
+      </div>
     </div>
     <div class="worker-body">
       <div>
@@ -708,7 +815,7 @@ function workerCard(w) {
       </div>
       <p class="worker-desc">${escapeHtml(w.description || "")}</p>
       <div class="worker-meta">
-        <span class="rating">${ICON.star}${Number(w.rating).toFixed(1)} <span class="muted">(${w.reviewCount})</span></span>
+        <span class="rating">${ICON.star}${Number(w.rating).toFixed(1)} <span class="muted">(${w.reviewCount} ${t("reviews")})</span></span>
         <span class="price">${t("from")} ${fmtPrice(w.priceDzd)} <small>${t("perVisit")}</small></span>
       </div>
       <div class="worker-meta">
@@ -727,12 +834,42 @@ function chipsRow() {
   </div>`;
 }
 
+// Search by CITY: the cities that actually have workers (never empty ones).
+function citiesRow() {
+  const cities = [...new Set(state.allWorkers.map((w) => w.city).filter(Boolean))];
+  if (!cities.length) return "";
+  return `<div class="chips" style="margin-top:10px">
+    <button class="pill ${!state.filters.city ? "active" : ""}" data-city="">${t("filterCity")}</button>
+    ${cities.map((c) => `<button class="pill ${state.filters.city === c ? "active" : ""}" data-city="${escapeHtml(c)}">${escapeHtml(cityLabel(c))}</button>`).join("")}
+  </div>`;
+}
+
+function gridHtml(list) {
+  if (!list || !list.length) return `<div class="empty">${t("noResults")}</div>`;
+  return `<div class="cards-grid">${list.map(workerCard).join("")}</div>`;
+}
+
 function workerGrid() {
-  if (!state.workers.length) {
-    if (state.allWorkers.length) return `<div class="cards-grid">${state.allWorkers.map(workerCard).join("")}</div>`;
-    return `<div class="empty">${t("noResults")}</div>`;
-  }
-  return `<div class="cards-grid">${state.workers.map(workerCard).join("")}</div>`;
+  return gridHtml(state.workers.length ? state.workers : state.allWorkers);
+}
+
+// "Best workers" — same workers, ordered by rating so the most trusted show first.
+function bestWorkers(limit) {
+  const pool = state.workers.length ? state.workers : state.allWorkers;
+  const list = pool.slice().sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0));
+  return limit ? list.slice(0, limit) : list;
+}
+
+// Favorites — the workers the customer saved with the heart ❤ (kept on the phone).
+function favoritesSection() {
+  if (!state.favorites.length) return "";
+  const pool = state.allWorkers.length ? state.allWorkers : state.workers;
+  const favs = state.favorites.map((id) => pool.find((w) => String(w.id) === String(id))).filter(Boolean);
+  return `
+    <div class="section-head">
+      <div><h2 class="section-title">❤ ${t("favorites")}</h2></div>
+    </div>
+    ${gridHtml(favs)}`;
 }
 
 /* ------------------------------------------------------------------ pages */
@@ -755,9 +892,10 @@ function pageHome() {
           <h3>${t("heroArtTitle")}</h3>
           <p>${t("heroArtText")}</p>
         </div>
-        <button class="btn-primary" style="position:relative;z-index:1;margin-top:16px" data-action="speak-intro">
-          ${ICON.speak} ${t("talk")}
-        </button>
+        <div style="position:relative;z-index:1;display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+          <button class="btn-primary" data-action="speak-intro">${ICON.speak} ${t("talk")}</button>
+          <button class="btn-secondary" data-action="share-app">${ICON.share} ${t("shareApp")}</button>
+        </div>
       </div>
     </section>
 
@@ -765,12 +903,15 @@ function pageHome() {
       <div><h2 class="section-title">${t("categories")}</h2></div>
     </div>
     ${chipsRow()}
+    ${citiesRow()}
+
+    ${favoritesSection()}
 
     <div class="section-head">
       <div><h2 class="section-title">${t("topWorkers")}</h2></div>
       <a class="btn-ghost" href="#/services">${t("allWorkers")}</a>
     </div>
-    ${workerGrid()}
+    ${gridHtml(bestWorkers())}
   </main>`;
 }
 
@@ -781,6 +922,7 @@ function pageServices() {
       <div><h2 class="section-title">${t("allWorkers")}</h2><p class="section-sub">${t("heroLead")}</p></div>
     </div>
     ${chipsRow()}
+    ${citiesRow()}
     <div style="margin:16px 0">${workerGrid()}</div>
   </main>`;
 }
@@ -790,6 +932,8 @@ function pageWorker(id) {
   if (!w) return `<main class="page container has-bottom-nav"><div class="empty">${t("loading")}</div></main>`;
   const photo = w.photoUrl || "/images/worker-plumber.jpg";
   const today = new Date().toISOString().slice(0, 10);
+  const available = w.available !== false;
+  const fav = isFav(w.id);
   return `
   <main class="page container has-bottom-nav" dir="${t("dir")}">
     <a class="btn-ghost" href="#/services" style="margin-bottom:12px">← ${t("back")}</a>
@@ -805,6 +949,7 @@ function pageWorker(id) {
                 <span class="rating">${ICON.star}${Number(w.rating).toFixed(1)} <span class="muted">(${w.reviewCount} ${t("reviews")})</span></span>
                 <span style="display:inline-flex;align-items:center;gap:5px">${ICON.pin}${escapeHtml(cityLabel(w.city))}</span>
                 <span class="price">${fmtPrice(w.priceDzd)} <small>${t("perVisit")}</small></span>
+                <span class="avail-pill ${available ? "ok" : "off"}">${available ? t("available") : t("unavailable")}</span>
               </div>
             </div>
           </div>
@@ -814,6 +959,8 @@ function pageWorker(id) {
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
             <a class="btn-secondary" href="https://wa.me/${(w.whatsappPhone||"").replace(/[^0-9]/g,"")}" target="_blank" rel="noopener">${ICON.whatsapp} ${t("contactWhatsapp")}</a>
             <button class="btn-secondary" data-action="speak-worker" data-worker-id="${w.id}">${ICON.speak} ${t("talk")}</button>
+            <button class="btn-secondary ${fav ? "is-fav" : ""}" data-fav="${w.id}">${fav ? ICON.heartFill : ICON.heart} ${fav ? t("removeFavorite") : t("addFavorite")}</button>
+            <button class="btn-secondary" data-share-worker="${w.id}">${ICON.share} ${t("shareWorker")}</button>
           </div>
         </div>
       </div>
@@ -832,6 +979,9 @@ function pageWorker(id) {
           <button class="btn-primary" type="submit">${t("confirmBooking")}</button>
         </form>
         <div id="booking-result" class="hidden" style="margin-top:14px"></div>
+        <div id="booking-cancel" class="hidden" style="margin-top:10px">
+          <button type="button" class="btn-ghost" data-action="cancel-booking">${t("cancelBooking")}</button>
+        </div>
       </div>
     </div>
   </main>`;
@@ -1324,11 +1474,24 @@ function bindEvents() {
       el.addEventListener("click", replayVoice);
     } else if (action === "stop") {
       el.addEventListener("click", stopSpeaking);
+    } else if (action === "share-app") {
+      el.addEventListener("click", shareApp);
+    } else if (action === "cancel-booking") {
+      el.addEventListener("click", cancelBooking);
     }
   });
 
   root.querySelectorAll("[data-cat]").forEach((btn) =>
     btn.addEventListener("click", () => { state.filters.category = btn.dataset.cat; applyFilters(); }));
+
+  root.querySelectorAll("[data-city]").forEach((btn) =>
+    btn.addEventListener("click", () => { state.filters.city = btn.dataset.city; applyFilters(); }));
+
+  root.querySelectorAll("[data-fav]").forEach((btn) =>
+    btn.addEventListener("click", () => toggleFavorite(btn.dataset.fav)));
+
+  root.querySelectorAll("[data-share-worker]").forEach((btn) =>
+    btn.addEventListener("click", () => shareWorker(btn.dataset.shareWorker)));
 
   root.querySelectorAll("[data-assistant-cat]").forEach((btn) =>
     btn.addEventListener("click", () => selectAssistantCategory(btn.dataset.assistantCat)));
@@ -1664,6 +1827,8 @@ async function submitBooking(e) {
       <strong style="color:#166534">${ICON.check} ${t("bookingDone")}</strong>
       <p class="muted" style="margin:8px 0 0">${t("yourCode")}: <b>${escapeHtml(created.lookupCode || "")}</b></p>
     </div>`;
+    const cancelBox = document.getElementById("booking-cancel");
+    if (cancelBox) cancelBox.classList.remove("hidden");
     showToast(t("bookingDone"));
     speak(t("bookingDone"));
   } catch (err) {

@@ -290,6 +290,33 @@ img { display: block; }
   background: var(--k-orange); color: #fff; font-size: 12px; font-weight: 800;
   padding: 5px 10px; border-radius: 999px;
 }
+/* availability + favorite/share additions (keep original look, just clearer) */
+.avail-badge {
+  position: absolute; bottom: 12px; inset-inline-start: 12px;
+  font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 5px; backdrop-filter: blur(4px);
+}
+.avail-badge.ok { background: #16a34a; color: #fff; }
+.avail-badge.off { background: #64748b; color: #fff; }
+.avail-pill {
+  font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.avail-pill.ok { background: #dcfce7; color: #166534; }
+.avail-pill.off { background: var(--k-surface); color: var(--k-muted); }
+.thumb-actions {
+  position: absolute; top: 12px; inset-inline-end: 12px;
+  display: flex; gap: 8px;
+}
+.icon-round {
+  width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--k-line);
+  background: rgba(255, 255, 255, .92); color: var(--k-navy);
+  display: grid; place-items: center; cursor: pointer; padding: 0;
+  transition: background-color .15s, color .15s, border-color .15s;
+}
+.icon-round:hover { border-color: var(--k-navy); }
+.icon-round.is-fav { background: #ffe4e6; color: #e11d48; border-color: #fecdd3; }
+.btn-secondary.is-fav { color: #e11d48; border-color: #fecdd3; background: #ffe4e6; }
 .worker-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
 .worker-name { font-size: 17px; font-weight: 800; margin: 0; }
 .worker-cat { color: var(--k-orange-dark); font-size: 13px; font-weight: 700; }
