@@ -4,6 +4,8 @@
    Free browser text-to-speech (Web Speech API) — no paid API key.
    ========================================================================== */
 
+import { buildAssistantReply } from "./assistant-brain.js";
+
 const API = "/api";
 const HTML = document.documentElement;
 
@@ -1045,61 +1047,61 @@ function closeAssistant() {
   render();
 }
 
-async function sendAssistant(question) {
+// Local-first answer engine: the assistant ALWAYS answers from the local
+// workers/categories data, so it truly answers the question, remembers the
+// conversation, and never just repeats the greeting — even if the backend is down.
+function assistantAnswer(text) {
+  const reply = buildAssistantReply(text, {
+    lang: state.lang,
+    workers: state.allWorkers.length ? state.allWorkers : FALLBACK_WORKERS,
+    rejected: state.assistantRejected,
+    category: state.assistantCategory,
+    city: state.filters.city,
+  });
+
+  reply.messages.forEach((msg) => {
+    state.assistantMessages.push({ role: "bot", text: msg });
+    appendBubble("assistant-chat", "bot", msg);
+  });
+
+  // Remember the conversation context so the next message does not restart from the greeting.
+  if (reply.carry && reply.carry.category) state.assistantCategory = reply.carry.category;
+  if (reply.carry && reply.carry.city) state.filters.city = reply.carry.city;
+
+  // Suggest ONE real worker from the workers list (name + service).
+  if (reply.workerId != null) {
+    const pool = state.allWorkers.length ? state.allWorkers : FALLBACK_WORKERS;
+    const worker = pool.find((w) => String(w.id) === String(reply.workerId));
+    if (worker) {
+      state.assistantRejected.push(worker.id);
+      renderAssistantCandidate(worker);
+    }
+  }
+
+  // SPEAK the answer out loud in the selected language.
+  speak(reply.speak);
+}
+
+function sendAssistant(question) {
   const text = String(question || "").trim();
   if (!text) return;
   state.assistantMessages.push({ role: "user", text });
   appendBubble("assistant-chat", "user", text);
-  await suggestAssistantWorker();
+  assistantAnswer(text);
 }
 
 // The user can also CHOOSE a service from the quick buttons.
 function selectAssistantCategory(cat) {
-  state.assistantCategory = cat;
   state.assistantRejected = [];
   state.assistantMessages.push({ role: "user", text: catLabel(cat) });
   appendBubble("assistant-chat", "user", catLabel(cat));
-  suggestAssistantWorker();
+  assistantAnswer(catLabel(cat));
 }
 
 function findAnotherWorker() {
-  suggestAssistantWorker();
-}
-
-// Ask the backend for a worker, then suggest ONE and ask "like this / find another?".
-async function suggestAssistantWorker() {
-  try {
-    const res = await api("/assistant/chat", {
-      method: "POST",
-      body: JSON.stringify({
-        messages: state.assistantMessages.map((m) => ({ role: m.role, content: m.text, text: m.text })),
-        language: state.lang,
-        category: state.assistantCategory || state.filters.category || "",
-        city: state.filters.city || "",
-        rejectedWorkerIds: state.assistantRejected,
-      }),
-    });
-    const candidates = Array.isArray(res.candidates) ? res.candidates.map((c) => c.worker).filter(Boolean) : [];
-    let worker = candidates.find((w) => !state.assistantRejected.includes(w.id));
-    if (!worker) worker = state.allWorkers.find((w) => !state.assistantRejected.includes(w.id));
-    if (!worker) worker = state.allWorkers[0];
-    if (!worker) {
-      const msg = res.reply || t("assistantNoService");
-      state.assistantMessages.push({ role: "bot", text: msg });
-      appendBubble("assistant-chat", "bot", msg);
-      speak(msg);
-      return;
-    }
-    state.assistantRejected.push(worker.id);
-    state.assistantMessages.push({ role: "bot", text: t("assistantSuggest") });
-    appendBubble("assistant-chat", "bot", t("assistantSuggest"));
-    renderAssistantCandidate(worker);
-    state.assistantMessages.push({ role: "bot", text: t("assistantAskLike") });
-    appendBubble("assistant-chat", "bot", t("assistantAskLike"));
-    speak(`${t("assistantSuggest")} ${worker.name}، ${catLabel(worker.category)} ${cityLabel(worker.city)}. ${t("assistantAskLike")}`);
-  } catch (err) {
-    appendBubble("assistant-chat", "bot", t("error"));
-  }
+  state.assistantMessages.push({ role: "user", text: t("assistantAnother") });
+  appendBubble("assistant-chat", "user", t("assistantAnother"));
+  assistantAnswer(t("assistantAnother"));
 }
 
 function renderAssistantCandidate(worker) {
