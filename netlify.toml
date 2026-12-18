@@ -12,4 +12,22 @@
     from = "/*"
     to = "/index.html"
     status = 200
+
+    # Never cache the service worker, so browsers always pick up the newest one.
+    [[headers]]
+    for = "/sw.js"
+    [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+    Service-Worker-Allowed = "/"
+
+    # Never let browsers serve stale HTML (prevents "stuck on old page" issues).
+    [[headers]]
+    for = "/index.html"
+    [headers.values]
+    Cache-Control = "no-cache"
+
+    [[headers]]
+    for = "/*.html"
+    [headers.values]
+    Cache-Control = "no-cache"
     

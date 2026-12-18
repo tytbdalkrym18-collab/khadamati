@@ -1031,7 +1031,27 @@ async function boot() {
   await loadWorkers();
   render();
   if ("serviceWorker" in navigator && navigator.serviceWorker) {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
+    // updateViaCache:"none" always fetches the newest sw.js (never an old cached copy).
+    navigator.serviceWorker
+      .register("/sw.js", { updateViaCache: "none" })
+      .then((reg) => reg.update().catch(() => {}))
+      .catch(() => {});
+    // If the OLD service worker is replaced, reload ONCE so this page loads the fresh app.
+    // Guarded so it can never turn into an infinite reload loop.
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController || reloaded) return;
+      reloaded = true;
+      try {
+        const last = Number(sessionStorage.getItem("khadamati.reloadedAt") || 0);
+        if (Date.now() - last < 15000) return; // avoid any rapid reload loop
+        sessionStorage.setItem("khadamati.reloadedAt", String(Date.now()));
+      } catch (_e) {
+        /* ignore */
+      }
+      window.location.reload();
+    });
   }
 }
 window.addEventListener("beforeunload", stopSpeaking);
