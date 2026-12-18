@@ -153,6 +153,16 @@ const I18N = {
     countryLabel: "البلد",
     currencyLabel: "العملة",
     chooseCountry: "اختر بلدك",
+    regionSettings: "اختيار الدولة واللغة والعملة",
+    regionTitle: "الدولة واللغة والعملة",
+    regionLead: "اختر دولتك وعملتك من كل العالم، ويمكنك تغيير لغة الواجهة من الأسفل.",
+    regionCountry: "الدولة",
+    regionCountryHint: "250 دولة وإقليم",
+    regionSearch: "ابحث باسم الدولة أو العملة أو اللغة",
+    regionCurrency: "العملة",
+    regionLanguage: "اللغة",
+    regionNoResults: "ما لقيناش دولة بهذا الاسم.",
+    regionDone: "تم",
     adminOverview: "نظرة عامة",
     totalWorkers: "الحرفيين",
     totalBookings: "الحجوزات",
@@ -319,6 +329,16 @@ const I18N = {
     countryLabel: "Pays",
     currencyLabel: "Devise",
     chooseCountry: "Choisissez votre pays",
+    regionSettings: "Choisir le pays, la langue et la devise",
+    regionTitle: "Pays, langue et devise",
+    regionLead: "Choisissez votre pays et votre devise dans le monde entier ; vous pouvez changer la langue ci-dessous.",
+    regionCountry: "Pays",
+    regionCountryHint: "250 pays et territoires",
+    regionSearch: "Rechercher par pays, devise ou langue",
+    regionCurrency: "Devise",
+    regionLanguage: "Langue",
+    regionNoResults: "Aucun pays trouvé.",
+    regionDone: "Terminé",
     adminOverview: "Aperçu",
     totalWorkers: "Artisans",
     totalBookings: "Réservations",
@@ -485,6 +505,16 @@ const I18N = {
     countryLabel: "Country",
     currencyLabel: "Currency",
     chooseCountry: "Choose your country",
+    regionSettings: "Choose country, language and currency",
+    regionTitle: "Country, language and currency",
+    regionLead: "Choose your country and currency from around the world; you can change the language below.",
+    regionCountry: "Country",
+    regionCountryHint: "250 countries and territories",
+    regionSearch: "Search by country, currency or language",
+    regionCurrency: "Currency",
+    regionLanguage: "Language",
+    regionNoResults: "No country matches this search.",
+    regionDone: "Done",
     adminOverview: "Overview",
     totalWorkers: "Craftsmen",
     totalBookings: "Bookings",
@@ -568,6 +598,8 @@ const state = {
   // global (all countries / currencies / languages)
   countryCode: localStorage.getItem("khadamati.country") || "DZ",
   currency: localStorage.getItem("khadamati.currency") || "",
+  regionOpen: false,
+  regionQuery: "",
   rates: null, // free live exchange rates, base DZD (1 DZD = rates[X] X)
   // admin
   adminUnlocked: sessionStorage.getItem("khadamati.admin") === "1",
@@ -669,24 +701,27 @@ function pickVoice(lang) {
   );
 }
 // Speak text out loud in the selected language. Uses only the browser's free voices.
-function speak(text, lang = state.lang) {
+function speak(text, lang = state.lang, onStart = null) {
   const clean = String(text || "").replace(/[*_`#]/g, "").trim();
   if (!clean) return;
   if (!("speechSynthesis" in window)) return;
   state.lastSpoken = { text: clean, lang }; // keep for the "replay" button
   if (state.muted) return;
   try {
-    window.speechSynthesis.cancel();
+    const synth = window.speechSynthesis;
+    // Cancelling a queue that is already idle blocks speech on iOS/Safari.
+    if (synth.speaking || synth.pending) synth.cancel();
     const u = new SpeechSynthesisUtterance(clean);
     u.lang = VOICE_LOCALE[lang] || "en-US";
     const v = pickVoice(lang);
     if (v) u.voice = v;
     u.rate = 0.98;
     u.pitch = 1;
-    u.onstart = () => { state.speaking = true; renderVoiceIndicators(); };
+    u.onstart = () => { state.speaking = true; renderVoiceIndicators(); if (onStart) onStart(); };
     u.onend = () => { state.speaking = false; renderVoiceIndicators(); };
     u.onerror = () => { state.speaking = false; renderVoiceIndicators(); };
-    window.speechSynthesis.speak(u);
+    synth.speak(u);
+    if (synth.paused) synth.resume();
   } catch (e) { /* ignore */ }
 }
 function stopSpeaking() {
@@ -764,6 +799,7 @@ const ICON = {
   mute: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="m17 9 4 6M21 9l-4 6"/></svg>',
   stop: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
   close: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  globe: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>',
   chat: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H8l-5 3 1.5-4.5A8 8 0 1 1 21 12Z"/></svg>',
   whatsapp: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.7-.1-.4-.1-.9-.3-1.5-.6-2.6-1.1-4.3-3.8-4.4-4-.1-.2-1.1-1.4-1.1-2.7s.7-1.9 1-2.2c.2-.2.4-.3.6-.3h.4c.1 0 .3 0 .5.4l.7 1.6c.1.1.1.3 0 .4l-.3.4-.3.3c-.1.1-.2.3-.1.5.1.2.6 1 1.3 1.6.9.8 1.6 1 1.8 1.1.2.1.3.1.5-.1l.6-.7c.1-.2.3-.2.5-.1l1.5.7c.2.1.4.2.4.3.1.2.1.9-.1 1.4Z"/></svg>',
   user: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
@@ -1185,6 +1221,88 @@ function countrySelect() {
     </select></div>`;
 }
 
+/* Visible global picker: the header chip opens the full world selector
+   (250 countries, every currency, every language) from any page. */
+let regionCache = { lang: "", list: [] };
+function regionSortedList() {
+  if (regionCache.lang === state.lang) return regionCache.list;
+  const list = countryList()
+    .map((c) => {
+      const label = regionName(c.code);
+      const search = [
+        label, c.code,
+        ...(c.currencies || []).flatMap((x) => [x.code, x.name, x.symbol]),
+        ...(c.languages || []).map((x) => x.name),
+      ].join(" ").toLowerCase();
+      return { ...c, label, search };
+    })
+    .sort((a, b) => a.label.localeCompare(b.label, state.lang === "ar" ? "ar" : state.lang));
+  regionCache = { lang: state.lang, list };
+  return list;
+}
+
+function regionChip() {
+  const c = countryByCode(state.countryCode);
+  return `<button type="button" class="region-chip" data-action="region-open" title="${escapeHtml(t("regionSettings"))}" aria-label="${escapeHtml(t("regionSettings"))}">
+    ${ICON.globe}
+    <span class="region-chip-flag" aria-hidden="true">${c.flag || "🌍"}</span>
+    <span class="region-chip-label">${escapeHtml(t("regionCountry"))}</span>
+    <span class="region-chip-name">${escapeHtml(regionName(c.code))}</span>
+    <span class="region-chip-cur">${currencyCode()}</span>
+  </button>`;
+}
+
+function regionPicker() {
+  if (!state.regionOpen) return "";
+  const selected = countryByCode(state.countryCode);
+  const cur = CURRENCIES.find((x) => x.code === currencyCode()) || CURRENCIES[0];
+  const q = state.regionQuery.trim().toLowerCase();
+  const list = regionSortedList().filter((x) => !q || x.search.includes(q));
+  return `<div class="modal-backdrop" data-region-backdrop>
+    <section class="modal-panel region-panel" role="dialog" aria-modal="true" aria-labelledby="region-title" dir="${t("dir")}">
+      <div class="region-head">
+        <div>
+          <p class="region-eyebrow">${t("regionSettings")}</p>
+          <h2 id="region-title" class="region-title">${t("regionTitle")}</h2>
+          <p class="region-lead">${t("regionLead")}</p>
+        </div>
+        <button type="button" class="btn-ghost btn-icon" data-action="region-close" aria-label="${t("close")}">${ICON.close}</button>
+      </div>
+
+      <label class="field" style="margin-top:12px">
+        <span>${t("regionCountry")} <span class="muted" style="font-weight:600">(${t("regionCountryHint")})</span></span>
+        <input class="input-field" data-region-search placeholder="${escapeHtml(t("regionSearch"))}" value="${escapeHtml(state.regionQuery)}" autocomplete="off" />
+      </label>
+
+      <div class="region-list" role="listbox" aria-label="${t("regionCountry")}">
+        ${list.map((x) => `<button type="button" role="option" aria-selected="${x.code === state.countryCode}" class="region-option ${x.code === state.countryCode ? "active" : ""}" data-region-country="${x.code}">
+          <span class="region-option-flag" aria-hidden="true">${x.flag || "🌍"}</span>
+          <span class="region-option-body">
+            <span class="region-option-name">${escapeHtml(x.label)}</span>
+            <span class="region-option-meta">${escapeHtml((x.currencies || []).map((c2) => `${c2.code}${c2.symbol ? " " + c2.symbol : ""}`).join(" · ") || "—")} <span aria-hidden="true">|</span> ${escapeHtml((x.languages || []).slice(0, 3).map((l) => l.name).join(", ") || "—")}</span>
+          </span>
+        </button>`).join("")}
+      </div>
+      <div class="empty region-no-results" style="padding:14px" ${list.length ? "hidden" : ""}>${t("regionNoResults")}</div>
+
+      <div class="field">
+        <label for="region-currency">${t("regionCurrency")}</label>
+        <select class="input-field" id="region-currency" data-action="currency">
+          ${CURRENCIES.map((x) => `<option value="${x.code}" ${x.code === (cur && cur.code) ? "selected" : ""}>${escapeHtml(`${x.code}${x.symbol ? " · " + x.symbol : ""} — ${x.name}`)}</option>`).join("")}
+        </select>
+      </div>
+
+      <div class="field" style="margin-top:12px">
+        <span style="font-size:13px;font-weight:700;color:var(--k-ink)">${t("regionLanguage")}</span>
+        ${langSwitcher()}
+      </div>
+
+      <button type="button" class="btn-primary" data-action="region-close" style="margin-top:16px;width:100%">${t("regionDone")}</button>
+      <p class="muted" style="font-size:11px;margin:10px 0 0;text-align:center">${escapeHtml(selected.flag || "")} ${escapeHtml(regionName(selected.code))} · ${currencyCode()}</p>
+    </section>
+  </div>`;
+}
+
 function authForm() {
   const isSignup = state.authMode === "signup";
   return `
@@ -1409,10 +1527,10 @@ function assistantLessonPanel() {
 // time, but both buttons remain visible so you can switch instantly.
 function assistantLauncher() {
   return `<div class="assistant-launcher">
-    <button class="assistant-fab services ${state.assistantOpen ? "active" : ""}" data-action="assistant-open" aria-label="${t("assistantName")}">
+    <button class="assistant-fab services ${state.assistantOpen ? "active" : ""}" data-action="assistant-open" aria-label="${t("assistantName")}" title="${t("assistantName")}">
       ${ICON.chat}<span>${t("assistantName")}</span>
     </button>
-    <button class="assistant-fab lesson ${state.lessonOpen ? "active" : ""}" data-action="lesson-open" aria-label="${t("assistantLessonName")}">
+    <button class="assistant-fab lesson ${state.lessonOpen ? "active" : ""}" data-action="lesson-open" aria-label="${t("assistantLessonName")}" title="${t("assistantLessonName")}">
       ${ICON.spark}<span>${t("assistantLessonName")}</span>
     </button>
   </div>
@@ -1456,6 +1574,7 @@ function render() {
           <button class="btn-ghost btn-icon voice-toggle ${state.muted ? "is-muted" : ""}" data-action="toggle-mute" title="${state.muted ? t("unmute") : t("mute")}" aria-label="${state.muted ? t("unmute") : t("mute")}">
             ${state.muted ? ICON.mute : ICON.speak}
           </button>
+          ${regionChip()}
           ${langSwitcher()}
         </div>
       </div>
@@ -1476,10 +1595,12 @@ function render() {
     </nav>
 
     ${assistantLauncher()}
+    ${regionPicker()}
   `;
   bindEvents();
   renderConversations();
   renderVoiceIndicators();
+  document.body.classList.toggle("modal-open", state.regionOpen);
 
   // Lazy-load data for the account and admin pages.
   if (route.name === "admin" && state.adminUnlocked && !state.adminLoadTried) loadAdminData();
@@ -1536,6 +1657,40 @@ function bindEvents() {
 
   root.querySelectorAll("[data-lang]").forEach((btn) =>
     btn.addEventListener("click", () => setLanguage(btn.dataset.lang)));
+
+  root.querySelectorAll("[data-action='region-open']").forEach((btn) =>
+    btn.addEventListener("click", () => { state.regionOpen = true; state.regionQuery = ""; render(); }));
+  root.querySelectorAll("[data-action='region-close']").forEach((btn) =>
+    btn.addEventListener("click", () => { state.regionOpen = false; render(); }));
+  const regionBackdrop = root.querySelector("[data-region-backdrop]");
+  if (regionBackdrop) regionBackdrop.addEventListener("click", (e) => {
+    if (e.target === regionBackdrop) { state.regionOpen = false; render(); }
+  });
+  const regionSearch = root.querySelector("[data-region-search]");
+  if (regionSearch) regionSearch.addEventListener("input", () => {
+    state.regionQuery = regionSearch.value;
+    const q = regionSearch.value.trim().toLowerCase();
+    const items = regionSortedList();
+    let visible = 0;
+    root.querySelectorAll("[data-region-country]").forEach((btn) => {
+      const item = items.find((x) => x.code === btn.dataset.regionCountry);
+      const show = !q || (item && item.search.includes(q));
+      btn.hidden = !show;
+      if (show) visible += 1;
+    });
+    const none = root.querySelector(".region-no-results");
+    if (none) none.hidden = visible > 0;
+  });
+  root.querySelectorAll("[data-region-country]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const code = btn.dataset.regionCountry;
+      state.countryCode = code;
+      localStorage.setItem("khadamati.country", code);
+      state.currency = currencyCodeOf(countryByCode(code));
+      localStorage.setItem("khadamati.currency", state.currency);
+      render();
+      document.querySelector(".region-option.active")?.scrollIntoView({ block: "nearest" });
+    }));
 
   root.querySelectorAll("[data-action]").forEach((el) => {
     const action = el.dataset.action;
@@ -1662,7 +1817,11 @@ function bindEvents() {
     sel.addEventListener("change", () => {
       state.currency = sel.value;
       localStorage.setItem("khadamati.currency", state.currency);
+      const list = document.querySelector(".region-list");
+      const scrollTop = list ? list.scrollTop : 0;
       render();
+      const next = document.querySelector(".region-list");
+      if (next) next.scrollTop = scrollTop;
     }));
   const authForm = document.getElementById("auth-form");
   if (authForm) authForm.addEventListener("submit", submitAuth);
@@ -2187,6 +2346,30 @@ function setLanguage(lang) {
 /* ------------------------------------------------------------------ greeting on entry */
 // On ENTRY the assistant greets and SPEAKS out loud (Arabic first), personalized
 // with the registered info, and greets admins as admin with a friendly update.
+let pendingGreeting = "";
+let pendingGreetingToast = "";
+let greetingSpoken = false;
+let greetingGestureArmed = false;
+
+function speakPendingGreeting() {
+  if (!pendingGreeting || greetingSpoken || state.muted) return;
+  speak(pendingGreeting, state.lang, () => { greetingSpoken = true; });
+}
+
+// Phones block speech until the first user gesture. Arm the very first gesture
+// before the workers API call so a quick first tap can never be missed.
+function armGreetingGesture() {
+  if (greetingGestureArmed || !("speechSynthesis" in window)) return;
+  greetingGestureArmed = true;
+  const fire = (ev) => {
+    ["pointerdown", "touchstart", "click", "keydown"].forEach((ev2) => document.removeEventListener(ev2, fire));
+    const target = ev && ev.target;
+    if (target && target.closest && target.closest("[data-action='toggle-mute'], [data-action='stop'], [data-action='replay'], [data-action='speak-intro'], [data-action='speak-worker']")) return;
+    speakPendingGreeting();
+  };
+  ["pointerdown", "touchstart", "click", "keydown"].forEach((ev) => document.addEventListener(ev, fire, { once: true, passive: true }));
+}
+
 function greetOnEntry() {
   if (state.greetOnEntryDone) return;
   state.greetOnEntryDone = true;
@@ -2195,33 +2378,22 @@ function greetOnEntry() {
   state.entryGreeting = g.text;
   if (state.assistantMessages.length === 0) state.assistantMessages.push({ role: "bot", text: g.text });
   state.assistantGreeted = true;
-  showToast(g.text);
-  speakGreetingWhenReady(g.speak);
-}
-
-// The greeting MUST be heard on entry. Phones block speech until the first user
-// gesture, so we (1) try to speak immediately and (2) re-arm on the very first
-// gesture (pointer / touch / click / key) and speak then if it did not start.
-let greetingGestureArmed = false;
-function speakGreetingWhenReady(text) {
-  if (state.muted) return;
-  speak(text); // try right away (works on desktop and after reload)
-  if (!("speechSynthesis" in window) || greetingGestureArmed) return;
-  greetingGestureArmed = true;
-  const fire = () => {
-    ["pointerdown", "touchstart", "click", "keydown"].forEach((ev) => document.removeEventListener(ev, fire));
-    if (state.speaking || state.muted) return; // already speaking: never repeat
-    try { speak(text); } catch (_e) { /* ignore */ }
-  };
-  ["pointerdown", "touchstart", "click", "keydown"].forEach((ev) => document.addEventListener(ev, fire, { once: true }));
+  pendingGreetingToast = g.text;
+  pendingGreeting = g.speak;
+  armGreetingGesture();
+  speakPendingGreeting();
 }
 
 /* ------------------------------------------------------------------ boot */
 async function boot() {
-  window.addEventListener("hashchange", render);
+  window.addEventListener("hashchange", () => {
+    if (state.regionOpen) state.regionOpen = false;
+    render();
+  });
+  greetOnEntry();
   await loadWorkers();
   render();
-  greetOnEntry();
+  if (pendingGreetingToast) { showToast(pendingGreetingToast); pendingGreetingToast = ""; }
   // Free live exchange rates (base DZD), so prices show in the user's chosen currency worldwide.
   // Graceful: if the network is unavailable we simply keep the Algerian dinar value.
   fetch("https://open.er-api.com/v6/latest/DZD")
