@@ -495,8 +495,8 @@ function isBadRequest(text) {
 // A positive life problem (time, work, skill, family, daily) -> encouraging step-by-step advice.
 function isLifeProblem(text) {
   const q = normalizeText(text);
-  const personal = /عندي مشكل|مشكل|مشكلة|ما نعرفش|مانقدرش|ما قدرتش|محتار|صعيب|راني مقلق|قلقان|حزين|نحتاج نصيحة|نحتاج مساعدة|j'ai un proble|probl[eè]me|je n'arrive pas|je ne sais pas|difficile|i have a problem|i can't|i cannot|i don't know|i need advice|stressed|anxious|sad/.test(q);
-  const wantsHelp = /ساعدني|نصيحة|نصيحتك|كيفاش نعمل|واش نعمل|كيفاش ننظم|كيفاش نلقى|advice|help me|what should i|comment faire|conseil/.test(q);
+  const personal = /عندي مشكل|مشكل|مشكلة|ما نعرفش|مانقدرش|ما قدرتش|محتار|صعيب|راني مقلق|قلقان|حزين|نحتاج نصيحة|نحتاج مساعدة|ما نلقاش|ما لقيتش|ما لقيتهاش|j'ai un proble|probl[eè]me|je n'arrive pas|je ne sais pas|difficile|i have a problem|i can't|i cannot|i don't know|i need advice|stressed|anxious|sad/.test(q);
+  const wantsHelp = /ساعدني|نصيحة|نصيحتك|كيفاش نعمل|واش نعمل|كيفاش ننظم|كيفاش نلقى|نحوس|advice|help me|what should i|comment faire|conseil/.test(q);
   const lifeTopic = /وقتي|خدمة|عمل|مهارة|نظم|تعلم|عايلة|عائلة|حياتي|دراسة|مشكل/.test(q);
   return personal || (wantsHelp && lifeTopic);
 }
