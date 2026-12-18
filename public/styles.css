@@ -595,6 +595,7 @@ body.modal-open { overflow: hidden; }
   .region-chip { padding: 0 9px; gap: 5px; }
   .lang-switch { grid-area: lang; justify-self: stretch; justify-content: center; }
   .bottom-nav { display: block; }
+  .page.has-bottom-nav { padding-bottom: 280px; }
   .assistant-panel { inset-inline: 12px; width: auto; }
 }
 @media (min-width: 390px) and (max-width: 720px) {
