@@ -7,11 +7,6 @@
 }
 
 @media (max-width: 767px) {
-  /* Keep the last card / account action above the fixed assistant and bottom nav. */
-  main {
-    padding-bottom: 220px !important;
-  }
-
   /* The country list is a grid; a long country name must not widen the page. */
   main ul.grid {
     grid-template-columns: minmax(0, 1fr) !important;
