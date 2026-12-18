@@ -97,7 +97,7 @@ const KB = {
     ],
     help: [
       "أنا مساعد خدماتي، نعاونك في كل حاجة:",
-      "• نقترحلك حرفي حسب الخدمة والولاية • نشرحلك كيفاش تحجز وتلغي • نعطيك الأسعار • نشرحلك «نظم وقتك» و«Police AI» • ونحل معاك تمارين الدروس خطوة بخطوة.",
+      "• نقترحلك حرفي حسب الخدمة والولاية • نشرحلك كيفاش تحجز وتلغي • نعطيك الأسعار • نشرحلك «نظم وقتك» و«Police AI».",
       "قولي واش تحتاج؟",
     ],
     priceCat: (cat, min) => `خدمة ${cat}: الزيارة تبدأ من ${min} دج.`,
@@ -176,6 +176,22 @@ const KB = {
       "قولي واش تحتاج ونكون معاك.",
     ],
     clarify: (text) => `ما فهمتش قصدك بالضبط من «${text}». وضّحلي أكثر: تقصد سباك، كهربائي، تكييف؟ ولا تحب نحسبلك سعر، ولا نشرحلك كيفاش تحجز؟`,
+    pointLesson: [
+      "الدروس عند «مساعد الدروس» 📚",
+      "اضغط على الزر تاع «مساعد الدروس» جنب هذا الزر، ونحل معاك التمرين خطوة بخطوة.",
+    ],
+    pointApp: [
+      "الحرفيين والحجز عند «مساعد خدماتي» 🤝",
+      "اضغط على زر «مساعد خدماتي» ونقترحلك أحسن حرفي، ونجاوبك على الأسعار والحجز.",
+    ],
+    lessonAsk: "قوليلي درسك ولا تمرينك بالأرقام، ونحلّه معاك خطوة بخطوة 😊",
+    lessonHelp: [
+      "أنا مساعد الدروس 📚، وراني هنا نعاونك:",
+      "• نحل معاك التمارين والمعادلات خطوة بخطوة، ونشرحلك حتى تفهم.",
+      "• وإذا عندك مشكل إيجابي في حياتك (تنظيم الوقت، خدمة، مهارة، عائلة)، نساعدك بنصائح خطوة بخطوة.",
+      "اكتبلي درسك ولا سؤالك ونبداو.",
+    ],
+    lessonClarify: () => "باش نحل معاك، اكتبلي التمرين بالأرقام (مثلاً: 12 + 8 ولا 2x + 3 = 11)، ولا وضّحلي واش المشكل اللي عندك في دراستك بالضبط.",
   },
   fr: {
     booking: [
@@ -207,7 +223,7 @@ const KB = {
     ],
     help: [
       "Je suis l'assistant Khadamati, je peux tout vous expliquer :",
-      "• proposer un artisan selon le service et la ville • expliquer comment réserver et annuler • donner les prix • expliquer « Organise ton temps » et « Police IA » • résoudre les exercices étape par étape.",
+      "• proposer un artisan selon le service et la ville • expliquer comment réserver et annuler • donner les prix • expliquer « Organise ton temps » et « Police IA ».",
       "Que voulez-vous ?",
     ],
     priceCat: (cat, min) => `Service ${cat} : la visite démarre à ${min} DA.`,
@@ -286,6 +302,22 @@ const KB = {
       "Dites-moi ce dont vous avez besoin, je suis avec vous.",
     ],
     clarify: (text) => `Je n'ai pas bien saisi « ${text} ». Précisez : plombier, électricien, climatisation ? Ou voulez-vous un prix, ou savoir comment réserver ?`,
+    pointLesson: [
+      "Les cours, c'est avec « l'assistant des cours » 📚",
+      "Appuyez sur le bouton « Assistant Cours » à côté de ce bouton et je résous l'exercice pas à pas.",
+    ],
+    pointApp: [
+      "Les artisans et la réservation, c'est avec « l'assistant Khadamati » 🤝",
+      "Appuyez sur « Assistant Khadamati » : je vous propose le meilleur artisan et je réponds sur les prix et la réservation.",
+    ],
+    lessonAsk: "Écrivez votre exercice avec des chiffres, je le résous pas à pas 😊",
+    lessonHelp: [
+      "Je suis l'assistant des cours 📚, je suis là pour vous aider :",
+      "• résoudre vos exercices et équations étape par étape, jusqu'à ce que vous compreniez.",
+      "• vous aider pour un problème de vie positif (temps, travail, compétence, famille) avec des conseils pas à pas.",
+      "Écrivez votre exercice ou votre question et on commence.",
+    ],
+    lessonClarify: () => "Pour vous aider, écrivez l'exercice avec des chiffres (ex. 12 + 8 ou 2x + 3 = 11), ou précisez exactement votre problème d'étude.",
   },
   en: {
     booking: [
@@ -317,7 +349,7 @@ const KB = {
     ],
     help: [
       "I am the Khadamati assistant and I can explain everything:",
-      "• suggest a craftsman by service and city • explain how to book and cancel • give prices • explain “Organize your time” and “Police AI” • solve lesson exercises step by step.",
+      "• suggest a craftsman by service and city • explain how to book and cancel • give prices • explain “Organize your time” and “Police AI”.",
       "What do you need?",
     ],
     priceCat: (cat, min) => `${cat} service: visits start from ${min} DA.`,
@@ -396,6 +428,22 @@ const KB = {
       "Tell me what you need and I'm with you.",
     ],
     clarify: (text) => `I did not quite catch “${text}”. Tell me more: plumber, electrician, air conditioning? Or do you want a price, or how to book?`,
+    pointLesson: [
+      "Lessons are with the “Lessons Assistant” 📚",
+      "Tap the “Lessons Assistant” button next to this one and I will solve the exercise step by step.",
+    ],
+    pointApp: [
+      "Craftsmen and booking are with the “Khadamati Assistant” 🤝",
+      "Tap “Khadamati Assistant” and I will suggest the best craftsman and answer about prices and booking.",
+    ],
+    lessonAsk: "Send me your exercise with numbers and I will solve it step by step 😊",
+    lessonHelp: [
+      "I am the Lessons Assistant 📚, here to help you:",
+      "• solve exercises and equations step by step until you understand.",
+      "• help with a positive life problem (time, work, skill, family) with step-by-step advice.",
+      "Write your exercise or question and we start.",
+    ],
+    lessonClarify: () => "To help you, write the exercise with numbers (e.g. 12 + 8 or 2x + 3 = 11), or tell me exactly what your study problem is.",
   },
 };
 
@@ -596,17 +644,20 @@ function solveLesson(text, lang) {
     }
   }
 
-  // Pure arithmetic, e.g. "12 * 8" or "45 + 30".
-  if (/^[\d\s+\-*/().×÷]+$/.test(q) && /[+\-*/×÷]/.test(q)) {
+  // Pure arithmetic, e.g. "12 * 8" or "45 + 30" — even embedded in a sentence
+  // such as "حل لي 12 + 8" or "résous 12 + 8".
+  const arith = q.match(/(\d+(?:\s*[+\-*/×÷]\s*\d+)+)/);
+  if (arith) {
+    const expr = arith[1].replace(/\s+/g, " ").trim();
     try {
-      const clean = q.replace(/×/g, "*").replace(/÷/g, "/");
+      const clean = expr.replace(/×/g, "*").replace(/÷/g, "/");
       // eslint-disable-next-line no-new-func
       const value = Function(`"use strict";return (${clean})`)();
       if (typeof value === "number" && isFinite(value)) {
         const r = Math.round(value * 1e6) / 1e6;
-        if (lang === "ar") return [`نحسبو خطوة بخطوة:`, `1) نرتّبو العملية: ${q}`, `2) نطبّقو القاعدة ونلقاو: ${q} = ${r}.`, `الجواب: ${r} ✅`];
-        if (lang === "fr") return [`Calculons pas à pas :`, `1) on écrit l'opération : ${q}`, `2) on applique la règle : ${q} = ${r}.`, `Résultat : ${r} ✅`];
-        return [`Let's calculate step by step:`, `1) write the operation: ${q}`, `2) apply the rule: ${q} = ${r}.`, `Answer: ${r} ✅`];
+        if (lang === "ar") return [`نحسبو خطوة بخطوة:`, `1) نرتّبو العملية: ${expr}`, `2) نطبّقو القاعدة ونلقاو: ${expr} = ${r}.`, `الجواب: ${r} ✅`];
+        if (lang === "fr") return [`Calculons pas à pas :`, `1) on écrit l'opération : ${expr}`, `2) on applique la règle : ${expr} = ${r}.`, `Résultat : ${r} ✅`];
+        return [`Let's calculate step by step:`, `1) write the operation: ${expr}`, `2) apply the rule: ${expr} = ${r}.`, `Answer: ${r} ✅`];
       }
     } catch (_e) { /* not a valid sum */ }
   }
@@ -633,12 +684,6 @@ export function buildAssistantReply(text, ctx = {}) {
 
   // 0.1) "I did not understand" -> explain again, more simply (explains until the user understands).
   if (isExplainAgain(q)) return make("explain", K.explainAgain, null, contextCategory);
-
-  // 0.2) a positive life problem (time, work, skill, family, daily) -> encouraging step-by-step advice.
-  if (!detectCategory(q) && isLifeProblem(q)) {
-    const topic = detectLifeTopic(q);
-    return make("life", [...(K.life[topic] || K.life.generic), K.encourage], null, contextCategory);
-  }
 
   // 1) price question -> answer the price (for the asked service, or the general range).
   if (isPrice(q)) {
@@ -683,10 +728,11 @@ export function buildAssistantReply(text, ctx = {}) {
     return make("workers", lines, null, contextCategory);
   }
 
-  // 9) a lesson / exercise -> solve it step by step, or show a worked example + method.
-  const solved = solveLesson(text, lang);
-  if (solved) return make("lesson", [...solved, K.lessonFollowup], null, contextCategory);
-  if (isLesson(q)) return make("lesson", [...K.mathExample, K.lessonFollowup], null, contextCategory);
+  // 8.1) a positive life problem (not an app topic) -> this assistant is ONLY for the app; point to the Lessons Assistant.
+  if (!detectCategory(q) && isLifeProblem(q)) return make("point", K.pointLesson, null, contextCategory);
+
+  // 9) a lesson / exercise -> this assistant is ONLY for the app; point to the Lessons Assistant.
+  if (solveLesson(text, lang) || isLesson(q)) return make("point", K.pointLesson, null, contextCategory);
 
   // 10) "find another one" -> a DIFFERENT worker from the previous suggestion.
   if (isFindAnother(q)) {
@@ -721,4 +767,106 @@ export function buildAssistantReply(text, ctx = {}) {
 
   // 14) truly not understood -> ask a clear clarifying question. NEVER repeat the greeting, never say "I do not know".
   return make("clarify", [K.clarify(String(text || "").trim())], null, contextCategory);
+}
+
+/**
+ * Build the answer of the DEDICATED Lessons Assistant (مساعد الدروس).
+ * It is deliberately SEPARATE from the app assistant: it only helps with
+ * lessons/exercises and positive life problems — never app/booking/price
+ * topics (it points to the Khadamati assistant instead), and never harm.
+ * @returns {{kind:string, messages:string[], workerId:(number|null), speak:string, carry:{category:string}}}
+ */
+export function buildLessonAssistantReply(text, ctx = {}) {
+  const lang = STRINGS[ctx.lang] ? ctx.lang : "ar";
+  const S = STRINGS[lang];
+  const K = KB[lang];
+  const q = normalizeText(text);
+
+  // bad / harmful request -> kindly refuse (never insult back, never help with harm).
+  if (isBadRequest(q)) return make("refuse", K.refuse, null, "");
+
+  // "I did not understand" -> re-explain more simply.
+  if (isExplainAgain(q)) return make("explain", K.explainAgain, null, "");
+
+  // a lesson / exercise -> solve it step by step (speaks the solution).
+  const solved = solveLesson(text, lang);
+  if (solved) return make("lesson", [...solved, K.lessonFollowup], null, "");
+  if (isLesson(q)) return make("lesson", [...K.mathExample, K.lessonFollowup], null, "");
+
+  // a positive life problem (time, work, skill, family, daily) -> encouraging step-by-step advice.
+  if (isLifeProblem(q)) {
+    const topic = detectLifeTopic(q);
+    return make("life", [...(K.life[topic] || K.life.generic), K.encourage], null, "");
+  }
+
+  // app topics (booking, prices, workers, Police AI, time, languages) belong to the app assistant.
+  if (
+    isPrice(q) || isBooking(q) || isCancel(q) || isTimeOrg(q) || isPolice(q) ||
+    isLanguages(q) || isWorkersList(q) || isListServices(q) || isFindAnother(q) || detectCategory(q)
+  ) {
+    return make("point", K.pointApp, null, "");
+  }
+
+  // a greeting -> welcome + ask for the exercise to solve.
+  if (isGreeting(q)) return make("greeting", [S.hello, K.lessonAsk], null, "");
+
+  // "what can you do" -> present the lessons-assistant capabilities.
+  if (isHelp(q)) return make("help", K.lessonHelp, null, "");
+
+  // truly not understood -> ask a clear, lesson-focused clarifying question.
+  return make("clarify", [K.lessonClarify()], null, "");
+}
+
+/**
+ * Build the spoken/text greeting shown and spoken when the user ENTERS the app.
+ * Arabic first, personalized with the registered name, and a special admin welcome.
+ * @param {{name?:string, role?:string}} profile
+ * @param {string} lang
+ * @returns {{text:string, speak:string}}
+ */
+export function buildGreeting(profile = {}, lang = "ar") {
+  const name = String((profile && profile.name) || "").trim();
+  const role = (profile && profile.role) || "";
+  const L = lang === "fr" || lang === "en" ? lang : "ar";
+
+  if (L === "ar") {
+    if (role === "admin") {
+      return {
+        text: `السلام عليكم${name ? " " + name : ""} يا مشرف خدماتي، مرحبا بيك في خدماتي 👌 كلش خدام مزيان وعندك تحديثات جديدة في لوحة التحكم. نتمنالك نهار موفق.`,
+        speak: "السلام عليكم يا مشرف خدماتي، مرحبا بيك في خدماتي. كلش خدام مزيان وعندك تحديثات جديدة في لوحة التحكم. نتمنالك نهار موفق.",
+      };
+    }
+    return {
+      text: name
+        ? `السلام عليكم ${name}، مرحبا بيك في خدماتي، واش تحتاج اليوم؟`
+        : "السلام عليكم، مرحبا بيك في خدماتي، واش تحتاج اليوم؟",
+      speak: name
+        ? `السلام عليكم ${name}، مرحبا بيك في خدماتي، واش تحتاج اليوم؟`
+        : "السلام عليكم، مرحبا بيك في خدماتي، واش تحتاج اليوم؟",
+    };
+  }
+
+  if (L === "fr") {
+    if (role === "admin") {
+      return {
+        text: `Bonjour${name ? " " + name : ""}, administrateur Khadamati ! Tout fonctionne bien 👌 vous avez de nouvelles mises à jour dans votre tableau de bord. Bonne journée.`,
+        speak: "Bonjour administrateur Khadamati, bienvenue. Tout fonctionne bien et vous avez de nouvelles mises à jour dans votre tableau de bord. Bonne journée.",
+      };
+    }
+    return {
+      text: `Bonjour${name ? " " + name : ""}, bienvenue sur Khadamati. De quoi avez-vous besoin aujourd'hui ?`,
+      speak: `Bonjour${name ? " " + name : ""}, bienvenue sur Khadamati. De quoi avez-vous besoin aujourd'hui ?`,
+    };
+  }
+
+  if (role === "admin") {
+    return {
+      text: `Hello${name ? " " + name : ""}, Khadamati administrator! Everything works well 👌 you have new updates in your dashboard. Have a great day.`,
+      speak: "Hello Khadamati administrator, welcome. Everything works well and you have new updates in your dashboard. Have a great day.",
+    };
+  }
+  return {
+    text: `Hello${name ? " " + name : ""}, welcome to Khadamati. What do you need today?`,
+    speak: `Hello${name ? " " + name : ""}, welcome to Khadamati. What do you need today?`,
+  };
 }

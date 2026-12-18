@@ -4,7 +4,7 @@
    Free browser text-to-speech (Web Speech API) — no paid API key.
    ========================================================================== */
 
-import { buildAssistantReply } from "./assistant-brain.js";
+import { buildAssistantReply, buildLessonAssistantReply, buildGreeting } from "./assistant-brain.js";
 
 const API = "/api";
 const HTML = document.documentElement;
@@ -104,6 +104,13 @@ const I18N = {
     assistantNoService: "قولي نوع الخدمة (سبّاك، كهربائي، تكييف...) والولاية، ونقترحلك أفضل الحرفيين.",
     assistantSuggest: "نقترحلك هذا الحرفي 👇",
     assistantAskLike: "يعجبك هذا ولا نحوس لك على واحد آخر؟",
+    // lessons assistant (separate)
+    assistantLessonName: "مساعد الدروس",
+    assistantLessonHello: "مرحبا بيك في مساعد الدروس 📚! اكتبلي درسك ولا تمرينك بالأرقام، ونحلّه معاك خطوة بخطوة.",
+    lessonQuickTitle: "أمثلة سريعة:",
+    lessonEg1: "حل لي 12 + 8",
+    lessonEg2: "2x + 3 = 11",
+    lessonEg3: "عندي مشكل ما نعرفش ننظم وقتي",
     // voice
     voiceOn: "الصوت مفعّل",
     voiceMuted: "الصوت مكتوم",
@@ -265,6 +272,13 @@ const I18N = {
     assistantNoService: "Dites-moi le service souhaité (plombier, électricien, climatisation...) et votre ville.",
     assistantSuggest: "Je vous propose cet artisan 👇",
     assistantAskLike: "Celui-ci vous plaît, ou j'en cherche un autre ?",
+    // lessons assistant (separate)
+    assistantLessonName: "Assistant Cours",
+    assistantLessonHello: "Bienvenue dans l'assistant des cours 📚 ! Écrivez votre exercice avec des chiffres, je le résous pas à pas.",
+    lessonQuickTitle: "Exemples rapides :",
+    lessonEg1: "Résous 12 + 8",
+    lessonEg2: "2x + 3 = 11",
+    lessonEg3: "J'ai un problème, je n'arrive pas à organiser mon temps",
     voiceOn: "Voix activée",
     voiceMuted: "Voix coupée",
     replay: "Rejouer",
@@ -424,6 +438,13 @@ const I18N = {
     assistantNoService: "Tell me the service you need (plumber, electrician, AC...) and your city.",
     assistantSuggest: "Here is a craftsman for you 👇",
     assistantAskLike: "Do you like this one, or should I find another?",
+    // lessons assistant (separate)
+    assistantLessonName: "Lessons Assistant",
+    assistantLessonHello: "Welcome to the Lessons Assistant 📚! Write your exercise with numbers, I will solve it step by step.",
+    lessonQuickTitle: "Quick examples:",
+    lessonEg1: "Solve 12 + 8",
+    lessonEg2: "2x + 3 = 11",
+    lessonEg3: "I have a problem, I can't organize my time",
     voiceOn: "Voice on",
     voiceMuted: "Voice muted",
     replay: "Replay",
@@ -527,6 +548,13 @@ const state = {
   assistantCategory: "",
   assistantRejected: [],
   assistantCandidateId: null,
+  assistantGreeted: false,
+  entryGreeting: "",
+  // lessons assistant (completely separate from the app assistant)
+  lessonOpen: false,
+  lessonMessages: [],
+  lessonGreeted: false,
+  greetOnEntryDone: false,
   aiMessages: [],
   policeMessages: [],
   timeMessages: [],
@@ -1324,13 +1352,42 @@ function assistantPanel() {
     </div>
   </div>`;
 }
-function assistantLauncher() {
-  if (state.assistantOpen) return assistantPanel();
-  return `<div class="assistant-launcher">
-    <button class="assistant-fab" data-action="assistant-open" aria-label="${t("assistantName")}">
-      ${ICON.chat}
-    </button>
+function assistantLessonPanel() {
+  return `<div class="assistant-panel lesson-panel">
+    <div class="assistant-head">
+      <span style="display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--k-navy);color:#fff">${ICON.spark}</span>
+      <strong style="flex:1">${t("assistantLessonName")}</strong>
+      <button class="btn-ghost btn-icon" data-action="lesson-close" aria-label="${t("close")}">${ICON.close}</button>
+    </div>
+    <div class="assistant-body" id="lesson-chat"></div>
+    <div class="assistant-quick" aria-label="${t("lessonQuickTitle")}">
+      <span class="assistant-quick-title">${t("lessonQuickTitle")}</span>
+      ${[t("lessonEg1"), t("lessonEg2"), t("lessonEg3")].map((e) => `<button type="button" class="pill" data-lesson-eg="${escapeHtml(e)}">${escapeHtml(e)}</button>`).join("")}
+    </div>
+    <div class="assistant-foot">
+      ${voiceControls("lesson")}
+      <form id="lesson-form" class="chat-input-row">
+        <input class="assistant-input" name="question" placeholder="${t("askPlaceholder")}" required />
+        <button class="btn-primary btn-icon" type="submit" aria-label="${t("send")}">${ICON.send}</button>
+      </form>
+    </div>
   </div>`;
+}
+
+// Two SEPARATE assistants, each with its own clearly-visible button that stays
+// fixed above the bottom bar even while scrolling. Only one panel is open at a
+// time, but both buttons remain visible so you can switch instantly.
+function assistantLauncher() {
+  return `<div class="assistant-launcher">
+    <button class="assistant-fab services ${state.assistantOpen ? "active" : ""}" data-action="assistant-open" aria-label="${t("assistantName")}">
+      ${ICON.chat}<span>${t("assistantName")}</span>
+    </button>
+    <button class="assistant-fab lesson ${state.lessonOpen ? "active" : ""}" data-action="lesson-open" aria-label="${t("assistantLessonName")}">
+      ${ICON.spark}<span>${t("assistantLessonName")}</span>
+    </button>
+  </div>
+  ${state.assistantOpen ? assistantPanel() : ""}
+  ${state.lessonOpen ? assistantLessonPanel() : ""}`;
 }
 
 /* ------------------------------------------------------------------ render */
@@ -1430,8 +1487,9 @@ function renderConversations() {
   const aBox = document.getElementById("ai-chat");
   if (aBox) aBox.innerHTML = state.aiMessages.map((m) => `<div class="bubble ${m.role}">${escapeHtml(m.text)}</div>`).join("");
 
-  if (state.assistantMessages.length === 0) state.assistantMessages.push({ role: "bot", text: t("assistantHello") });
+  if (state.assistantMessages.length === 0) state.assistantMessages.push({ role: "bot", text: state.entryGreeting || t("assistantHello") });
   renderAssistantChat();
+  renderLessonChat();
 
   const tBox = document.getElementById("time-chat");
   if (tBox && state.timeMessages.length === 0) {
@@ -1468,6 +1526,10 @@ function bindEvents() {
       el.addEventListener("click", openAssistant);
     } else if (action === "assistant-close") {
       el.addEventListener("click", closeAssistant);
+    } else if (action === "lesson-open") {
+      el.addEventListener("click", openLessonAssistant);
+    } else if (action === "lesson-close") {
+      el.addEventListener("click", closeLessonAssistant);
     } else if (action === "toggle-mute") {
       el.addEventListener("click", toggleMute);
     } else if (action === "replay") {
@@ -1495,6 +1557,9 @@ function bindEvents() {
 
   root.querySelectorAll("[data-assistant-cat]").forEach((btn) =>
     btn.addEventListener("click", () => selectAssistantCategory(btn.dataset.assistantCat)));
+
+  root.querySelectorAll("[data-lesson-eg]").forEach((btn) =>
+    btn.addEventListener("click", () => sendLesson(btn.dataset.lessonEg)));
 
   // Assistant conversation clicks (candidate card + "like" / "find another" buttons).
   const assistantChat = document.getElementById("assistant-chat");
@@ -1544,6 +1609,9 @@ function bindEvents() {
 
   const assistantForm = document.getElementById("assistant-form");
   if (assistantForm) assistantForm.addEventListener("submit", (e) => { e.preventDefault(); const v = new FormData(assistantForm).get("question"); assistantForm.reset(); sendAssistant(v); });
+
+  const lessonForm = document.getElementById("lesson-form");
+  if (lessonForm) lessonForm.addEventListener("submit", (e) => { e.preventDefault(); const v = new FormData(lessonForm).get("question"); lessonForm.reset(); sendLesson(v); });
 
   // account / auth
   root.querySelectorAll("[data-auth-mode]").forEach((btn) =>
@@ -1899,13 +1967,21 @@ async function sendAi(question) {
   }
 }
 
-// Open the assistant and SPEAK the greeting out loud (only when the chat is fresh).
+// Open the app assistant and SPEAK the greeting out loud (only once).
 function openAssistant() {
+  if (state.assistantOpen) { closeAssistant(); return; }
   state.assistantOpen = true;
-  const fresh = state.assistantMessages.length === 0;
-  if (fresh) state.assistantMessages.push({ role: "bot", text: t("assistantHello") });
+  state.lessonOpen = false;
+  let greet = "";
+  if (state.assistantMessages.length === 0) {
+    greet = state.entryGreeting || t("assistantHello");
+    state.assistantMessages.push({ role: "bot", text: greet });
+  } else if (!state.assistantGreeted) {
+    greet = state.assistantMessages[0].text || t("assistantHello");
+  }
+  state.assistantGreeted = true;
   render();
-  if (fresh) speak(t("assistantHello"));
+  if (greet) speak(greet);
 }
 function closeAssistant() {
   state.assistantOpen = false;
@@ -1997,22 +2073,100 @@ function renderAssistantChat() {
   box.scrollTop = box.scrollHeight;
 }
 
+/* ---------------------------------------------- lessons assistant (separate) */
+// A completely separate assistant, opened by its own button. It ONLY solves
+// lessons/exercises and helps with positive life problems — step by step,
+// spoken out loud, always encouraging, never bad words, never harmful help.
+function openLessonAssistant() {
+  if (state.lessonOpen) { closeLessonAssistant(); return; }
+  state.lessonOpen = true;
+  state.assistantOpen = false;
+  let greet = "";
+  if (state.lessonMessages.length === 0) {
+    greet = t("assistantLessonHello");
+    state.lessonMessages.push({ role: "bot", text: greet });
+  } else if (!state.lessonGreeted) {
+    greet = state.lessonMessages[0].text || t("assistantLessonHello");
+  }
+  state.lessonGreeted = true;
+  render();
+  if (greet) speak(greet);
+}
+function closeLessonAssistant() {
+  state.lessonOpen = false;
+  stopSpeaking();
+  render();
+}
+
+function lessonAnswer(text) {
+  const reply = buildLessonAssistantReply(text, { lang: state.lang });
+  reply.messages.forEach((msg) => state.lessonMessages.push({ role: "bot", text: msg }));
+  renderLessonChat();
+  speak(reply.speak);
+}
+
+function sendLesson(question) {
+  const text = String(question || "").trim();
+  if (!text) return;
+  // Show MY message first, on my side, before the assistant answers.
+  state.lessonMessages.push({ role: "user", text });
+  renderLessonChat();
+  lessonAnswer(text);
+}
+
+function renderLessonChat() {
+  const box = document.getElementById("lesson-chat");
+  if (!box) return;
+  if (state.lessonMessages.length === 0) state.lessonMessages.push({ role: "bot", text: t("assistantLessonHello") });
+  box.innerHTML = state.lessonMessages.map((m) => `<div class="bubble ${m.role}">${escapeHtml(m.text)}</div>`).join("");
+  box.scrollTop = box.scrollHeight;
+}
+
 /* ------------------------------------------------------------------ language */
 function setLanguage(lang) {
   if (!I18N[lang]) return;
   state.lang = lang;
   localStorage.setItem("khadamati.lang", lang);
+  const u = state.user || {};
+  state.entryGreeting = buildGreeting({ name: u.fullName || u.email || "", role: u.role || "" }, lang).text;
   state.policeMessages = [];
   state.aiMessages = [{ role: "bot", text: t("aiLead") }];
   state.timeMessages = [];
-  state.assistantMessages = [{ role: "bot", text: t("assistantHello") }];
+  state.assistantMessages = [{ role: "bot", text: state.entryGreeting }];
   state.assistantCategory = "";
   state.assistantRejected = [];
   state.assistantCandidateId = null;
+  state.assistantGreeted = true;
+  state.lessonMessages = [{ role: "bot", text: t("assistantLessonHello") }];
+  state.lessonGreeted = false;
   state.lastSpoken = null;
   render();
-  if (state.assistantOpen) speak(t("assistantHello"));
+  if (state.assistantOpen) speak(state.entryGreeting);
+  if (state.lessonOpen) speak(t("assistantLessonHello"));
   showToast(t("langChanged"));
+}
+
+/* ------------------------------------------------------------------ greeting on entry */
+// On ENTRY the assistant greets and SPEAKS out loud (Arabic first), personalized
+// with the registered info, and greets admins as admin with a friendly update.
+function greetOnEntry() {
+  if (state.greetOnEntryDone) return;
+  state.greetOnEntryDone = true;
+  const u = state.user || {};
+  const g = buildGreeting({ name: u.fullName || u.email || "", role: u.role || "" }, state.lang);
+  state.entryGreeting = g.text;
+  if (state.assistantMessages.length === 0) state.assistantMessages.push({ role: "bot", text: g.text });
+  state.assistantGreeted = true;
+  showToast(g.text);
+  speak(g.speak);
+  // Some phones block speech until the first tap: retry once on the first gesture.
+  setTimeout(() => {
+    if (state.speaking || state.muted) return;
+    let fired = false;
+    const retry = () => { if (fired) return; fired = true; try { speak(g.speak); } catch (_e) { /* ignore */ } };
+    document.addEventListener("pointerdown", retry, { once: true });
+    document.addEventListener("click", retry, { once: true });
+  }, 1500);
 }
 
 /* ------------------------------------------------------------------ boot */
@@ -2024,6 +2178,7 @@ async function boot() {
     if (res && Array.isArray(res.countries) && res.countries.length) state.countries = res.countries;
   } catch (_e) { /* fallback list is already available */ }
   render();
+  greetOnEntry();
   // تظم وقتك alarms: check every 30s so an alarm rings and the assistant speaks.
   setInterval(checkAlarms, 30000);
   if ("serviceWorker" in navigator && navigator.serviceWorker) {
