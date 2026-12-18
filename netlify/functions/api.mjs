@@ -133,11 +133,67 @@ function solveAiQuestion(question, mode, language) {
   return { reply, refused: false, detectedLanguage };
 }
 
+function solvePoliceQuestion(question, language, workers) {
+  const lang = language === 'fr' ? 'fr' : language === 'en' ? 'en' : 'ar';
+  const q = String(question || '').trim();
+  const lower = q.toLowerCase();
+  const pool = Array.isArray(workers) ? workers : [];
+
+  const isBlocked = /\b(fuck|shit|bitch|hack|steal|fraud|scam)\b|سب|شتم|سرقة|نصب|احتيال|اختراق/i.test(q);
+  if (isBlocked) {
+    const reply = lang === 'ar'
+      ? 'سمحلي، أنا شرطة خدماتي للخير والحماية فقط. حلّي سؤال أمني إيجابي ونعاونك بكل فرح!'
+      : lang === 'fr'
+        ? "Désolé, je suis la Police IA pour la protection uniquement. Posez une question de sécurité positive."
+        : 'Sorry, I am the Police AI for protection only. Ask a positive safety question.';
+    return { reply, refused: true, detectedLanguage: lang };
+  }
+
+  const wantsVerify = /تحقق|نتحقق|حرفي|نصب|مزيّف|verify|check|artisan|plomb|fake|vérifi/i.test(q);
+  const wantsTips = /نصائح|أمان|امان|حماية|سلامة|tip|safe|sécurit|conseil/i.test(q);
+  const wantsReport = /أبلغ|ابلاغ|شكوى|بلاغ|report|signaler|plainte/i.test(q);
+  const wantsPrice = /سعر|ثمن|فلوس|مبلغ|price|prix|tarif|money/i.test(q);
+
+  let reply;
+  if (wantsVerify) {
+    const sample = pool.slice(0, 2).map((w) => `${w.name} (${w.category} · ${w.city} · ⭐${w.rating})`).join('، ');
+    reply = lang === 'ar'
+      ? `للتحقق من حرفي: ١) تأكد من التقييم وعدد التقييمات. ٢) راجع ملفه ووصفه ومهنته. ٣) تأكد من رقم هاتفه على واتساب قبل الدفع. ٤) اتفق على السعر مسبقاً ولا تدفع كامل المبلغ قبل إتمام الخدمة.${sample ? ` أمثلة موثوقة: ${sample}.` : ''}`
+      : lang === 'fr'
+        ? `Pour vérifier un artisan : 1) Vérifiez la note et le nombre d'avis. 2) Consultez son profil, sa description et son métier. 3) Confirmez son numéro WhatsApp avant tout paiement. 4) Convenez du prix et ne payez pas tout avant la fin du service.${sample ? ` Exemples fiables : ${sample}.` : ''}`
+        : `To verify a craftsman: 1) Check the rating and number of reviews. 2) Review the profile, description and trade. 3) Confirm the WhatsApp number before paying. 4) Agree on the price and never pay in full before the job is done.${sample ? ` Trusted examples: ${sample}.` : ''}`;
+  } else if (wantsTips) {
+    reply = lang === 'ar'
+      ? 'نصائح الأمان: تعامل فقط مع حرفيين بتقييم جيد، فضّل التواصل عبر واتساب الموثّق، اتفق على السعر قبل البدء، ولا تشارك معلوماتك البنكية أبداً. إذا تكرر نفس الحساب الصورة، توقّف وأبلغنا.'
+      : lang === 'fr'
+        ? "Conseils de sécurité : traitez uniquement avec des artisans bien notés, privilégiez WhatsApp, fixez le prix avant de commencer et ne partagez jamais vos informations bancaires. En cas de profil dupliqué, arrêtez et signalez-nous."
+        : 'Safety tips: only deal with well-rated craftsmen, prefer verified WhatsApp contact, agree the price before starting, and never share your banking details. If a profile looks duplicated, stop and report it.';
+  } else if (wantsReport) {
+    reply = lang === 'ar'
+      ? 'للإبلاغ عن مشكلة: أرسل لنا اسم الحرفي، رقم هاتفه، ووصف ما حدث مع صورة إن أمكن. سنراجع البلاغ ونطلق تنبيهاً أمنياً للحرفيين إذا لزم. أمانك أولويتنا.'
+      : lang === 'fr'
+        ? "Pour signaler : envoyez-nous le nom de l'artisan, son numéro et une description de ce qui s'est passé, avec une photo si possible. Nous examinerons le signalement."
+        : 'To report: send us the craftsman name, phone number and a description of what happened, with a photo if possible. We will review the report and broadcast a safety warning if needed.';
+  } else if (wantsPrice) {
+    reply = lang === 'ar'
+      ? 'بخصوص الأسعار: السعر يُدفع مباشرة بينك وبين الحرفي، وليس عبر التطبيق. دائماً اتفق على السعر النهائي قبل البدء. إذا شككت في مبلغ مبالغ فيه، أبلغنا.'
+      : lang === 'fr'
+        ? "Concernant les prix : le paiement se fait directement entre vous et l'artisan, pas via l'application. Convenez toujours du prix final avant de commencer."
+        : 'About prices: payment is made directly between you and the craftsman, not through the app. Always agree the final price before starting.';
+  } else {
+    reply = lang === 'ar'
+      ? 'أنا شرطة خدماتي الذكية. نعاونك في التحقق من الحرفيين، نصائح الأمان، والإبلاغ عن أي مشكل. شنو تحب نساعدك فيه؟'
+      : lang === 'fr'
+        ? "Je suis la Police IA de Khadamati. Je vous aide à vérifier les artisans, vous donner des conseils de sécurité et traiter les signalements. Que voulez-vous faire ?"
+        : 'I am Khadamati Police AI. I help you verify craftsmen, give safety tips and handle reports. What would you like to do?';
+  }
+  return { reply, refused: false, detectedLanguage: lang };
+}
+
 export async function handler(event) {
   if (event.httpMethod === 'OPTIONS') {
     return json(204, {});
   }
-
   const method = event.httpMethod || 'GET';
   const rawPath = event.path || '';
   // Normalize /.netlify/functions/api/... or /api/... to /api/...
@@ -409,6 +465,10 @@ export async function handler(event) {
 
   if (normalizedPath === '/api/time-organizer/ask' && method === 'POST') {
     return json(200, solveAiQuestion(body.question, body.mode, body.language));
+  }
+
+  if (normalizedPath === '/api/police-ai/chat' && method === 'POST') {
+    return json(200, solvePoliceQuestion(body.question, body.language, body.workers));
   }
 
   if (normalizedPath === '/api/assistant/context' && method === 'GET') {
