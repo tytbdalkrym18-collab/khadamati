@@ -697,5 +697,131 @@ export async function handler(event) {
     return json(200, { workers: list, totalCount: list.length });
   }
 
+
+  // --- Original app account pages: safe, empty state shapes -----------------
+  if (normalizedPath === '/api/me/earnings' && method === 'GET') {
+    return json(200, {
+      balances: [
+        { market: 'local', available: 0, earned: 0, reserved: 0, paidOut: 0, completedCount: 0, currencyCode: 'DZD' },
+        { market: 'global', available: 0, earned: 0, reserved: 0, paidOut: 0, completedCount: 0, currencyCode: 'EUR' },
+      ],
+      payoutRequests: [],
+    });
+  }
+
+  if (normalizedPath === '/api/me/payout-requests' && method === 'POST') {
+    return json(200, {
+      ok: true,
+      request: {
+        id: `payout-${Date.now()}`,
+        market: String(body.market || 'local'),
+        amount: Number(body.amount || 0),
+        currencyCode: String(body.currencyCode || 'DZD'),
+        method: String(body.method || 'baridimob'),
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+      },
+    });
+  }
+
+  if (normalizedPath === '/api/me/jobs' && method === 'GET') {
+    return json(200, { jobs: [] });
+  }
+
+  if (normalizedPath === '/api/me/global-jobs' && method === 'GET') {
+    return json(200, { jobs: [] });
+  }
+
+  if (normalizedPath === '/api/me/subscription' && method === 'GET') {
+    return json(200, { hasWorker: false, countryCode: 'DZ', plan: 'free', validUntil: null, requests: [] });
+  }
+
+  if (normalizedPath === '/api/subscriptions/me' && method === 'GET') {
+    return json(200, { hasWorker: false, countryCode: 'DZ', plan: 'free', validUntil: null, requests: [] });
+  }
+
+  if (normalizedPath === '/api/me/subscription-requests' && method === 'GET') {
+    return json(200, { requests: [] });
+  }
+
+  if (normalizedPath === '/api/me/country' || normalizedPath === '/api/users/me/country') {
+    return json(200, { countryCode: String(body.countryCode || query.countryCode || 'DZ').toUpperCase() });
+  }
+
+  if (normalizedPath === '/api/me/legal-consent') {
+    return json(200, { accepted: true, policyVersion: '2026-11-01', acceptedAt: new Date().toISOString() });
+  }
+
+  if (normalizedPath === '/api/plans' && method === 'GET') {
+    const code = String(query.countryCode || 'DZ').toUpperCase();
+    return json(200, {
+      countryCode: code,
+      currencyCode: code === 'DZ' ? 'DZD' : 'EUR',
+      paymentMethod: 'manual',
+      ready: false,
+      plans: [
+        { plan: 'free', amount: 0, jobLimit: 5 },
+        { plan: 'pro', amount: code === 'DZ' ? 100 : 5, jobLimit: 50 },
+        { plan: 'business', amount: code === 'DZ' ? 500 : 15, jobLimit: 500 },
+      ],
+    });
+  }
+
+  if (normalizedPath === '/api/global-services' && method === 'GET') {
+    return json(200, { services: [], workers: [], countries: COUNTRIES });
+  }
+
+  if (normalizedPath === '/api/global-bookings' && method === 'GET') {
+    return json(200, { bookings: [] });
+  }
+
+  if (normalizedPath === '/api/time-organizer' && method === 'GET') {
+    return json(200, { alarms: [] });
+  }
+
+  if (normalizedPath === '/api/workers/my-activation' && method === 'GET') {
+    return json(200, { paid: false });
+  }
+
+  if (normalizedPath === '/api/workers/my-jobs' && method === 'GET') {
+    return json(200, { jobs: [] });
+  }
+
+  if (normalizedPath === '/api/workers/activate-payment' && method === 'POST') {
+    return json(200, { ok: true, paid: true });
+  }
+
+  if (normalizedPath === '/api/ai-guard/warnings' && method === 'GET') {
+    return json(200, { warnings: [] });
+  }
+
+  if (normalizedPath === '/api/support/chat' && method === 'POST') {
+    return json(200, { reply: 'مرحبا! كيفاش نقدر نعاونك في خدماتي؟' });
+  }
+
+  if (normalizedPath === '/api/assistant/speech' && method === 'POST') {
+    return json(200, { audio: null });
+  }
+
+  if (normalizedPath === '/api/admin/email/test' && method === 'POST') {
+    return json(200, { ok: true });
+  }
+
+  if (normalizedPath === '/api/admin/ai-guard/broadcast-warning' && method === 'POST') {
+    return json(200, { ok: true });
+  }
+
+  if (normalizedPath === '/api/admin/country-rules/bulk' && method === 'GET') {
+    return json(200, { rules: [] });
+  }
+
+  if (normalizedPath === '/api/admin/country-rules/bulk/preview' && method === 'POST') {
+    return json(200, { ok: true, preview: [] });
+  }
+
+  if (normalizedPath === '/api/admin/country-rules/bulk/apply' && method === 'POST') {
+    return json(200, { ok: true, applied: 0 });
+  }
+
   return json(200, { ok: true });
 }
