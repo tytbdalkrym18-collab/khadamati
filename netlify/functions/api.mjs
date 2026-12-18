@@ -1,6 +1,8 @@
 // Built-in Netlify Functions server for Khadamati (100% free, runs inside Netlify — no external Replit server).
 // Handles /api/* including direct admin login for khadamati.dz.admin@gmail.com.
 
+import { WORLD_COUNTRIES } from '../../public/world-data.js';
+
 const ADMIN_EMAIL = 'khadamati.dz.admin@gmail.com';
 
 const DEFAULT_WORKERS = [
@@ -69,15 +71,14 @@ const reviewedProfiles = new Map();
 // Craftsman entry fee state: email -> { paid: bool, paidAt }.
 const craftsmanFees = new Map();
 
-// Countries + currencies supported by the global app (free, no external API).
-const COUNTRIES = [
-  { code: 'DZ', name: { ar: 'الجزائر', fr: 'Algérie', en: 'Algeria' }, currency: 'DZD', rate: 1, language: 'ar' },
-  { code: 'MA', name: { ar: 'المغرب', fr: 'Maroc', en: 'Morocco' }, currency: 'MAD', rate: 0.074, language: 'ar' },
-  { code: 'TN', name: { ar: 'تونس', fr: 'Tunisie', en: 'Tunisia' }, currency: 'TND', rate: 0.023, language: 'ar' },
-  { code: 'EG', name: { ar: 'مصر', fr: 'Égypte', en: 'Egypt' }, currency: 'EGP', rate: 0.37, language: 'ar' },
-  { code: 'FR', name: { ar: 'فرنسا', fr: 'France', en: 'France' }, currency: 'EUR', rate: 0.0069, language: 'fr' },
-  { code: 'US', name: { ar: 'أمريكا', fr: 'États-Unis', en: 'United States' }, currency: 'USD', rate: 0.0074, language: 'en' },
-];
+// Global world: ALL countries + currencies (recovered from the original app).
+// The client fetches free live exchange rates; the server keeps a safe default rate.
+const COUNTRIES = WORLD_COUNTRIES.map((c) => ({
+  code: c.code,
+  flag: c.flag || '',
+  currency: (c.currencies && c.currencies[0] && c.currencies[0].code) || 'DZD',
+  rate: 1,
+}));
 
 function normKey(s) {
   return String(s || '').toLowerCase().replace(/\s+/g, ' ').replace(/[^a-z0-9\u0600-\u06FF ]/g, '').trim();

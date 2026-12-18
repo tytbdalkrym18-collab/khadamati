@@ -5,6 +5,7 @@
    ========================================================================== */
 
 import { buildAssistantReply, buildLessonAssistantReply, buildGreeting } from "./assistant-brain.js";
+import { WORLD_COUNTRIES } from "./world-data.js";
 
 const API = "/api";
 const HTML = document.documentElement;
@@ -37,7 +38,7 @@ const I18N = {
     noResults: "لا توجد نتائج مطابقة. جرّب كلمة أخرى.",
     city: "المدينة",
     from: "ابتداءً من",
-    perVisit: "دج / الزيارة",
+    perVisit: "للزيارة",
     reviews: "تقييم",
     bookNow: "احجز الآن",
     viewProfile: "عرض الملف",
@@ -208,7 +209,7 @@ const I18N = {
     noResults: "Aucun résultat. Essayez un autre mot.",
     city: "Ville",
     from: "à partir de",
-    perVisit: "DA / visite",
+    perVisit: "/ visite",
     reviews: "avis",
     bookNow: "Réserver",
     viewProfile: "Voir le profil",
@@ -374,7 +375,7 @@ const I18N = {
     noResults: "No matching results. Try another word.",
     city: "City",
     from: "from",
-    perVisit: "DZD / visit",
+    perVisit: "/ visit",
     reviews: "reviews",
     bookNow: "Book now",
     viewProfile: "View profile",
@@ -564,9 +565,10 @@ const state = {
   authMode: "login", // login | signup
   authRole: "customer", // customer | craftsman
   authError: "",
-  // global
-  countries: [],
+  // global (all countries / currencies / languages)
   countryCode: localStorage.getItem("khadamati.country") || "DZ",
+  currency: localStorage.getItem("khadamati.currency") || "",
+  rates: null, // free live exchange rates, base DZD (1 DZD = rates[X] X)
   // admin
   adminUnlocked: sessionStorage.getItem("khadamati.admin") === "1",
   adminError: "",
@@ -585,10 +587,6 @@ const cityLabel = (city) => (CITY_LABELS[city] && CITY_LABELS[city][state.lang])
 const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const numberLocale = () => (state.lang === "ar" ? "ar-DZ" : state.lang === "fr" ? "fr-FR" : "en-US");
 const fmtPrice = (n) => new Intl.NumberFormat(numberLocale()).format(Number(n) || 0);
-// Global currencies: the price is shown in the currency of the selected country.
-const CURRENCY_BY_COUNTRY = { DZ: "DZD", MA: "MAD", TN: "TND", EG: "EGP", FR: "EUR", US: "USD" };
-const curCode = () => CURRENCY_BY_COUNTRY[state.countryCode] || "DZD";
-const money = (n) => `${fmtPrice(n)} ${curCode()}`;
 
 /* ------------------------------------------------------------------ favorites */
 const isFav = (id) => state.favorites.some((f) => String(f) === String(id));
@@ -625,7 +623,7 @@ function shareApp() {
 function shareWorker(id) {
   const w = (state.allWorkers.length ? state.allWorkers : state.workers).find((x) => String(x.id) === String(id));
   if (!w) { shareApp(); return; }
-  shareLink(`${w.name} · Khadamati`, `${w.name} — ${catLabel(w.category)} · ${cityLabel(w.city)} · ${fmtPrice(w.priceDzd)} ${t("perVisit")}`, workerUrl(w.id));
+  shareLink(`${w.name} · Khadamati`, `${w.name} — ${catLabel(w.category)} · ${cityLabel(w.city)} · ${money(w.priceDzd)} ${t("perVisit")}`, workerUrl(w.id));
 }
 
 function cancelBooking() {
@@ -844,7 +842,7 @@ function workerCard(w) {
       <p class="worker-desc">${escapeHtml(w.description || "")}</p>
       <div class="worker-meta">
         <span class="rating">${ICON.star}${Number(w.rating).toFixed(1)} <span class="muted">(${w.reviewCount} ${t("reviews")})</span></span>
-        <span class="price">${t("from")} ${fmtPrice(w.priceDzd)} <small>${t("perVisit")}</small></span>
+        <span class="price">${t("from")} ${money(w.priceDzd)} <small>${t("perVisit")}</small></span>
       </div>
       <div class="worker-meta">
         <span class="muted" style="display:inline-flex;align-items:center;gap:5px">${ICON.pin}${escapeHtml(cityLabel(w.city))}</span>
@@ -976,7 +974,7 @@ function pageWorker(id) {
               <div class="meta-row">
                 <span class="rating">${ICON.star}${Number(w.rating).toFixed(1)} <span class="muted">(${w.reviewCount} ${t("reviews")})</span></span>
                 <span style="display:inline-flex;align-items:center;gap:5px">${ICON.pin}${escapeHtml(cityLabel(w.city))}</span>
-                <span class="price">${fmtPrice(w.priceDzd)} <small>${t("perVisit")}</small></span>
+                <span class="price">${money(w.priceDzd)} <small>${t("perVisit")}</small></span>
                 <span class="avail-pill ${available ? "ok" : "off"}">${available ? t("available") : t("unavailable")}</span>
               </div>
             </div>
@@ -1136,23 +1134,55 @@ function pageAi() {
 }
 
 /* ------------------------------------------------------------------ account / auth */
-const FALLBACK_COUNTRIES = [
-  { code: "DZ", name: { ar: "الجزائر", fr: "Algérie", en: "Algeria" }, currency: "DZD", language: "ar" },
-  { code: "MA", name: { ar: "المغرب", fr: "Maroc", en: "Morocco" }, currency: "MAD", language: "ar" },
-  { code: "TN", name: { ar: "تونس", fr: "Tunisie", en: "Tunisia" }, currency: "TND", language: "ar" },
-  { code: "EG", name: { ar: "مصر", fr: "Égypte", en: "Egypt" }, currency: "EGP", language: "ar" },
-  { code: "FR", name: { ar: "فرنسا", fr: "France", en: "France" }, currency: "EUR", language: "fr" },
-  { code: "US", name: { ar: "أمريكا", fr: "États-Unis", en: "United States" }, currency: "USD", language: "en" },
-];
-const countryList = () => (state.countries.length ? state.countries : FALLBACK_COUNTRIES);
-const countryName = (c) => (c.name && c.name[state.lang]) || c.name && c.name.en || c.code;
+/* Global world: ALL countries, ALL currencies, ALL languages (recovered original dataset).
+   Arabic first by default; the user may pick any country / currency from anywhere. */
+const DEFAULT_COUNTRY = "DZ";
+const countryByCode = (code) => WORLD_COUNTRIES.find((c) => c.code === code) || WORLD_COUNTRIES.find((c) => c.code === DEFAULT_COUNTRY);
+const currencyCodeOf = (c) => { const cur = c && c.currencies && c.currencies[0]; return (cur && cur.code) || "DZD"; };
+const regionName = (code) => {
+  try {
+    const loc = state.lang === "ar" ? "ar" : state.lang === "fr" ? "fr" : "en";
+    return new Intl.DisplayNames([loc], { type: "region" }).of(code) || code;
+  } catch (_e) { return code; }
+};
+const countryDisplay = (c) => `${c.flag ? c.flag + " " : ""}${regionName(c.code)} · ${currencyCodeOf(c)}`;
+const countryList = () => WORLD_COUNTRIES;
+// Every distinct currency across the whole world (sorted), so the user can choose any currency.
+const CURRENCIES = (() => {
+  const map = new Map();
+  WORLD_COUNTRIES.forEach((c) => (c.currencies || []).forEach((cur) => { if (cur && cur.code && !map.has(cur.code)) map.set(cur.code, cur); }));
+  return [...map.values()].sort((a, b) => a.code.localeCompare(b.code));
+})();
+const currencyCode = () => {
+  if (state.currency) return state.currency;
+  const c = countryByCode(state.countryCode);
+  return currencyCodeOf(c);
+};
+// Price in the user's chosen currency: 1 DZD = state.rates[cur] cur (free live rates).
+function money(n) {
+  const amount = Number(n) || 0;
+  const cur = currencyCode();
+  const rate = state.rates && state.rates[cur] ? state.rates[cur] : null;
+  if (cur === "DZD" || (!rate && cur !== "DZD")) {
+    return `${fmtPrice(amount)} دج`; // no live rate yet: keep the original Algerian dinar value
+  }
+  try {
+    return new Intl.NumberFormat(numberLocale(), { style: "currency", currency: cur, maximumFractionDigits: 2 }).format(amount * rate);
+  } catch (_e) {
+    return `${fmtPrice(amount)} ${cur}`;
+  }
+}
 
 function countrySelect() {
-  return `<div class="field"><label>${t("countryLabel")} · ${t("currencyLabel")}</label>
+  const cur = CURRENCIES.find((x) => x.code === currencyCode()) || CURRENCIES[0];
+  return `<div class="field"><label>${t("countryLabel")}</label>
     <select class="input-field" data-action="country">
-      ${countryList().map((c) => `<option value="${c.code}" ${state.countryCode === c.code ? "selected" : ""}>${escapeHtml(countryName(c))} · ${c.currency}</option>`).join("")}
-    </select>
-  </div>`;
+      ${countryList().map((x) => `<option value="${x.code}" ${state.countryCode === x.code ? "selected" : ""}>${escapeHtml(countryDisplay(x))}</option>`).join("")}
+    </select></div>
+    <div class="field"><label>${t("currencyLabel")}</label>
+    <select class="input-field" data-action="currency">
+      ${CURRENCIES.map((x) => `<option value="${x.code}" ${x.code === (cur && cur.code) ? "selected" : ""}>${escapeHtml(`${x.code}${x.symbol ? " · " + x.symbol : ""} — ${x.name}`)}</option>`).join("")}
+    </select></div>`;
 }
 
 function authForm() {
@@ -1622,9 +1652,17 @@ function bindEvents() {
     sel.addEventListener("change", () => {
       state.countryCode = sel.value;
       localStorage.setItem("khadamati.country", state.countryCode);
-      const c = countryList().find((x) => x.code === state.countryCode);
-      if (c && c.language) setLanguage(c.language);
-      else render();
+      // auto-switch the currency to the chosen country's currency (user can override below)
+      const c = countryByCode(state.countryCode);
+      state.currency = currencyCodeOf(c);
+      localStorage.setItem("khadamati.currency", state.currency);
+      render();
+    }));
+  root.querySelectorAll("[data-action='currency']").forEach((sel) =>
+    sel.addEventListener("change", () => {
+      state.currency = sel.value;
+      localStorage.setItem("khadamati.currency", state.currency);
+      render();
     }));
   const authForm = document.getElementById("auth-form");
   if (authForm) authForm.addEventListener("submit", submitAuth);
@@ -2054,7 +2092,7 @@ function assistantChatHtml() {
         <div>
           <strong>${escapeHtml(w.name)}</strong>
           <span class="assistant-candidate-cat">${escapeHtml(catLabel(w.category))} · ${escapeHtml(cityLabel(w.city))}</span>
-          <span class="muted">${ICON.star} ${Number(w.rating).toFixed(1)} · ${t("from")} ${fmtPrice(w.priceDzd)} ${t("perVisit")}</span>
+          <span class="muted">${ICON.star} ${Number(w.rating).toFixed(1)} · ${t("from")} ${money(w.priceDzd)} ${t("perVisit")}</span>
         </div>
       </a>
       <div class="assistant-actions">
@@ -2158,27 +2196,38 @@ function greetOnEntry() {
   if (state.assistantMessages.length === 0) state.assistantMessages.push({ role: "bot", text: g.text });
   state.assistantGreeted = true;
   showToast(g.text);
-  speak(g.speak);
-  // Some phones block speech until the first tap: retry once on the first gesture.
-  setTimeout(() => {
-    if (state.speaking || state.muted) return;
-    let fired = false;
-    const retry = () => { if (fired) return; fired = true; try { speak(g.speak); } catch (_e) { /* ignore */ } };
-    document.addEventListener("pointerdown", retry, { once: true });
-    document.addEventListener("click", retry, { once: true });
-  }, 1500);
+  speakGreetingWhenReady(g.speak);
+}
+
+// The greeting MUST be heard on entry. Phones block speech until the first user
+// gesture, so we (1) try to speak immediately and (2) re-arm on the very first
+// gesture (pointer / touch / click / key) and speak then if it did not start.
+let greetingGestureArmed = false;
+function speakGreetingWhenReady(text) {
+  if (state.muted) return;
+  speak(text); // try right away (works on desktop and after reload)
+  if (!("speechSynthesis" in window) || greetingGestureArmed) return;
+  greetingGestureArmed = true;
+  const fire = () => {
+    ["pointerdown", "touchstart", "click", "keydown"].forEach((ev) => document.removeEventListener(ev, fire));
+    if (state.speaking || state.muted) return; // already speaking: never repeat
+    try { speak(text); } catch (_e) { /* ignore */ }
+  };
+  ["pointerdown", "touchstart", "click", "keydown"].forEach((ev) => document.addEventListener(ev, fire, { once: true }));
 }
 
 /* ------------------------------------------------------------------ boot */
 async function boot() {
   window.addEventListener("hashchange", render);
   await loadWorkers();
-  try {
-    const res = await api("/countries");
-    if (res && Array.isArray(res.countries) && res.countries.length) state.countries = res.countries;
-  } catch (_e) { /* fallback list is already available */ }
   render();
   greetOnEntry();
+  // Free live exchange rates (base DZD), so prices show in the user's chosen currency worldwide.
+  // Graceful: if the network is unavailable we simply keep the Algerian dinar value.
+  fetch("https://open.er-api.com/v6/latest/DZD")
+    .then((r) => r.json())
+    .then((j) => { if (j && j.rates) { state.rates = j.rates; render(); } })
+    .catch(() => {});
   // تظم وقتك alarms: check every 30s so an alarm rings and the assistant speaks.
   setInterval(checkAlarms, 30000);
   if ("serviceWorker" in navigator && navigator.serviceWorker) {
