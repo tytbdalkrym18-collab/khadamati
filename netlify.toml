@@ -1,6 +1,5 @@
 [build]
     publish = "public"
-    ignore = "exit 1"
     functions = "netlify/functions"
 
     [[redirects]]
@@ -32,4 +31,3 @@
     [headers.values]
     Cache-Control = "no-cache"
     
-# production deploy trigger
