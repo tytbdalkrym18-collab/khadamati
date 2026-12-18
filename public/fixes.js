@@ -37,8 +37,6 @@
     if (greeted) return;
 
     const cleanup = () => {
-      document.removeEventListener("pointerdown", fire, true);
-      document.removeEventListener("touchstart", fire, true);
       document.removeEventListener("click", fire, true);
       document.removeEventListener("keydown", fire, true);
     };
@@ -52,8 +50,6 @@
       speakGreeting();
     };
 
-    document.addEventListener("pointerdown", fire, true);
-    document.addEventListener("touchstart", fire, true);
     document.addEventListener("click", fire, true);
     document.addEventListener("keydown", fire, true);
   }
