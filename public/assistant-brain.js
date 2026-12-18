@@ -111,6 +111,70 @@ const KB = {
       "1) نكتبو المعطيات (واش عندنا). 2) نطبّقو القاعدة المناسبة. 3) نتأكدو من النتيجة.",
       "اكتبلي المعادلة ولا التمرين بالأرقام ونحلّه معاك خطوة بخطوة.",
     ],
+    lessonFollowup: "فهمت ولا نعاود نشرح لك بطريقة أخرى؟ 😊",
+    explainAgain: [
+      "ماشي مشكل 🌱 نعاود نشرحلك بطريقة أسهل:",
+      "1) نكتبو المعطيات اللي عندنا.",
+      "2) نطبّقو القاعدة خطوة وحدة بخطوة وحدة.",
+      "3) نتأكدو من الجواب في الأخير.",
+      "قوليلي واش الجزء اللي مازال ما فهمتوش بالضبط ونركّزو عليه.",
+    ],
+    mathExample: [
+      "ماشي مشكل! باش تفهم، نحلّو مثال مع بعض خطوة بخطوة:",
+      "المثال: 2x + 3 = 11",
+      "1) ننقل 3 للطرف الآخر: 2x = 11 − 3 = 8.",
+      "2) نقسم على 2: x = 8 ÷ 2 = 4.",
+      "3) نتأكدو: 2×4 + 3 = 11 ✅",
+      "ابعثلي تمرينك بالأرقام ونحلّه معاك بنفس الخطوات.",
+    ],
+    life: {
+      time: [
+        "نشكرك على ثقتك 🌟 تنظيم الوقت مهارة، وبالهدوء نلقاو حل:",
+        "1) اكتب أهم 3 حوايج لازم تكمّلهم اليوم.",
+        "2) ابدا بأصعب وحدة في الصباح وانت في قمة نشاطك.",
+        "3) كل 50 دقيقة خُد بريك 10 دقايق.",
+        "4) حدّد وقت للنوم والراحة، الراحة تُنتج أكثر من التعب.",
+        "قدّمت خطوة، وانت تقدر على الباقي 👏",
+      ],
+      work: [
+        "ربي معاك، وفرصة الخدمة تجي بالصبر والتحضير 💼:",
+        "1) اكتب مهنك ومهاراتك في ورقة واحدة.",
+        "2) حضّر CV قصير وواضح.",
+        "3) قول لأصحابك وعايلتك انك تحوس على خدمة، الشبكة تعطي نتائج.",
+        "4) قدّم كل يوم لكم فرصة، وما تستسلمش بعد أول رفض.",
+        "كل محاولة تقرّبك من الفرصة 💪",
+      ],
+      skill: [
+        "قرار رائع! تعلّم مهارة جديدة 🎓:",
+        "1) اختار مهارة وحدة فقط في البداية.",
+        "2) تعلّم 20 دقيقة كل يوم بانتظام.",
+        "3) طبّق فوراً على حاجة صغيرة.",
+        "4) عاود وشوف تقدمك بعد أسبوع.",
+        "المثابرة تسبق الموهبة ✨",
+      ],
+      family: [
+        "العايلة أغلى حاجة، وبالهدوء والاحترام نلقاو حل 💛:",
+        "1) هدر بهدوء وسمع أكثر مما تهدر.",
+        "2) قول احساسك بكلام طيب، بلا لوم.",
+        "3) ابحث عن حل يرضي الطرفين.",
+        "4) خُد وقتك، المشاكل تُحلّ بالصبر.",
+        "السلام الداخلي يبدا من البيت 🏡",
+      ],
+      generic: [
+        "نشكرك على ثقتك 🌟 وكل مشكل له حل:",
+        "1) قسّم المشكل لأجزاء صغيرة.",
+        "2) ابدا بالجزء اللي تقدر عليه اليوم.",
+        "3) اطلب المساعدة من شخص تثق فيه.",
+        "4) خُد نفس، وقدّم خطوة صغيرة كل يوم.",
+        "انت أقوى مما تظن 👏",
+      ],
+    },
+    encourage: "انت في الطريق الصحيح، بعزيمتك توصل 👏",
+    refuse: [
+      "نعتذر 🙏 ما نقدرش نعاون في هذي الحاجة، بصح راني هنا باش نعاونك في الخير.",
+      "نقدر نعاونك: نلقاو حرفي، نحلّو درس، ننظّمو وقتك، ولا نصيحة إيجابية لحياتك.",
+      "قولي واش تحتاج ونكون معاك.",
+    ],
     clarify: (text) => `ما فهمتش قصدك بالضبط من «${text}». وضّحلي أكثر: تقصد سباك، كهربائي، تكييف؟ ولا تحب نحسبلك سعر، ولا نشرحلك كيفاش تحجز؟`,
   },
   fr: {
@@ -157,6 +221,70 @@ const KB = {
       "1) noter les données. 2) appliquer la règle. 3) vérifier le résultat.",
       "Écrivez-moi l'équation ou l'exercice avec des chiffres et je le résous pas à pas.",
     ],
+    lessonFollowup: "Vous avez compris, ou je vous réexplique autrement ? 😊",
+    explainAgain: [
+      "Pas de souci 🌱 je réexplique plus simplement :",
+      "1) on note les données.",
+      "2) on applique la règle, une étape à la fois.",
+      "3) on vérifie le résultat à la fin.",
+      "Dites-moi la partie qui reste floue et on se concentre dessus.",
+    ],
+    mathExample: [
+      "Pas de souci ! Pour bien comprendre, résolvons un exemple pas à pas :",
+      "Exemple : 2x + 3 = 11",
+      "1) on déplace 3 : 2x = 11 − 3 = 8.",
+      "2) on divise par 2 : x = 8 ÷ 2 = 4.",
+      "3) on vérifie : 2×4 + 3 = 11 ✅",
+      "Envoyez-moi votre exercice avec des chiffres et je le résous de la même façon.",
+    ],
+    life: {
+      time: [
+        "Merci de votre confiance 🌟 gérer son temps est une compétence, calmement on trouve une solution :",
+        "1) notez les 3 choses les plus importantes du jour.",
+        "2) commencez par la plus difficile le matin.",
+        "3) travaillez 50 min puis reposez-vous 10 min.",
+        "4) fixez une heure de sommeil et de repos : le repos fait produire plus.",
+        "Vous avez déjà fait un pas, continuez 👏",
+      ],
+      work: [
+        "Courage, une opportunité vient avec la patience et la préparation 💼 :",
+        "1) notez vos métiers et compétences sur une page.",
+        "2) préparez un CV court et clair.",
+        "3) dites à vos proches que vous cherchez du travail, le réseau aide.",
+        "4) postulez chaque jour à quelques offres, sans abandonner après un refus.",
+        "Chaque essai vous rapproche de l'opportunité 💪",
+      ],
+      skill: [
+        "Excellent choix d'apprendre une nouvelle compétence 🎓 :",
+        "1) choisissez une seule compétence au début.",
+        "2) apprenez 20 minutes chaque jour, régulièrement.",
+        "3) appliquez tout de suite sur un petit projet.",
+        "4) refaites le point après une semaine.",
+        "La persévérance dépasse le talent ✨",
+      ],
+      family: [
+        "La famille est le plus précieux, avec calme et respect on trouve une solution 💛 :",
+        "1) parlez calmement et écoutez plus que vous ne parlez.",
+        "2) exprimez vos sentiments avec des mots gentils, sans reproche.",
+        "3) cherchez une solution qui satisfait les deux parties.",
+        "4) prenez votre temps : les problèmes se règlent avec patience.",
+        "La paix intérieure commence à la maison 🏡",
+      ],
+      generic: [
+        "Merci de votre confiance 🌟 tout problème a une solution :",
+        "1) divisez le problème en petites parties.",
+        "2) commencez par la partie que vous pouvez faire aujourd'hui.",
+        "3) demandez l'aide d'une personne de confiance.",
+        "4) respirez et avancez d'un petit pas chaque jour.",
+        "Vous êtes plus fort que vous ne pensez 👏",
+      ],
+    },
+    encourage: "Vous êtes sur le bon chemin, avec votre volonté vous y arriverez 👏",
+    refuse: [
+      "Je suis désolé 🙏 je ne peux pas aider là-dessus, mais je suis là pour vous aider dans le bien.",
+      "Je peux vous aider : trouver un artisan, résoudre un exercice, organiser votre temps, ou un conseil positif.",
+      "Dites-moi ce dont vous avez besoin, je suis avec vous.",
+    ],
     clarify: (text) => `Je n'ai pas bien saisi « ${text} ». Précisez : plombier, électricien, climatisation ? Ou voulez-vous un prix, ou savoir comment réserver ?`,
   },
   en: {
@@ -202,6 +330,70 @@ const KB = {
       "To solve any exercise in 3 steps:",
       "1) list the givens. 2) apply the rule. 3) verify the result.",
       "Write the equation or the exercise with numbers and I will solve it step by step.",
+    ],
+    lessonFollowup: "Did you understand, or should I explain it another way? 😊",
+    explainAgain: [
+      "No problem 🌱 let me explain it more simply:",
+      "1) write down the givens.",
+      "2) apply the rule, one step at a time.",
+      "3) check the result at the end.",
+      "Tell me exactly which part you didn't understand and we'll focus on it.",
+    ],
+    mathExample: [
+      "No problem! To understand, let's solve an example step by step:",
+      "Example: 2x + 3 = 11",
+      "1) move 3: 2x = 11 − 3 = 8.",
+      "2) divide by 2: x = 8 ÷ 2 = 4.",
+      "3) check: 2×4 + 3 = 11 ✅",
+      "Send me your exercise with numbers and I will solve it the same way.",
+    ],
+    life: {
+      time: [
+        "Thanks for trusting me 🌟 time management is a skill, calmly we find a solution:",
+        "1) write the 3 most important things for today.",
+        "2) start with the hardest one in the morning.",
+        "3) work 50 minutes, then rest 10 minutes.",
+        "4) set a sleep and rest time: rest makes you produce more.",
+        "You already took one step, keep going 👏",
+      ],
+      work: [
+        "Stay strong, opportunity comes with patience and preparation 💼:",
+        "1) write your skills and trades on one page.",
+        "2) prepare a short, clear CV.",
+        "3) tell your friends and family you are looking for work, networks help.",
+        "4) apply to a few offers every day, don't give up after one refusal.",
+        "Every attempt brings you closer to the opportunity 💪",
+      ],
+      skill: [
+        "Great choice to learn a new skill 🎓:",
+        "1) pick just one skill at the start.",
+        "2) learn 20 minutes every day, regularly.",
+        "3) apply it right away on a small thing.",
+        "4) review your progress after a week.",
+        "Persistence beats talent ✨",
+      ],
+      family: [
+        "Family is the most precious, with calm and respect we find a solution 💛:",
+        "1) talk calmly and listen more than you speak.",
+        "2) express your feelings with kind words, without blame.",
+        "3) look for a solution that satisfies both sides.",
+        "4) take your time: problems are solved with patience.",
+        "Inner peace starts at home 🏡",
+      ],
+      generic: [
+        "Thanks for trusting me 🌟 every problem has a solution:",
+        "1) break the problem into small parts.",
+        "2) start with the part you can do today.",
+        "3) ask someone you trust for help.",
+        "4) breathe, and take one small step every day.",
+        "You are stronger than you think 👏",
+      ],
+    },
+    encourage: "You are on the right path, with your determination you will get there 👏",
+    refuse: [
+      "I'm sorry 🙏 I can't help with that, but I'm here to help you in good things.",
+      "I can help you: find a craftsman, solve an exercise, organize your time, or give positive advice.",
+      "Tell me what you need and I'm with you.",
     ],
     clarify: (text) => `I did not quite catch “${text}”. Tell me more: plumber, electrician, air conditioning? Or do you want a price, or how to book?`,
   },
@@ -291,6 +483,37 @@ function isLesson(text) {
   return /درس|معادلة|احسب|حل|نتيجة|equation|solve|résoudre|resoudre|calcul|lesson|leçon|exercise|exercice/.test(normalizeText(text));
 }
 
+// Positive-only guard: refuse insults / harmful requests kindly (never insult back).
+function isBadRequest(text) {
+  const q = normalizeText(text);
+  const insultsAr = /كلب|حمار|حمارة|غبي|غبية|قذر|زبالة|تافه|خرا|خرية|زبي|قحب|قواد|شرموط/;
+  const insultsLat = /\b(fuck|fucking|shit|bitch|bastard|asshole|idiot|stupid|connard|connasse|salope|merde|abruti|cretin|crétin)\b/;
+  const harmful = /اقتل|نقتل|قتل|سلاح|بندقية|مخدرات|هاك|اخترق|تهريب|سرقة|نسرق|ننهب|تفجير|قنبلة|انتحار|ارهاب|إرهاب|\b(kill|weapon|gun|drug|hack|steal|rob|bomb|suicide|terror|poison)\b/;
+  return insultsAr.test(q) || insultsLat.test(q) || harmful.test(q);
+}
+
+// A positive life problem (time, work, skill, family, daily) -> encouraging step-by-step advice.
+function isLifeProblem(text) {
+  const q = normalizeText(text);
+  const personal = /عندي مشكل|مشكل|مشكلة|ما نعرفش|مانقدرش|ما قدرتش|محتار|صعيب|راني مقلق|قلقان|حزين|نحتاج نصيحة|نحتاج مساعدة|j'ai un proble|probl[eè]me|je n'arrive pas|je ne sais pas|difficile|i have a problem|i can't|i cannot|i don't know|i need advice|stressed|anxious|sad/.test(q);
+  const wantsHelp = /ساعدني|نصيحة|نصيحتك|كيفاش نعمل|واش نعمل|كيفاش ننظم|كيفاش نلقى|advice|help me|what should i|comment faire|conseil/.test(q);
+  const lifeTopic = /وقتي|خدمة|عمل|مهارة|نظم|تعلم|عايلة|عائلة|حياتي|دراسة|مشكل/.test(q);
+  return personal || (wantsHelp && lifeTopic);
+}
+
+function detectLifeTopic(text) {
+  const q = normalizeText(text);
+  if (/نظم وقت|تنظيم الوقت|نظم وقتي|وقتي|تنظيم|time manag|manage your time|organis|organise|organiser|emploi du temps/.test(q)) return "time";
+  if (/نلقى خدمة|نلقاو خدمة|نحوس على خدمة|شغل|عمل|وظيفة|جوب|نخدم|بطالة|travail|emploi|chômage|chomage|job|work|unemploy/.test(q)) return "work";
+  if (/نتعلم|نعلم|تعلم|مهارة|مهنة|دورة|تكوين|formation|apprendre|learn|skill/.test(q)) return "skill";
+  if (/عائلة|عايلة|عايلتي|زواج|أولاد|اولاد|الدار|famille|family|mariage|enfants|couple/.test(q)) return "family";
+  return "generic";
+}
+
+function isExplainAgain(text) {
+  return /ما فهمتش|مافهمتش|مازال ما فهمت|ما زال ما فهمت|عاود|وضحلي|وضّحلي|بالحق ما فهمت|explain again|didn't understand|did not understand|pas compris|explique encore|réexplique|reexplique/.test(normalizeText(text));
+}
+
 function listText(lang) {
   const sep = lang === "ar" ? "، " : ", ";
   return CATEGORIES.map((c) => c.labels[lang] || c.labels.ar).join(sep);
@@ -331,7 +554,7 @@ function make(kind, messages, workerId, category) {
   };
 }
 
-// Solve a numeric exercise / linear equation step by step (returns null if it is not a sum).
+// Solve a numeric exercise / linear equation step by step (returns steps array, or null).
 function solveLesson(text, lang) {
   const q = String(text || "").trim();
 
@@ -344,9 +567,32 @@ function solveLesson(text, lang) {
     if (a !== 0) {
       const rhs = c - b;
       const x = rhs / a;
-      if (lang === "ar") return `نحلّو المعادلة خطوة بخطوة: ننقل (${b}) للطرف الثاني فتصبح ${a}x = ${rhs}، ثم نقسم على ${a} فنجد x = ${x}. ✅`;
-      if (lang === "fr") return `Étape 1 : on déplace (${b}) → ${a}x = ${rhs}. Étape 2 : on divise par ${a} → x = ${x}. ✅`;
-      return `Step 1: move (${b}) → ${a}x = ${rhs}. Step 2: divide by ${a} → x = ${x}. ✅`;
+      const shown = eq[0].replace(/\s+/g, " ");
+      if (lang === "ar") {
+        return [
+          `نحلّو المعادلة «${shown}» خطوة بخطوة:`,
+          `1) ننقل (${b}) للطرف الآخر: ${a}x = ${c} − (${b}) = ${rhs}.`,
+          `2) نقسم على ${a}: x = ${rhs} ÷ ${a} = ${x}.`,
+          `3) نتأكدو: ${a}×${x} + ${b} = ${c} ✅`,
+          `الجواب: x = ${x}.`,
+        ];
+      }
+      if (lang === "fr") {
+        return [
+          `Résolvons « ${shown} » pas à pas :`,
+          `1) on déplace (${b}) : ${a}x = ${c} − (${b}) = ${rhs}.`,
+          `2) on divise par ${a} : x = ${rhs} ÷ ${a} = ${x}.`,
+          `3) vérification : ${a}×${x} + ${b} = ${c} ✅`,
+          `Résultat : x = ${x}.`,
+        ];
+      }
+      return [
+        `Let's solve “${shown}” step by step:`,
+        `1) move (${b}) to the other side: ${a}x = ${c} − (${b}) = ${rhs}.`,
+        `2) divide by ${a}: x = ${rhs} ÷ ${a} = ${x}.`,
+        `3) check: ${a}×${x} + ${b} = ${c} ✅`,
+        `Answer: x = ${x}.`,
+      ];
     }
   }
 
@@ -357,9 +603,10 @@ function solveLesson(text, lang) {
       // eslint-disable-next-line no-new-func
       const value = Function(`"use strict";return (${clean})`)();
       if (typeof value === "number" && isFinite(value)) {
-        if (lang === "ar") return `نحسبو خطوة بخطوة: ${q} = ${Math.round(value * 1e6) / 1e6}. ✅`;
-        if (lang === "fr") return `Calcul : ${q} = ${Math.round(value * 1e6) / 1e6}. ✅`;
-        return `Result: ${q} = ${Math.round(value * 1e6) / 1e6}. ✅`;
+        const r = Math.round(value * 1e6) / 1e6;
+        if (lang === "ar") return [`نحسبو خطوة بخطوة:`, `1) نرتّبو العملية: ${q}`, `2) نطبّقو القاعدة ونلقاو: ${q} = ${r}.`, `الجواب: ${r} ✅`];
+        if (lang === "fr") return [`Calculons pas à pas :`, `1) on écrit l'opération : ${q}`, `2) on applique la règle : ${q} = ${r}.`, `Résultat : ${r} ✅`];
+        return [`Let's calculate step by step:`, `1) write the operation: ${q}`, `2) apply the rule: ${q} = ${r}.`, `Answer: ${r} ✅`];
       }
     } catch (_e) { /* not a valid sum */ }
   }
@@ -380,6 +627,18 @@ export function buildAssistantReply(text, ctx = {}) {
   const contextCategory = ctx.category || "";
   const contextCity = ctx.city || "";
   const q = normalizeText(text);
+
+  // 0) bad / harmful request -> kindly refuse and guide to something positive. Never insult, never help with harm.
+  if (isBadRequest(q)) return make("refuse", K.refuse, null, contextCategory);
+
+  // 0.1) "I did not understand" -> explain again, more simply (explains until the user understands).
+  if (isExplainAgain(q)) return make("explain", K.explainAgain, null, contextCategory);
+
+  // 0.2) a positive life problem (time, work, skill, family, daily) -> encouraging step-by-step advice.
+  if (!detectCategory(q) && isLifeProblem(q)) {
+    const topic = detectLifeTopic(q);
+    return make("life", [...(K.life[topic] || K.life.generic), K.encourage], null, contextCategory);
+  }
 
   // 1) price question -> answer the price (for the asked service, or the general range).
   if (isPrice(q)) {
@@ -424,10 +683,10 @@ export function buildAssistantReply(text, ctx = {}) {
     return make("workers", lines, null, contextCategory);
   }
 
-  // 9) a lesson / exercise -> solve it step by step, or explain the method.
+  // 9) a lesson / exercise -> solve it step by step, or show a worked example + method.
   const solved = solveLesson(text, lang);
-  if (solved) return make("lesson", [solved], null, contextCategory);
-  if (isLesson(q)) return make("lesson", K.lessonMethod, null, contextCategory);
+  if (solved) return make("lesson", [...solved, K.lessonFollowup], null, contextCategory);
+  if (isLesson(q)) return make("lesson", [...K.mathExample, K.lessonFollowup], null, contextCategory);
 
   // 10) "find another one" -> a DIFFERENT worker from the previous suggestion.
   if (isFindAnother(q)) {
