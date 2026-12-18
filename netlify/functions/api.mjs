@@ -482,11 +482,31 @@ export async function handler(event) {
     return json(200, []);
   }
 
+  if (normalizedPath === '/api/admin/payments' && method === 'GET') {
+    return json(200, {
+      generatedAt: new Date().toISOString(),
+      totalReceivedCount: 0,
+      totals: [],
+      entries: [],
+    });
+  }
+
+  if (normalizedPath === '/api/admin/agents' && method === 'GET') {
+    return json(200, {
+      generatedAt: new Date().toISOString(),
+      services: [
+        { agent: 'security', status: 'disconnected', mode: 'read-only' },
+        { agent: 'code', status: 'disconnected', mode: 'read-only' },
+        { agent: 'services', status: 'disconnected', mode: 'read-only' },
+      ],
+      runs: [],
+      securityEventCount: 0,
+    });
+  }
+
   if (
-    (normalizedPath === '/api/admin/payments' ||
-      normalizedPath === '/api/admin/country-rules' ||
-      normalizedPath === '/api/admin/subscription-requests' ||
-      normalizedPath === '/api/admin/agents') &&
+    (normalizedPath === '/api/admin/country-rules' ||
+      normalizedPath === '/api/admin/subscription-requests') &&
     method === 'GET'
   ) {
     return json(200, []);
