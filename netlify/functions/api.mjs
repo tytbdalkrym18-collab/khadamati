@@ -59,6 +59,8 @@ let bookings = [];
 let warnings = [];
 let platformFee = { smallFeeEnabled: true, smallFeeDzd: 100, updatedAt: new Date().toISOString() };
 const accounts = new Map();
+let timeOrganizerEntries = [];
+let timeOrganizerSeq = 1;
 
 // --- Security AI / moderation state -----------------------------------------
 // Craftsman profiles (registered) used to detect similar/fake/duplicate accounts.
@@ -796,7 +798,42 @@ export async function handler(event) {
   }
 
   if (normalizedPath === '/api/time-organizer' && method === 'GET') {
-    return json(200, { alarms: [] });
+    return json(200, timeOrganizerEntries);
+  }
+
+  if (normalizedPath === '/api/time-organizer' && method === 'POST') {
+    const entry = {
+      id: timeOrganizerSeq++,
+      role: String(body.role || 'craftsman'),
+      timeOfDay: String(body.timeOfDay || '07:00'),
+      label: String(body.label || ''),
+      category: String(body.category || 'work'),
+      enabled: body.enabled !== false,
+      updatedAt: new Date().toISOString(),
+    };
+    timeOrganizerEntries = [entry, ...timeOrganizerEntries];
+    return json(201, entry);
+  }
+
+  const timeOrganizerMatch = normalizedPath.match(/^\/api\/time-organizer\/(\d+)$/);
+  if (timeOrganizerMatch) {
+    const id = Number(timeOrganizerMatch[1]);
+    const index = timeOrganizerEntries.findIndex((entry) => entry.id === id);
+    if (index === -1) return json(404, { error: 'not_found' });
+    if (method === 'PATCH') {
+      const updated = {
+        ...timeOrganizerEntries[index],
+        ...body,
+        id,
+        updatedAt: new Date().toISOString(),
+      };
+      timeOrganizerEntries[index] = updated;
+      return json(200, updated);
+    }
+    if (method === 'DELETE') {
+      timeOrganizerEntries.splice(index, 1);
+      return json(200, { ok: true });
+    }
   }
 
   if (normalizedPath === '/api/workers/my-activation' && method === 'GET') {
