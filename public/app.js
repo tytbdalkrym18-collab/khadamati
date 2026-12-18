@@ -79,7 +79,13 @@ const I18N = {
     aiTitle: "الذكاء الاصطناعي · الخدمات",
     aiLead: "اسأل عن أي خدمة، وسأقترح لك أفضل الحرفيين المتاحين مباشرة.",
     assistantName: "مساعد خدماتي",
-    assistantHello: "مرحبا! كيفاش نقدر نعاونك اليوم؟ اسألني على حرفي ولا خدمة.",
+    assistantHello: "السلام عليكم، مرحبا بيك في خدماتي، واش تحتاج اليوم؟",
+    assistantPickService: "اختر الخدمة اللي تحتاجها:",
+    assistantLike: "✅ يعجبني، احجز",
+    assistantAnother: "🔄 حوس لي على واحد آخر",
+    assistantNoService: "قولي نوع الخدمة (سبّاك، كهربائي، تكييف...) والولاية، ونقترحلك أفضل الحرفيين.",
+    assistantSuggest: "نقترحلك هذا الحرفي 👇",
+    assistantAskLike: "يعجبك هذا ولا نحوس لك على واحد آخر؟",
     // voice
     voiceOn: "الصوت مفعّل",
     voiceMuted: "الصوت مكتوم",
@@ -161,7 +167,13 @@ const I18N = {
     aiTitle: "Intelligence IA · Services",
     aiLead: "Demandez n'importe quel service, je vous propose les meilleurs artisans disponibles.",
     assistantName: "Assistant Khadamati",
-    assistantHello: "Bonjour ! Comment puis-je vous aider aujourd'hui ? Demandez-moi un artisan ou un service.",
+    assistantHello: "Bonjour, bienvenue sur Khadamati. De quel service avez-vous besoin aujourd'hui ?",
+    assistantPickService: "Choisissez le service dont vous avez besoin :",
+    assistantLike: "✅ Ça me plaît, réserver",
+    assistantAnother: "🔄 Cherchez-en un autre",
+    assistantNoService: "Dites-moi le service souhaité (plombier, électricien, climatisation...) et votre ville.",
+    assistantSuggest: "Je vous propose cet artisan 👇",
+    assistantAskLike: "Celui-ci vous plaît, ou j'en cherche un autre ?",
     voiceOn: "Voix activée",
     voiceMuted: "Voix coupée",
     replay: "Rejouer",
@@ -241,7 +253,13 @@ const I18N = {
     aiTitle: "AI Helper · Services",
     aiLead: "Ask for any service and I will suggest the best available craftsmen.",
     assistantName: "Khadamati Assistant",
-    assistantHello: "Hi! How can I help you today? Ask me for a craftsman or a service.",
+    assistantHello: "Hello, welcome to Khadamati. What service do you need today?",
+    assistantPickService: "Choose the service you need:",
+    assistantLike: "✅ I like it, book",
+    assistantAnother: "🔄 Find another one",
+    assistantNoService: "Tell me the service you need (plumber, electrician, AC...) and your city.",
+    assistantSuggest: "Here is a craftsman for you 👇",
+    assistantAskLike: "Do you like this one, or should I find another?",
     voiceOn: "Voice on",
     voiceMuted: "Voice muted",
     replay: "Replay",
@@ -278,11 +296,15 @@ const state = {
   lang: localStorage.getItem("khadamati.lang") || "ar", // Arabic first by default
   muted: localStorage.getItem("khadamati.muted") === "1",
   workers: [],
+  allWorkers: [],
   filters: { q: "", category: "", city: "" },
   lastSpoken: null,
   speaking: false,
   assistantOpen: false,
   assistantMessages: [],
+  assistantCategory: "",
+  assistantRejected: [],
+  aiMessages: [],
   policeMessages: [],
   timeMessages: [],
   slots: JSON.parse(localStorage.getItem("khadamati.slots") || "[]"),
@@ -362,17 +384,36 @@ async function api(path, options) {
   if (!res.ok) throw new Error("HTTP " + res.status);
   return res.json();
 }
+// Safe local copy so workers ALWAYS appear even if the API is temporarily unavailable.
+const FALLBACK_WORKERS = [
+  { id: 1, name: "كريم بن علي", category: "Plombier", city: "الجزائر", countryCode: "DZ", priceDzd: 2000, rating: 4.9, reviewCount: 24, topListing: true, photoUrl: "/images/worker-plumber.jpg", whatsappPhone: "+213550112233", description: "سباك محترف لإصلاح التسربات وتركيب الأنابيب والسخانات في الجزائر العاصمة وضواحيها." },
+  { id: 2, name: "أمين بوزيد", category: "Electricien", city: "وهران", countryCode: "DZ", priceDzd: 1800, rating: 4.8, reviewCount: 19, topListing: false, photoUrl: "/images/worker-electrician.jpg", whatsappPhone: "+213661223344", description: "كهربائي منازل ومحال تجارية، تركيب اللوحات الكهربائية وحل الأعطال بسرعة وأمان." },
+  { id: 3, name: "ياسين بوعبد الله", category: "Climatisation", city: "أدرار", countryCode: "DZ", priceDzd: 2500, rating: 5, reviewCount: 18, topListing: false, photoUrl: "/images/worker-ac.jpg", whatsappPhone: "+213770334455", description: "صيانة وتركيب وتنظيف المكيفات وتعبئة الغاز في أدرار ورقان والمناطق المجاورة." },
+];
+
 async function loadWorkers() {
   try {
-    const params = new URLSearchParams();
-    if (state.filters.q) params.set("q", state.filters.q);
-    if (state.filters.category) params.set("category", state.filters.category);
-    if (state.filters.city) params.set("city", state.filters.city);
-    const qs = params.toString();
-    state.workers = await api("/workers" + (qs ? `?${qs}` : ""));
+    const list = await api("/workers");
+    state.allWorkers = Array.isArray(list) && list.length ? list : FALLBACK_WORKERS.slice();
   } catch (e) {
-    state.workers = [];
+    state.allWorkers = FALLBACK_WORKERS.slice();
   }
+  computeFiltered();
+}
+
+// Filtering happens on the client, so tapping a category ALWAYS shows the workers we already have.
+function computeFiltered() {
+  if (!state.allWorkers.length) state.allWorkers = FALLBACK_WORKERS.slice();
+  const q = state.filters.q.trim().toLowerCase();
+  let list = state.allWorkers.filter((w) => {
+    if (state.filters.category && w.category !== state.filters.category) return false;
+    if (state.filters.city && w.city !== state.filters.city) return false;
+    if (q && !`${w.name} ${w.category} ${w.city} ${w.description || ""}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  // Never show the "no results" state while real workers exist.
+  if (!list.length && state.allWorkers.length) list = state.allWorkers.slice();
+  state.workers = list;
 }
 
 /* ------------------------------------------------------------------ icons */
@@ -475,7 +516,10 @@ function chipsRow() {
 }
 
 function workerGrid() {
-  if (!state.workers.length) return `<div class="empty">${t("noResults")}</div>`;
+  if (!state.workers.length) {
+    if (state.allWorkers.length) return `<div class="cards-grid">${state.allWorkers.map(workerCard).join("")}</div>`;
+    return `<div class="empty">${t("noResults")}</div>`;
+  }
   return `<div class="cards-grid">${state.workers.map(workerCard).join("")}</div>`;
 }
 
@@ -530,7 +574,7 @@ function pageServices() {
 }
 
 function pageWorker(id) {
-  const w = state.workers.find((x) => String(x.id) === String(id));
+  const w = state.allWorkers.find((x) => String(x.id) === String(id)) || state.workers.find((x) => String(x.id) === String(id));
   if (!w) return `<main class="page container has-bottom-nav"><div class="empty">${t("loading")}</div></main>`;
   const photo = w.photoUrl || "/images/worker-plumber.jpg";
   const today = new Date().toISOString().slice(0, 10);
@@ -685,6 +729,10 @@ function assistantPanel() {
       <button class="btn-ghost btn-icon" data-action="assistant-close" aria-label="${t("close")}">${ICON.close}</button>
     </div>
     <div class="assistant-body" id="assistant-chat"></div>
+    <div class="assistant-quick" aria-label="${t("assistantPickService")}">
+      <span class="assistant-quick-title">${t("assistantPickService")}</span>
+      ${Object.keys(CATEGORY_LABELS).map((c) => `<button type="button" class="pill" data-assistant-cat="${c}">${escapeHtml(catLabel(c))}</button>`).join("")}
+    </div>
     <div class="assistant-foot">
       ${voiceControls("assistant")}
       <form id="assistant-form" class="chat-input-row">
@@ -697,7 +745,9 @@ function assistantPanel() {
 function assistantLauncher() {
   if (state.assistantOpen) return assistantPanel();
   return `<div class="assistant-launcher">
-    <button class="assistant-fab" data-action="assistant-open" aria-label="${t("assistantName")}">${ICON.chat}</button>
+    <button class="assistant-fab" data-action="assistant-open" aria-label="${t("assistantName")}">
+      ${ICON.chat}<span class="assistant-fab-label">${t("assistantName")}</span>
+    </button>
   </div>`;
 }
 
@@ -825,13 +875,13 @@ function bindEvents() {
       el.addEventListener("click", () => speak(`${t("heroTitle")}. ${t("heroLead")}`));
     } else if (action === "speak-worker") {
       el.addEventListener("click", () => {
-        const w = state.workers.find((x) => String(x.id) === String(el.dataset.workerId));
+        const w = state.allWorkers.find((x) => String(x.id) === String(el.dataset.workerId)) || state.workers.find((x) => String(x.id) === String(el.dataset.workerId));
         if (w) speak(`${w.name}. ${catLabel(w.category)}. ${cityLabel(w.city)}. ${w.description}`);
       });
     } else if (action === "assistant-open") {
-      el.addEventListener("click", () => { state.assistantOpen = true; render(); });
+      el.addEventListener("click", openAssistant);
     } else if (action === "assistant-close") {
-      el.addEventListener("click", () => { state.assistantOpen = false; render(); });
+      el.addEventListener("click", closeAssistant);
     } else if (action === "toggle-mute") {
       el.addEventListener("click", toggleMute);
     } else if (action === "replay") {
@@ -843,6 +893,9 @@ function bindEvents() {
 
   root.querySelectorAll("[data-cat]").forEach((btn) =>
     btn.addEventListener("click", () => { state.filters.category = btn.dataset.cat; applyFilters(); }));
+
+  root.querySelectorAll("[data-assistant-cat]").forEach((btn) =>
+    btn.addEventListener("click", () => selectAssistantCategory(btn.dataset.assistantCat)));
 
   const bookingForm = document.getElementById("booking-form");
   if (bookingForm) bookingForm.addEventListener("submit", submitBooking);
@@ -882,10 +935,8 @@ function bindEvents() {
 }
 
 function applyFilters() {
-  Promise.resolve(loadWorkers()).then(() => {
-    const route = parseRoute();
-    if (route.name === "home" || route.name === "services") render();
-  });
+  computeFiltered();
+  render();
 }
 
 /* ------------------------------------------------------------------ actions */
@@ -981,34 +1032,109 @@ async function sendAi(question) {
   }
 }
 
+// Open the assistant and SPEAK the greeting out loud in the selected language.
+function openAssistant() {
+  state.assistantOpen = true;
+  if (!state.assistantMessages.length) state.assistantMessages.push({ role: "bot", text: t("assistantHello") });
+  render();
+  speak(t("assistantHello"));
+}
+function closeAssistant() {
+  state.assistantOpen = false;
+  stopSpeaking();
+  render();
+}
+
 async function sendAssistant(question) {
-  state.assistantMessages.push({ role: "user", text: question });
-  appendBubble("assistant-chat", "user", question);
+  const text = String(question || "").trim();
+  if (!text) return;
+  state.assistantMessages.push({ role: "user", text });
+  appendBubble("assistant-chat", "user", text);
+  await suggestAssistantWorker();
+}
+
+// The user can also CHOOSE a service from the quick buttons.
+function selectAssistantCategory(cat) {
+  state.assistantCategory = cat;
+  state.assistantRejected = [];
+  state.assistantMessages.push({ role: "user", text: catLabel(cat) });
+  appendBubble("assistant-chat", "user", catLabel(cat));
+  suggestAssistantWorker();
+}
+
+function findAnotherWorker() {
+  suggestAssistantWorker();
+}
+
+// Ask the backend for a worker, then suggest ONE and ask "like this / find another?".
+async function suggestAssistantWorker() {
   try {
     const res = await api("/assistant/chat", {
       method: "POST",
-      body: JSON.stringify({ messages: state.assistantMessages, language: state.lang, category: state.filters.category, city: state.filters.city }),
+      body: JSON.stringify({
+        messages: state.assistantMessages.map((m) => ({ role: m.role, content: m.text, text: m.text })),
+        language: state.lang,
+        category: state.assistantCategory || state.filters.category || "",
+        city: state.filters.city || "",
+        rejectedWorkerIds: state.assistantRejected,
+      }),
     });
-    const reply = res.reply || t("error");
-    state.assistantMessages.push({ role: "bot", text: reply });
-    appendBubble("assistant-chat", "bot", reply);
-    speak(reply, state.lang);
-    const box = document.getElementById("assistant-chat");
-    if (Array.isArray(res.candidates) && res.candidates.length && box) {
-      res.candidates.forEach((c) => {
-        const card = document.createElement("a");
-        card.className = "bubble bot";
-        card.href = `#/worker/${c.worker.id}`;
-        card.style.display = "block";
-        card.textContent = `${c.worker.name} — ${catLabel(c.worker.category)} · ${cityLabel(c.worker.city)}`;
-        card.addEventListener("click", () => { state.assistantOpen = false; });
-        box.appendChild(card);
-      });
-      box.scrollTop = box.scrollHeight;
+    const candidates = Array.isArray(res.candidates) ? res.candidates.map((c) => c.worker).filter(Boolean) : [];
+    let worker = candidates.find((w) => !state.assistantRejected.includes(w.id));
+    if (!worker) worker = state.allWorkers.find((w) => !state.assistantRejected.includes(w.id));
+    if (!worker) worker = state.allWorkers[0];
+    if (!worker) {
+      const msg = res.reply || t("assistantNoService");
+      state.assistantMessages.push({ role: "bot", text: msg });
+      appendBubble("assistant-chat", "bot", msg);
+      speak(msg);
+      return;
     }
+    state.assistantRejected.push(worker.id);
+    state.assistantMessages.push({ role: "bot", text: t("assistantSuggest") });
+    appendBubble("assistant-chat", "bot", t("assistantSuggest"));
+    renderAssistantCandidate(worker);
+    state.assistantMessages.push({ role: "bot", text: t("assistantAskLike") });
+    appendBubble("assistant-chat", "bot", t("assistantAskLike"));
+    speak(`${t("assistantSuggest")} ${worker.name}، ${catLabel(worker.category)} ${cityLabel(worker.city)}. ${t("assistantAskLike")}`);
   } catch (err) {
     appendBubble("assistant-chat", "bot", t("error"));
   }
+}
+
+function renderAssistantCandidate(worker) {
+  const box = document.getElementById("assistant-chat");
+  if (!box) return;
+  const card = document.createElement("a");
+  card.className = "assistant-candidate";
+  card.href = `#/worker/${worker.id}`;
+  card.innerHTML = `
+    <img src="${escapeHtml(worker.photoUrl || "/images/worker-plumber.jpg")}" alt="${escapeHtml(worker.name)}" />
+    <div>
+      <strong>${escapeHtml(worker.name)}</strong>
+      <span class="assistant-candidate-cat">${escapeHtml(catLabel(worker.category))} · ${escapeHtml(cityLabel(worker.city))}</span>
+      <span class="muted">${ICON.star} ${Number(worker.rating).toFixed(1)} · ${t("from")} ${fmtPrice(worker.priceDzd)} ${t("perVisit")}</span>
+    </div>`;
+  card.addEventListener("click", () => { state.assistantOpen = false; });
+
+  const actions = document.createElement("div");
+  actions.className = "assistant-actions";
+  const like = document.createElement("button");
+  like.type = "button";
+  like.className = "btn-primary";
+  like.textContent = t("assistantLike");
+  like.addEventListener("click", () => { state.assistantOpen = false; navigate(`/worker/${worker.id}`); });
+  const another = document.createElement("button");
+  another.type = "button";
+  another.className = "btn-secondary";
+  another.textContent = t("assistantAnother");
+  another.addEventListener("click", findAnotherWorker);
+  actions.appendChild(like);
+  actions.appendChild(another);
+
+  box.appendChild(card);
+  box.appendChild(actions);
+  box.scrollTop = box.scrollHeight;
 }
 
 /* ------------------------------------------------------------------ language */
@@ -1020,8 +1146,11 @@ function setLanguage(lang) {
   state.aiMessages = [{ role: "bot", text: t("aiLead") }];
   state.timeMessages = [];
   state.assistantMessages = [{ role: "bot", text: t("assistantHello") }];
+  state.assistantCategory = "";
+  state.assistantRejected = [];
   state.lastSpoken = null;
   render();
+  if (state.assistantOpen) speak(t("assistantHello"));
   showToast(t("langChanged"));
 }
 

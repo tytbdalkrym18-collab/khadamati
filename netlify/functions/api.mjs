@@ -481,7 +481,8 @@ export async function handler(event) {
 
   if (normalizedPath === '/api/assistant/chat' && method === 'POST') {
     const messages = Array.isArray(body.messages) ? body.messages : [];
-    const lastUser = [...messages].reverse().find((m) => m && m.role === 'user')?.content || '';
+    const lastUserMsg = [...messages].reverse().find((m) => m && m.role === 'user') || {};
+    const lastUser = lastUserMsg.content || lastUserMsg.text || '';
     const rawLang = String(body.language || 'ar');
     const language = rawLang === 'fr' ? 'fr' : rawLang === 'en' ? 'en' : 'ar';
     const city = String(body.city || '').trim();
