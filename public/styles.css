@@ -199,7 +199,7 @@ img { display: block; }
 .page { padding-block: 24px 40px; }
 .page-enter { animation: pageIn .28s ease both; }
 @keyframes pageIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.has-bottom-nav { padding-bottom: 118px; }
+.has-bottom-nav { padding-bottom: 96px; }
 
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 26px 0 14px; }
 .section-title { font-size: 20px; font-weight: 800; margin: 0; }
@@ -340,15 +340,10 @@ img { display: block; }
   gap: 8px; display: flex; position: fixed; bottom: 88px;
 }
 .assistant-fab {
-  display: inline-flex; align-items: center; gap: 9px; height: 56px;
-  padding: 0 20px 0 16px; border-radius: 999px; border: 0; cursor: pointer;
-  background: var(--k-orange); color: #fff; font-weight: 800; font-size: 15px;
-  white-space: nowrap; box-shadow: 0 12px 30px #ff6b0080;
-  animation: fabFloat 2.6s ease-in-out infinite;
+  width: 56px; height: 56px; border-radius: 999px; border: 0; cursor: pointer;
+  background: var(--k-orange); color: #fff; display: grid; place-items: center;
+  box-shadow: 0 12px 30px #ff6b0080;
 }
-.assistant-fab:hover { background: var(--k-orange-dark); }
-.assistant-fab-label { line-height: 1; }
-@keyframes fabFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 .assistant-panel {
   z-index: 45; border: 1px solid var(--k-line);
   width: min(400px, 100vw - 32px); height: min(620px, 100dvh - 120px);
@@ -381,7 +376,10 @@ img { display: block; }
 .assistant-candidate-cat { font-size: 12px; font-weight: 700; color: var(--k-orange-dark); }
 .assistant-candidate .muted { font-size: 12px; }
 .assistant-actions { display: flex; flex-wrap: wrap; gap: 8px; align-self: stretch; }
-.assistant-actions .btn-primary, .assistant-actions .btn-secondary { flex: 1; min-height: 42px; padding: 8px 12px; font-size: 13px; }
+.assistant-actions .btn-primary, .assistant-actions .btn-secondary {
+  flex: 1 1 150px; min-height: 44px; padding: 8px 12px; font-size: 13px;
+  white-space: normal; text-align: center; line-height: 1.25;
+}
 
 /* voice controls */
 .voice-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -399,8 +397,7 @@ img { display: block; }
 /* bottom nav */
 .bottom-nav {
   z-index: 25; border-top: 1px solid var(--k-line);
-  /* extra bottom room so the tabs are never hidden behind the Netlify badge */
-  padding: 8px 14px calc(28px + env(safe-area-inset-bottom));
+  padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
   bottom: 0; background: #fff; position: fixed; inset-inline: 0;
   display: none;
 }
@@ -408,10 +405,18 @@ img { display: block; }
 .bottom-nav a {
   display: flex; flex-direction: column; align-items: center; gap: 3px;
   font-size: 10px; font-weight: 700; color: var(--k-muted); flex: 1; padding: 4px;
-  min-width: 0;
 }
-.bottom-nav a span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bottom-nav a.active { color: var(--k-orange-dark); }
+
+/* Hide the ""Powered by Netlify"" badge (an injected fixed iframe) so it can
+   never cover the bottom bar or the نظم وقتك / Police AI tabs. */
+#nl-badge-frame, #nl-badge, #netlify-badge, .netlify-badge, [data-netlify-badge],
+[id^="nl-badge"], iframe[src*="netlify.com/badge"], iframe[src*="netlify-badge"],
+iframe[src*="app.netlify.com/badge"] {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
 
 /* cards / helpers */
 .card { border: 1px solid var(--k-line); border-radius: 16px; background: #fff; padding: 20px; }
@@ -438,6 +443,6 @@ img { display: block; }
   .topbar-row { padding-bottom: 12px; }
   .brand-tag { display: none; }
   .bottom-nav { display: block; }
-  .assistant-launcher { bottom: 104px; }
-  .assistant-panel { inset-inline: 12px; width: auto; bottom: 100px; height: min(600px, 100dvh - 168px); }
+  .assistant-launcher { bottom: 84px; }
+  .assistant-panel { inset-inline: 12px; width: auto; bottom: 84px; }
 }

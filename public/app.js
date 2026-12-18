@@ -306,6 +306,7 @@ const state = {
   assistantMessages: [],
   assistantCategory: "",
   assistantRejected: [],
+  assistantCandidateId: null,
   aiMessages: [],
   policeMessages: [],
   timeMessages: [],
@@ -748,7 +749,7 @@ function assistantLauncher() {
   if (state.assistantOpen) return assistantPanel();
   return `<div class="assistant-launcher">
     <button class="assistant-fab" data-action="assistant-open" aria-label="${t("assistantName")}">
-      ${ICON.chat}<span class="assistant-fab-label">${t("assistantName")}</span>
+      ${ICON.chat}
     </button>
   </div>`;
 }
@@ -845,9 +846,7 @@ function renderConversations() {
   if (aBox) aBox.innerHTML = state.aiMessages.map((m) => `<div class="bubble ${m.role}">${escapeHtml(m.text)}</div>`).join("");
 
   if (state.assistantMessages.length === 0) state.assistantMessages.push({ role: "bot", text: t("assistantHello") });
-  const box = document.getElementById("assistant-chat");
-  if (box) box.innerHTML = state.assistantMessages.map((m) => `<div class="bubble ${m.role}">${escapeHtml(m.text)}</div>`).join("");
-  if (box) box.scrollTop = box.scrollHeight;
+  renderAssistantChat();
 
   const tBox = document.getElementById("time-chat");
   if (tBox && state.timeMessages.length === 0) {
@@ -898,6 +897,19 @@ function bindEvents() {
 
   root.querySelectorAll("[data-assistant-cat]").forEach((btn) =>
     btn.addEventListener("click", () => selectAssistantCategory(btn.dataset.assistantCat)));
+
+  // Assistant conversation clicks (candidate card + "like" / "find another" buttons).
+  const assistantChat = document.getElementById("assistant-chat");
+  if (assistantChat) {
+    assistantChat.addEventListener("click", (e) => {
+      const like = e.target.closest("[data-assistant-like]");
+      if (like) { state.assistantOpen = false; navigate(`/worker/${like.dataset.assistantLike}`); return; }
+      const another = e.target.closest("[data-assistant-another]");
+      if (another) { e.preventDefault(); findAnotherWorker(); return; }
+      const open = e.target.closest("[data-assistant-open-worker]");
+      if (open) { state.assistantOpen = false; }
+    });
+  }
 
   const bookingForm = document.getElementById("booking-form");
   if (bookingForm) bookingForm.addEventListener("submit", submitBooking);
@@ -1034,12 +1046,13 @@ async function sendAi(question) {
   }
 }
 
-// Open the assistant and SPEAK the greeting out loud in the selected language.
+// Open the assistant and SPEAK the greeting out loud (only when the chat is fresh).
 function openAssistant() {
   state.assistantOpen = true;
-  if (!state.assistantMessages.length) state.assistantMessages.push({ role: "bot", text: t("assistantHello") });
+  const fresh = state.assistantMessages.length === 0;
+  if (fresh) state.assistantMessages.push({ role: "bot", text: t("assistantHello") });
   render();
-  speak(t("assistantHello"));
+  if (fresh) speak(t("assistantHello"));
 }
 function closeAssistant() {
   state.assistantOpen = false;
@@ -1048,7 +1061,7 @@ function closeAssistant() {
 }
 
 // Local-first answer engine: the assistant ALWAYS answers from the local
-// workers/categories data, so it truly answers the question, remembers the
+// workers/categories knowledge, so it truly answers the question, remembers the
 // conversation, and never just repeats the greeting — even if the backend is down.
 function assistantAnswer(text) {
   const reply = buildAssistantReply(text, {
@@ -1059,34 +1072,29 @@ function assistantAnswer(text) {
     city: state.filters.city,
   });
 
-  reply.messages.forEach((msg) => {
-    state.assistantMessages.push({ role: "bot", text: msg });
-    appendBubble("assistant-chat", "bot", msg);
-  });
+  reply.messages.forEach((msg) => state.assistantMessages.push({ role: "bot", text: msg }));
 
   // Remember the conversation context so the next message does not restart from the greeting.
   if (reply.carry && reply.carry.category) state.assistantCategory = reply.carry.category;
-  if (reply.carry && reply.carry.city) state.filters.city = reply.carry.city;
 
-  // Suggest ONE real worker from the workers list (name + service).
+  // Suggest ONE real worker from the workers list (name + service); keep only the latest.
   if (reply.workerId != null) {
-    const pool = state.allWorkers.length ? state.allWorkers : FALLBACK_WORKERS;
-    const worker = pool.find((w) => String(w.id) === String(reply.workerId));
-    if (worker) {
-      state.assistantRejected.push(worker.id);
-      renderAssistantCandidate(worker);
-    }
+    state.assistantRejected.push(reply.workerId);
+    state.assistantCandidateId = reply.workerId;
+  } else {
+    state.assistantCandidateId = null;
   }
 
-  // SPEAK the answer out loud in the selected language.
-  speak(reply.speak);
+  renderAssistantChat();
+  speak(reply.speak); // speak the answer out loud in the selected language
 }
 
 function sendAssistant(question) {
   const text = String(question || "").trim();
   if (!text) return;
+  // Show MY message first, on my side, before the assistant answers.
   state.assistantMessages.push({ role: "user", text });
-  appendBubble("assistant-chat", "user", text);
+  renderAssistantChat();
   assistantAnswer(text);
 }
 
@@ -1094,48 +1102,45 @@ function sendAssistant(question) {
 function selectAssistantCategory(cat) {
   state.assistantRejected = [];
   state.assistantMessages.push({ role: "user", text: catLabel(cat) });
-  appendBubble("assistant-chat", "user", catLabel(cat));
+  renderAssistantChat();
   assistantAnswer(catLabel(cat));
 }
 
 function findAnotherWorker() {
-  state.assistantMessages.push({ role: "user", text: t("assistantAnother") });
-  appendBubble("assistant-chat", "user", t("assistantAnother"));
-  assistantAnswer(t("assistantAnother"));
+  const text = t("assistantAnother");
+  state.assistantMessages.push({ role: "user", text });
+  renderAssistantChat();
+  assistantAnswer(text);
 }
 
-function renderAssistantCandidate(worker) {
+// Rebuild the assistant conversation from state so MY bubble is always visible.
+function assistantChatHtml() {
+  const pool = state.allWorkers.length ? state.allWorkers : FALLBACK_WORKERS;
+  let html = state.assistantMessages.map((m) => `<div class="bubble ${m.role}">${escapeHtml(m.text)}</div>`).join("");
+  if (state.assistantCandidateId != null) {
+    const w = pool.find((x) => String(x.id) === String(state.assistantCandidateId));
+    if (w) {
+      html += `<a class="assistant-candidate" href="#/worker/${w.id}" data-assistant-open-worker="${w.id}">
+        <img src="${escapeHtml(w.photoUrl || "/images/worker-plumber.jpg")}" alt="${escapeHtml(w.name)}" />
+        <div>
+          <strong>${escapeHtml(w.name)}</strong>
+          <span class="assistant-candidate-cat">${escapeHtml(catLabel(w.category))} · ${escapeHtml(cityLabel(w.city))}</span>
+          <span class="muted">${ICON.star} ${Number(w.rating).toFixed(1)} · ${t("from")} ${fmtPrice(w.priceDzd)} ${t("perVisit")}</span>
+        </div>
+      </a>
+      <div class="assistant-actions">
+        <button type="button" class="btn-primary" data-assistant-like="${w.id}">${escapeHtml(t("assistantLike"))}</button>
+        <button type="button" class="btn-secondary" data-assistant-another="1">${escapeHtml(t("assistantAnother"))}</button>
+      </div>`;
+    }
+  }
+  return html;
+}
+
+function renderAssistantChat() {
   const box = document.getElementById("assistant-chat");
   if (!box) return;
-  const card = document.createElement("a");
-  card.className = "assistant-candidate";
-  card.href = `#/worker/${worker.id}`;
-  card.innerHTML = `
-    <img src="${escapeHtml(worker.photoUrl || "/images/worker-plumber.jpg")}" alt="${escapeHtml(worker.name)}" />
-    <div>
-      <strong>${escapeHtml(worker.name)}</strong>
-      <span class="assistant-candidate-cat">${escapeHtml(catLabel(worker.category))} · ${escapeHtml(cityLabel(worker.city))}</span>
-      <span class="muted">${ICON.star} ${Number(worker.rating).toFixed(1)} · ${t("from")} ${fmtPrice(worker.priceDzd)} ${t("perVisit")}</span>
-    </div>`;
-  card.addEventListener("click", () => { state.assistantOpen = false; });
-
-  const actions = document.createElement("div");
-  actions.className = "assistant-actions";
-  const like = document.createElement("button");
-  like.type = "button";
-  like.className = "btn-primary";
-  like.textContent = t("assistantLike");
-  like.addEventListener("click", () => { state.assistantOpen = false; navigate(`/worker/${worker.id}`); });
-  const another = document.createElement("button");
-  another.type = "button";
-  another.className = "btn-secondary";
-  another.textContent = t("assistantAnother");
-  another.addEventListener("click", findAnotherWorker);
-  actions.appendChild(like);
-  actions.appendChild(another);
-
-  box.appendChild(card);
-  box.appendChild(actions);
+  box.innerHTML = assistantChatHtml();
   box.scrollTop = box.scrollHeight;
 }
 
@@ -1150,6 +1155,7 @@ function setLanguage(lang) {
   state.assistantMessages = [{ role: "bot", text: t("assistantHello") }];
   state.assistantCategory = "";
   state.assistantRejected = [];
+  state.assistantCandidateId = null;
   state.lastSpoken = null;
   render();
   if (state.assistantOpen) speak(t("assistantHello"));
