@@ -19,7 +19,7 @@
 
 /* Keep Netlify's badge/drawer from covering the mobile bottom navigation. */
 #nl-badge-frame,
-iframe[title="Netlify Drawer"],
+iframe[title*="Netlify"],
 iframe[src*="app.netlify.com/cdp"] {
   display: none !important;
   visibility: hidden !important;

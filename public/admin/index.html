@@ -65,7 +65,9 @@
     .switch { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px; border:1px solid var(--line); border-radius:12px; }
     .switch input { width:20px; height:20px; margin:0; accent-color:var(--orange); }
     .footer-note { text-align:center; color:var(--muted); font-size:11px; padding:18px 0 30px; }
-    #nl-badge-frame { display:none !important; }
+    #nl-badge-frame,
+    iframe[title="Netlify Drawer"],
+    iframe[src*="app.netlify.com/cdp"] { display:none !important; visibility:hidden !important; height:0 !important; }
     @media (min-width:760px) { .stats { grid-template-columns:repeat(4,minmax(0,1fr)); } .two { grid-template-columns:1fr 1fr; } .assistant-grid { grid-template-columns:1fr 1fr; } }
   </style>
 </head>
@@ -207,10 +209,18 @@
       let state = { overview:null, briefing:null, workers:[], customers:[], bookings:[], organizer:[], suspects:[], blocked:[], alerts:[], audit:[], fee:null };
 
       async function api(path, options = {}) {
-        const response = await fetch(path, { credentials:'include', headers:{ 'Content-Type':'application/json', ...(options.headers || {}) }, ...options });
+        const current = session();
+        const { headers: extraHeaders, ...rest } = options;
+        const headers = { 'Content-Type':'application/json', ...(extraHeaders || {}) };
+        if (current?.adminToken) headers['X-Admin-Token'] = current.adminToken;
+        const response = await fetch(path, { credentials:'include', headers, ...rest });
         const text = await response.text();
         let data = null;
         try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+        if (response.status === 401 && path.startsWith('/api/admin/')) {
+          setSession(null);
+          showLogin();
+        }
         if (!response.ok) throw new Error(data?.error || data?.message || `HTTP ${response.status}`);
         return data;
       }
@@ -245,9 +255,11 @@
         try {
           const data = await api('/api/auth/login', { method:'POST', body:JSON.stringify({ email, password, countryCode:'DZ' }) });
           if (data?.user?.role !== 'admin' && data?.role !== 'admin') throw new Error('هذا الحساب ليس حساب مسؤول.');
-          setSession({ email: data.user?.email || email, role:'admin', signedInAt:new Date().toISOString() });
+          if (!data?.adminToken) throw new Error('تعذّر إنشاء جلسة المسؤول. أعد المحاولة.');
+          setSession({ email: data.user?.email || email, role:'admin', adminToken:data.adminToken, signedInAt:new Date().toISOString() });
           $('admin-password').value = '';
           showDashboard();
+          speak('مرحبا بك يا مسؤول خدماتي. جاري تحميل آخر التحديثات.');
           await refreshAll();
           speakWelcome();
         } catch (err) {
@@ -487,10 +499,11 @@
       $('logout-btn').addEventListener('click', () => { setSession(null); showLogin(); });
 
       const current = session();
-      if (current?.role === 'admin') {
+      if (current?.role === 'admin' && current?.adminToken) {
         showDashboard();
         refreshAll().catch(() => {});
       } else {
+        setSession(null);
         showLogin();
       }
     })();

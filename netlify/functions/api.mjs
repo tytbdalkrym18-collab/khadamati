@@ -1,9 +1,12 @@
 // Built-in Netlify Functions server for Khadamati (100% free, runs inside Netlify — no external Replit server).
 // Handles /api/* including direct admin login for khadamati.dz.admin@gmail.com.
 
+import { createHmac } from 'node:crypto';
 import { WORLD_COUNTRIES } from '../../public/world-data.js';
 
 const ADMIN_EMAIL = 'khadamati.dz.admin@gmail.com';
+const ADMIN_TOKEN_SECRET = 'khadamati-admin-session-v1';
+const ADMIN_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
 
 const DEFAULT_WORKERS = [
   {
@@ -123,13 +126,38 @@ function simpleHash(input) {
   return `h${(h >>> 0).toString(16)}`;
 }
 
+function adminTokenFor(email) {
+  const payload = Buffer.from(JSON.stringify({
+    email,
+    exp: Date.now() + ADMIN_TOKEN_TTL_MS,
+  })).toString('base64url');
+  const signature = createHmac('sha256', ADMIN_TOKEN_SECRET).update(payload).digest('base64url');
+  return `${payload}.${signature}`;
+}
+
+function hasValidAdminToken(event) {
+  const headers = event.headers || {};
+  const raw = headers['x-admin-token'] || headers['X-Admin-Token'] || headers.authorization || headers.Authorization || '';
+  const token = String(raw).replace(/^Bearer\s+/i, '').trim();
+  const [payload, signature] = token.split('.');
+  if (!payload || !signature) return false;
+  const expected = createHmac('sha256', ADMIN_TOKEN_SECRET).update(payload).digest('base64url');
+  if (signature !== expected) return false;
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return data.email === ADMIN_EMAIL && Number(data.exp) > Date.now();
+  } catch {
+    return false;
+  }
+}
+
 function json(statusCode, payload) {
   return {
     statusCode,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Token',
       'Access-Control-Allow-Methods': 'GET, POST, PATCH, PUT, DELETE, OPTIONS',
       'Cache-Control': 'no-store',
     },
@@ -403,6 +431,10 @@ export async function handler(event) {
     try { body = JSON.parse(event.body); } catch { body = {}; }
   }
 
+  if (normalizedPath.startsWith('/api/admin/') && !hasValidAdminToken(event)) {
+    return json(401, { ok: false, error: 'admin_auth_required' });
+  }
+
   if (normalizedPath === '/api/healthz') {
     return json(200, { status: 'ok', server: 'khadamati-netlify-internal', free: true });
   }
@@ -436,6 +468,7 @@ export async function handler(event) {
       ok: true,
       role,
       message: isAdmin ? 'Here is the admin, let him enter!' : 'Welcome to Khadamati!',
+      ...(isAdmin ? { adminToken: adminTokenFor(email) } : {}),
       user: {
         id: isAdmin ? 'admin-khadamati' : `user-${simpleHash(email)}`,
         email,
@@ -453,7 +486,8 @@ export async function handler(event) {
       return json(400, { ok: false, error: 'أدخل بريداً إلكترونياً صحيحاً وكلمة مرور من 4 أحرف على الأقل' });
     }
     const isAdmin = email === ADMIN_EMAIL;
-    const role = isAdmin ? 'admin' : 'user';
+    if (isAdmin) return json(403, { ok: false, error: 'admin_signup_forbidden' });
+    const role = 'user';
     accounts.set(email, { email, hash: simpleHash(`${email}::${password}`), role, homeCountry: String(body.countryCode || 'DZ').toUpperCase(), createdAt: new Date().toISOString() });
     return json(201, {
       ok: true,
