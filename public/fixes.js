@@ -59,4 +59,38 @@
   } else {
     arm();
   }
+
+  // Add clear account tools (time organizer, AI, protection, admin entry) to /profile.
+  function injectAccountTools() {
+    if (location.pathname !== "/profile") return;
+    const adminLink = document.querySelector('[data-testid="button-profile-admin-access"]');
+    if (!adminLink || document.getElementById("khadamati-account-tools")) return;
+    const section = document.createElement("section");
+    section.id = "khadamati-account-tools";
+    section.setAttribute("aria-label", "أدوات حسابي");
+    section.innerHTML = `
+      <h2>أدوات حسابي</h2>
+      <p class="k-note">كل ما تحتاجه في مكان واحد: وقتك، المساعدات، والحماية.</p>
+      <div class="k-grid">
+        <a class="k-card" href="/time-organizer"><strong>نظم وقتك</strong><span>رتّب يومك ومواعيدك بالصوت.</span></a>
+        <a class="k-card" href="/ai-helper"><strong>الذكاء الاصطناعي</strong><span>حل الدروس والمشاكل الإيجابية فقط.</span></a>
+        <a class="k-card" href="/police-ai"><strong>الحماية / Police AI</strong><span>تحقق من الحرفيين، نصائح الأمان، والإبلاغ.</span></a>
+        <a class="k-card k-admin" href="/admin/"><strong>دخول المسؤول 🔐</strong><span>لوحة المسؤول فقط: الحساب، الوقت، الذكاء الاصطناعي، الأمان، والدفع.</span></a>
+      </div>`;
+    adminLink.insertAdjacentElement("afterend", section);
+  }
+
+  function armAccountTools() {
+    injectAccountTools();
+    const observer = new MutationObserver(injectAccountTools);
+    observer.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener("popstate", injectAccountTools);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", armAccountTools, { once: true });
+  } else {
+    armAccountTools();
+  }
+
 })();

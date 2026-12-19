@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#FF6B00" />
+  <title>لوحة المسؤول · خدماتي</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    :root { --navy:#0F172A; --ink:#334155; --muted:#64748B; --line:#E2E8F0; --surface:#F8FAFC; --orange:#FF6B00; --orange-dark:#E05E00; --green:#15803D; --red:#B91C1C; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--surface); color:var(--navy); font-family:"Cairo","Inter",system-ui,sans-serif; }
+    a { color:inherit; text-decoration:none; }
+    button,input,select,textarea { font:inherit; }
+    button { cursor:pointer; }
+    .wrap { width:min(1100px,100% - 28px); margin-inline:auto; }
+    .top { background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:10; }
+    .top-row { min-height:64px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:800; }
+    .brand img { width:40px; height:40px; border-radius:12px; }
+    .brand small { display:block; font-size:10px; color:var(--muted); font-weight:600; }
+    .btn { border:0; border-radius:12px; min-height:42px; padding:9px 14px; font-weight:800; background:var(--orange); color:#fff; }
+    .btn:hover { background:var(--orange-dark); }
+    .btn.secondary { background:#fff; color:var(--navy); border:1px solid var(--line); }
+    .btn.dark { background:var(--navy); color:#fff; }
+    .btn.danger { background:#FEE2E2; color:var(--red); }
+    .btn.small { min-height:32px; padding:5px 9px; border-radius:9px; font-size:11px; }
+    .login-wrap { min-height:100dvh; display:grid; place-items:center; padding:22px 0 40px; }
+    .login-card { width:min(440px,100%); background:#fff; border:1px solid var(--line); border-radius:20px; padding:24px; box-shadow:0 18px 50px rgba(15,23,42,.08); }
+    .login-card h1 { margin:14px 0 4px; font-size:24px; }
+    .login-card p { margin:0 0 16px; color:var(--muted); font-size:13px; line-height:1.8; }
+    label { display:block; font-size:12px; font-weight:800; margin-top:12px; }
+    input,select,textarea { width:100%; margin-top:6px; border:1px solid var(--line); border-radius:11px; background:#fff; color:var(--navy); padding:11px 12px; outline:none; }
+    input:focus,select:focus,textarea:focus { border-color:var(--navy); box-shadow:0 0 0 3px rgba(15,23,42,.08); }
+    .error { margin-top:12px; padding:10px; border-radius:10px; background:#FEE2E2; color:#991B1B; font-size:12px; font-weight:700; }
+    .hidden { display:none !important; }
+    .welcome { margin:16px 0; padding:16px; border-radius:16px; background:var(--navy); color:#fff; }
+    .welcome h2 { margin:0 0 6px; font-size:18px; }
+    .welcome p { margin:0; color:#CBD5E1; font-size:13px; line-height:1.8; }
+    .chips { display:flex; flex-wrap:wrap; gap:8px; overflow:visible; padding:8px 0 4px; }
+    .chips a { white-space:nowrap; border:1px solid var(--line); background:#fff; border-radius:999px; padding:8px 12px; font-size:12px; font-weight:800; }
+    .stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:12px 0 18px; }
+    .stat { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px; }
+    .stat b { display:block; font-size:22px; }
+    .stat span { color:var(--muted); font-size:11px; font-weight:700; }
+    section.card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:14px; margin:12px 0; }
+    section.card h2 { margin:0 0 4px; font-size:17px; }
+    section.card .hint { margin:0 0 10px; color:var(--muted); font-size:12px; line-height:1.7; }
+    .list { display:grid; gap:8px; }
+    .item { border:1px solid var(--line); border-radius:12px; padding:10px; }
+    .item .row { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+    .item strong { font-size:13px; }
+    .item small { display:block; color:var(--muted); font-size:11px; margin-top:2px; }
+    .actions { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+    .pill { display:inline-block; border-radius:999px; padding:2px 7px; font-size:10px; font-weight:800; }
+    .pill.ok { background:#DCFCE7; color:#14532D; }
+    .pill.bad { background:#FEE2E2; color:#991B1B; }
+    .pill.warn { background:#FEF3C7; color:#92400E; }
+    .two { display:grid; gap:12px; }
+    .assistant-grid { display:grid; gap:10px; }
+    .assistant-card { border:1px solid var(--line); border-radius:14px; padding:12px; background:#FFFBF5; }
+    .assistant-card h3 { margin:0 0 4px; font-size:14px; }
+    .assistant-card p { margin:0 0 10px; color:var(--muted); font-size:12px; line-height:1.7; }
+    .switch { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px; border:1px solid var(--line); border-radius:12px; }
+    .switch input { width:20px; height:20px; margin:0; accent-color:var(--orange); }
+    .footer-note { text-align:center; color:var(--muted); font-size:11px; padding:18px 0 30px; }
+    #nl-badge-frame { display:none !important; }
+    @media (min-width:760px) { .stats { grid-template-columns:repeat(4,minmax(0,1fr)); } .two { grid-template-columns:1fr 1fr; } .assistant-grid { grid-template-columns:1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <div id="login-view" class="login-wrap">
+    <div class="wrap">
+      <div class="login-card">
+        <div class="brand"><img src="/logo.svg" alt="Khadamati" /><div>Khadamati<small>لوحة المسؤول</small></div></div>
+        <h1>دخول المسؤول</h1>
+        <p>هذه الصفحة مخصصة لمسؤول خدماتي فقط. استعمل نفس بريد المسؤول وكلمة المرور المعتادة. لا نطلب منك إرسال كلمة المرور لأي شخص.</p>
+        <form id="login-form">
+          <label>البريد الإلكتروني للمسؤول
+            <input id="admin-email" type="email" autocomplete="username" value="khadamati.dz.admin@gmail.com" required />
+          </label>
+          <label>كلمة المرور
+            <input id="admin-password" type="password" autocomplete="current-password" required />
+          </label>
+          <button class="btn" style="width:100%;margin-top:14px" type="submit">دخول لوحة المسؤول</button>
+          <div id="login-error" class="error hidden"></div>
+        </form>
+        <p style="margin-top:14px"><a href="/profile" style="color:var(--orange);font-weight:800">← رجوع إلى حسابي</a></p>
+      </div>
+    </div>
+  </div>
+
+  <div id="dashboard-view" class="hidden">
+    <header class="top">
+      <div class="wrap top-row">
+        <div class="brand"><img src="/logo.svg" alt="Khadamati" /><div>لوحة المسؤول<small id="admin-email-label">Khadamati</small></div></div>
+        <div style="display:flex;gap:6px">
+          <button class="btn secondary small" id="refresh-btn" type="button">تحديث</button>
+          <button class="btn secondary small" id="logout-btn" type="button">خروج</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap" style="padding-bottom:30px">
+      <div class="welcome">
+        <h2>مرحبا بك يا مسؤول خدماتي 👋</h2>
+        <p id="welcome-text">جاري تحميل آخر التحديثات…</p>
+        <div class="actions">
+          <button class="btn small" id="speak-welcome" type="button">🔊 إعادة الترحيب بالصوت</button>
+          <a class="btn secondary small" href="/" target="_blank" rel="noopener">فتح التطبيق</a>
+        </div>
+      </div>
+
+      <nav class="chips" aria-label="أقسام لوحة المسؤول">
+        <a href="#account">الحساب</a>
+        <a href="#time-organizer">نظم وقتك</a>
+        <a href="#ai">الذكاء الاصطناعي</a>
+        <a href="#security">نظام أمان</a>
+        <a href="#payment">الدفع</a>
+      </nav>
+
+      <div class="stats">
+        <div class="stat"><b id="stat-craftsmen">—</b><span>الحرفيون</span></div>
+        <div class="stat"><b id="stat-customers">—</b><span>العملاء</span></div>
+        <div class="stat"><b id="stat-bookings">—</b><span>الحجوزات</span></div>
+        <div class="stat"><b id="stat-alerts">—</b><span>تنبيهات أمنية</span></div>
+      </div>
+
+      <section class="card" id="account">
+        <h2>الحساب</h2>
+        <p class="hint">العملاء، الحرفيون، الحجوزات، المدفوع وغير المدفوع، التفعيل والحظر.</p>
+        <h3 style="font-size:14px;margin:10px 0 6px">الحرفيون</h3>
+        <div id="craftsmen-list" class="list"></div>
+        <h3 style="font-size:14px;margin:14px 0 6px">العملاء</h3>
+        <div id="customers-list" class="list"></div>
+        <h3 style="font-size:14px;margin:14px 0 6px">الحجوزات</h3>
+        <div id="bookings-list" class="list"></div>
+      </section>
+
+      <section class="card" id="time-organizer">
+        <h2>نظم وقتك</h2>
+        <p class="hint">إعدادات منظّم الوقت: عرض، تفعيل/إيقاف، تعديل وحذف، وإضافة وقت جديد.</p>
+        <form id="time-form" class="two" style="margin-bottom:10px">
+          <label>الوقت<input id="time-time" type="time" value="07:00" required /></label>
+          <label>العنوان<input id="time-label" type="text" placeholder="وقت العمل / الصلاة" maxlength="80" required /></label>
+          <label>الفئة<select id="time-category"><option value="work">عمل</option><option value="prayer">صلاة</option><option value="rest">راحة</option><option value="custom">مخصص</option></select></label>
+          <label>الفئة المستهدفة<select id="time-role"><option value="craftsman">حرفي</option><option value="client">عميل</option></select></label>
+          <button class="btn" type="submit">إضافة وقت</button>
+        </form>
+        <div id="time-list" class="list"></div>
+      </section>
+
+      <section class="card" id="ai">
+        <h2>الذكاء الاصطناعي</h2>
+        <p class="hint">مساعدان منفصلان: مساعد خدماتي ومساعد الدروس، لحل المشاكل الإيجابية والدروس فقط.</p>
+        <div class="assistant-grid">
+          <div class="assistant-card">
+            <h3>مساعد خدماتي</h3>
+            <p>اقتراح الحرفيين، الحجز، ومساعدة الناس في المشاكل الإيجابية داخل التطبيق.</p>
+            <a class="btn small" href="/" target="_blank" rel="noopener">فتح مساعد خدماتي</a>
+          </div>
+          <div class="assistant-card">
+            <h3>مساعد الدروس</h3>
+            <p>حل الدروس والتمارين والمشاكل الإيجابية فقط، مع الرد بلغة المستخدم.</p>
+            <a class="btn small" href="/ai-helper" target="_blank" rel="noopener">فتح مساعد الدروس</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="security">
+        <h2>نظام أمان</h2>
+        <p class="hint">كشف الحسابات المزيفة أو المتشابهة، تسجيلات الدخول من أماكن غريبة، التنبيهات، والحظر.</p>
+        <h3 style="font-size:14px;margin:10px 0 6px">ملفات مشبوهة</h3>
+        <div id="suspects-list" class="list"></div>
+        <h3 style="font-size:14px;margin:14px 0 6px">تنبيهات أمنية</h3>
+        <div id="alerts-list" class="list"></div>
+        <h3 style="font-size:14px;margin:14px 0 6px">فحص دخول من مكان غريب</h3>
+        <form id="location-form" class="two">
+          <label>البريد الإلكتروني<input id="location-email" type="email" placeholder="name@example.com" required /></label>
+          <label>الدولة الحالية<input id="location-country" type="text" value="DZ" maxlength="2" required /></label>
+          <button class="btn secondary" type="submit">فحص الدخول</button>
+        </form>
+        <div id="location-result" style="margin-top:10px"></div>
+      </section>
+
+      <section class="card" id="payment">
+        <h2>الدفع</h2>
+        <p class="hint">العملاء مجانيون. الحرفي يدفع مبلغاً صغيراً عند أول دخول. إذا أوقفت الدفع، يظهر الحرفي. إذا فعّلته، الحرفي غير المدفوع يبقى مخفياً ولا يستعمل الذكاء الاصطناعي.</p>
+        <div class="switch">
+          <div><strong>دفع الحرفي عند أول دخول</strong><small id="payment-state" style="display:block;color:var(--muted);font-size:11px">جاري التحميل…</small></div>
+          <input id="payment-toggle" type="checkbox" aria-label="تشغيل أو إيقاف دفع الحرفي" />
+        </div>
+        <label style="max-width:220px">مبلغ الدفع (دج)<input id="payment-amount" type="number" min="0" step="10" value="100" /></label>
+        <button class="btn secondary small" id="save-payment" type="button" style="margin-top:8px">حفظ إعداد الدفع</button>
+      </section>
+
+      <p class="footer-note">خدماتي · لوحة المسؤول · هذه الصفحة لا تظهر للعملاء أو الحرفيين.</p>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const SESSION_KEY = 'khadamati.adminPage.session';
+      const $ = (id) => document.getElementById(id);
+      const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+      let state = { overview:null, briefing:null, workers:[], customers:[], bookings:[], organizer:[], suspects:[], blocked:[], alerts:[], audit:[], fee:null };
+
+      async function api(path, options = {}) {
+        const response = await fetch(path, { credentials:'include', headers:{ 'Content-Type':'application/json', ...(options.headers || {}) }, ...options });
+        const text = await response.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+        if (!response.ok) throw new Error(data?.error || data?.message || `HTTP ${response.status}`);
+        return data;
+      }
+
+      function session() {
+        try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch { return null; }
+      }
+
+      function setSession(value) {
+        if (value) localStorage.setItem(SESSION_KEY, JSON.stringify(value));
+        else localStorage.removeItem(SESSION_KEY);
+      }
+
+      function showDashboard() {
+        $('login-view').classList.add('hidden');
+        $('dashboard-view').classList.remove('hidden');
+        const current = session();
+        if (current?.email) $('admin-email-label').textContent = current.email;
+      }
+
+      function showLogin() {
+        $('dashboard-view').classList.add('hidden');
+        $('login-view').classList.remove('hidden');
+      }
+
+      async function login(event) {
+        event.preventDefault();
+        const error = $('login-error');
+        error.classList.add('hidden');
+        const email = $('admin-email').value.trim().toLowerCase();
+        const password = $('admin-password').value;
+        try {
+          const data = await api('/api/auth/login', { method:'POST', body:JSON.stringify({ email, password, countryCode:'DZ' }) });
+          if (data?.user?.role !== 'admin' && data?.role !== 'admin') throw new Error('هذا الحساب ليس حساب مسؤول.');
+          setSession({ email: data.user?.email || email, role:'admin', signedInAt:new Date().toISOString() });
+          $('admin-password').value = '';
+          showDashboard();
+          await refreshAll();
+          speakWelcome();
+        } catch (err) {
+          error.textContent = err.message || 'تعذّر الدخول. تحقق من البريد وكلمة المرور.';
+          error.classList.remove('hidden');
+        }
+      }
+
+      function speak(text) {
+        if (!text || !('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return;
+        const synth = window.speechSynthesis;
+        try { synth.cancel(); synth.resume?.(); } catch {}
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'ar-DZ';
+        utterance.rate = 0.95;
+        utterance.pitch = 0.9;
+        const voices = synth.getVoices?.() || [];
+        const male = voices.find((voice) => /maged|tarik|tariq|naayf|hamed|shakir|hamdan|omar|karim|male|ذكر|رجل/i.test(voice.name || ''))
+          || voices.find((voice) => String(voice.lang || '').toLowerCase().startsWith('ar'));
+        try { if (male) utterance.voice = male; } catch { /* voice is optional */ }
+        try { synth.speak(utterance); } catch { /* speech is optional */ }
+      }
+
+      function welcomeMessage() {
+        const o = state.overview || {};
+        const b = state.briefing || {};
+        const alerts = (state.suspects?.length || 0) + (state.audit.filter((event) => event.suspicious).length || 0);
+        const updates = Array.isArray(b.recentFeatures) && b.recentFeatures.length ? ` آخر التحديثات: ${b.recentFeatures.join('، ')}.` : '';
+        const parts = [
+          'مرحبا بك يا مسؤول خدماتي.',
+          `عندك ${o.workerCount ?? state.workers.length} حرفيين، و${o.bookingCount ?? state.bookings.length} حجوزات، و${alerts} تنبيهات أمنية.`,
+          `منهم ${state.workers.filter((worker) => worker.feePaid === false).length} حرفي غير مدفوع.${updates}`,
+          'كل الأقسام جاهزة في لوحة المسؤول: الحساب، نظم وقتك، الذكاء الاصطناعي، نظام الأمان، والدفع.',
+        ];
+        return parts.join(' ');
+      }
+
+      function speakWelcome() {
+        const text = welcomeMessage();
+        $('welcome-text').textContent = text;
+        speak(text);
+      }
+
+      function statusPill(ok, okText, badText) {
+        return `<span class="pill ${ok ? 'ok' : 'bad'}">${esc(ok ? okText : badText)}</span>`;
+      }
+
+      function renderWorkers() {
+        const target = $('craftsmen-list');
+        if (!state.workers.length) { target.innerHTML = '<div class="item"><small>لا يوجد حرفيون مسجلون بعد.</small></div>'; return; }
+        target.innerHTML = state.workers.map((worker) => {
+          const paid = worker.feePaid !== false;
+          const blocked = Boolean(worker.blocked);
+          return `<div class="item">
+            <div class="row"><div><strong>${esc(worker.name)}</strong><small>${esc(worker.category)} · ${esc(worker.city)} · ${esc(worker.countryCode)}</small></div><div>${statusPill(!blocked, 'ظاهر', 'محظور')} ${statusPill(paid, 'مدفوع', 'غير مدفوع')}</div></div>
+            <div class="actions">
+              <button class="btn small secondary" data-worker-status="${worker.id}" data-action="${blocked ? 'activate' : 'block'}">${blocked ? 'إلغاء الحظر / تفعيل' : 'حظر'}</button>
+              <button class="btn small secondary" data-worker-fee="${worker.id}" data-paid="${paid ? 'false' : 'true'}">${paid ? 'تعليم غير مدفوع' : 'تعليم مدفوع'}</button>
+            </div>
+          </div>`;
+        }).join('');
+      }
+
+      function renderCustomers() {
+        const target = $('customers-list');
+        if (!state.customers.length) { target.innerHTML = '<div class="item"><small>لا يوجد عملاء مسجلون بعد.</small></div>'; return; }
+        target.innerHTML = state.customers.map((customer) => `<div class="item">
+          <div class="row"><div><strong>${esc(customer.email)}</strong><small>${esc(customer.countryCode || 'DZ')} · ${customer.banned ? 'محظور' : 'نشط'}</small></div>${statusPill(!customer.banned, 'نشط', 'محظور')}</div>
+          <div class="actions"><button class="btn small secondary" data-customer-email="${esc(customer.email)}" data-action="${customer.banned ? 'unblock' : 'block'}">${customer.banned ? 'إلغاء الحظر' : 'حظر'}</button></div>
+        </div>`).join('');
+      }
+
+      function renderBookings() {
+        const target = $('bookings-list');
+        if (!state.bookings.length) { target.innerHTML = '<div class="item"><small>لا توجد حجوزات بعد.</small></div>'; return; }
+        target.innerHTML = state.bookings.map((booking) => `<div class="item">
+          <div class="row"><div><strong>${esc(booking.workerName || 'حجز')}</strong><small>${esc(booking.customerName || 'عميل')} · ${esc(booking.bookingDate || '')} ${esc(booking.bookingTime || '')} · ${esc(booking.status || 'pending')}</small></div><span class="pill warn">${esc(booking.amountDzd || 0)} دج</span></div>
+        </div>`).join('');
+      }
+
+      function renderOrganizer() {
+        const target = $('time-list');
+        if (!state.organizer.length) { target.innerHTML = '<div class="item"><small>لا توجد أوقات مضافة بعد. أضف وقتاً من النموذج أعلاه.</small></div>'; return; }
+        target.innerHTML = state.organizer.map((entry) => `<div class="item">
+          <div class="row"><div><strong>${esc(entry.label || 'وقت')}</strong><small>${esc(entry.timeOfDay)} · ${esc(entry.category)} · ${esc(entry.role)}</small></div>${statusPill(entry.enabled !== false, 'مفعّل', 'متوقف')}</div>
+          <div class="actions">
+            <button class="btn small secondary" data-time-toggle="${entry.id}" data-enabled="${entry.enabled !== false ? 'false' : 'true'}">${entry.enabled !== false ? 'إيقاف' : 'تفعيل'}</button>
+            <button class="btn small danger" data-time-delete="${entry.id}">حذف</button>
+          </div>
+        </div>`).join('');
+      }
+
+      function renderSecurity() {
+        const suspects = $('suspects-list');
+        if (!state.suspects.length) suspects.innerHTML = '<div class="item"><small>لا توجد ملفات مشبوهة حالياً.</small></div>';
+        else suspects.innerHTML = state.suspects.map((suspect) => `<div class="item">
+          <div class="row"><div><strong>${esc(suspect.name || suspect.id)}</strong><small>${esc((suspect.reasons || []).join(' · '))} · ${esc(suspect.phone || '')}</small></div><span class="pill bad">مشتبه</span></div>
+          <div class="actions">
+            <button class="btn small danger" data-suspect="${esc(suspect.id)}" data-worker-id="${suspect.workerId || ''}" data-action="block">حظر</button>
+            <button class="btn small secondary" data-suspect="${esc(suspect.id)}" data-worker-id="${suspect.workerId || ''}" data-action="approved">تجاهل / موافقة</button>
+          </div>
+        </div>`).join('');
+
+        const alerts = $('alerts-list');
+        const securityEvents = state.audit || [];
+        const warningItems = state.alerts || [];
+        if (!securityEvents.length && !warningItems.length) alerts.innerHTML = '<div class="item"><small>لا توجد تنبيهات أمنية حالياً.</small></div>';
+        else alerts.innerHTML = [
+          ...warningItems.map((warning) => `<div class="item"><strong>${esc(warning.suspectSummary || 'تنبيه أمني')}</strong><small>${esc(warning.messageDarija || '')}</small></div>`),
+          ...securityEvents.slice(0, 10).map((event) => `<div class="item"><div class="row"><div><strong>${esc(event.action === 'login' ? 'دخول حساب' : event.action)}</strong><small>${esc(event.email || '')} · ${esc(event.countryCode || '')} · ${esc(event.createdAt || '')}</small></div>${event.suspicious ? '<span class="pill bad">مكان غريب</span>' : '<span class="pill ok">عادي</span>'}</div></div>`),
+        ].join('');
+      }
+
+      function renderPayment() {
+        const enabled = Boolean(state.fee?.smallFeeEnabled);
+        $('payment-toggle').checked = enabled;
+        $('payment-amount').value = state.fee?.smallFeeDzd || 100;
+        $('payment-state').textContent = enabled
+          ? 'مفعّل: الحرفي غير المدفوع مخفي ولا يستعمل الذكاء الاصطناعي.'
+          : 'متوقف: كل الحرفيين ظاهرون، والدفع غير مطلوب.';
+      }
+
+      function renderStats() {
+        $('stat-craftsmen').textContent = state.workers.length;
+        $('stat-customers').textContent = state.customers.length;
+        $('stat-bookings').textContent = state.bookings.length;
+        $('stat-alerts').textContent = (state.suspects.length + state.audit.filter((event) => event.suspicious).length);
+      }
+
+      async function refreshAll() {
+        const results = await Promise.allSettled([
+          api('/api/admin/overview'),
+          api('/api/admin/workers'),
+          api('/api/admin/customers'),
+          api('/api/admin/bookings'),
+          api('/api/time-organizer'),
+          api('/api/security/similar-profiles'),
+          api('/api/ai-guard/warnings'),
+          api('/api/admin/security-audit'),
+          api('/api/platform-fee/status'),
+          api('/api/admin/voice-briefing'),
+        ]);
+        const value = (index, fallback) => results[index].status === 'fulfilled' ? results[index].value : fallback;
+        state.overview = value(0, {});
+        state.workers = value(1, {}).workers || [];
+        state.customers = value(2, {}).customers || [];
+        state.bookings = value(3, {}).bookings || [];
+        state.organizer = Array.isArray(value(4, [])) ? value(4, []) : [];
+        state.suspects = value(5, {}).suspects || [];
+        state.alerts = value(6, {}).warnings || [];
+        state.audit = Array.isArray(value(7, [])) ? value(7, []) : [];
+        state.fee = value(8, {});
+        state.briefing = value(9, {});
+        renderStats(); renderWorkers(); renderCustomers(); renderBookings(); renderOrganizer(); renderSecurity(); renderPayment();
+        $('welcome-text').textContent = welcomeMessage();
+      }
+
+      async function workerStatus(id, action) {
+        await api(`/api/admin/workers/${id}/status`, { method:'POST', body:JSON.stringify({ action }) });
+        await refreshAll();
+      }
+
+      async function workerFee(id, paid) {
+        await api(`/api/admin/workers/${id}/fee`, { method:'POST', body:JSON.stringify({ paid }) });
+        await refreshAll();
+      }
+
+      async function customerStatus(email, action) {
+        await api(`/api/admin/customers/${encodeURIComponent(email)}/status`, { method:'POST', body:JSON.stringify({ action }) });
+        await refreshAll();
+      }
+
+      async function timeToggle(id, enabled) {
+        await api(`/api/time-organizer/${id}`, { method:'PATCH', body:JSON.stringify({ enabled }) });
+        await refreshAll();
+      }
+
+      async function timeDelete(id) {
+        await api(`/api/time-organizer/${id}`, { method:'DELETE' });
+        await refreshAll();
+      }
+
+      async function addTime(event) {
+        event.preventDefault();
+        await api('/api/time-organizer', { method:'POST', body:JSON.stringify({
+          timeOfDay: $('time-time').value,
+          label: $('time-label').value.trim(),
+          category: $('time-category').value,
+          role: $('time-role').value,
+          enabled: true,
+        }) });
+        $('time-label').value = '';
+        await refreshAll();
+      }
+
+      async function reviewSuspect(id, workerId, action) {
+        await api('/api/admin/security/review', { method:'POST', body:JSON.stringify({ id, workerId: workerId || undefined, action }) });
+        await refreshAll();
+      }
+
+      async function checkLocation(event) {
+        event.preventDefault();
+        const email = $('location-email').value.trim().toLowerCase();
+        const countryCode = $('location-country').value.trim().toUpperCase();
+        const result = $('location-result');
+        try {
+          const data = await api('/api/security/location-check', { method:'POST', body:JSON.stringify({ email, countryCode }) });
+          result.innerHTML = `<div class="item"><strong>${data.suspicious ? 'تنبيه: دخول من مكان غريب' : 'الدخول عادي'}</strong><small>الدولة الحالية: ${esc(data.currentCountry || countryCode)} · دولة الحساب: ${esc(data.homeCountry || '')}</small></div>`;
+        } catch (err) {
+          result.innerHTML = `<div class="error">${esc(err.message || 'تعذّر الفحص')}</div>`;
+        }
+      }
+
+      async function savePayment() {
+        const data = await api('/api/admin/platform-fee', { method:'PATCH', body:JSON.stringify({ smallFeeEnabled: $('payment-toggle').checked, smallFeeDzd: Number($('payment-amount').value || 0) }) });
+        state.fee = data;
+        renderPayment();
+      }
+
+      document.addEventListener('click', (event) => {
+        const target = event.target.closest('button');
+        if (!target) return;
+        if (target.dataset.workerStatus) workerStatus(target.dataset.workerStatus, target.dataset.action).catch((err) => alert(err.message));
+        if (target.dataset.workerFee) workerFee(target.dataset.workerFee, target.dataset.paid === 'true').catch((err) => alert(err.message));
+        if (target.dataset.customerEmail) customerStatus(target.dataset.customerEmail, target.dataset.action).catch((err) => alert(err.message));
+        if (target.dataset.timeToggle) timeToggle(target.dataset.timeToggle, target.dataset.enabled === 'true').catch((err) => alert(err.message));
+        if (target.dataset.timeDelete) timeDelete(target.dataset.timeDelete).catch((err) => alert(err.message));
+        if (target.dataset.suspect) reviewSuspect(target.dataset.suspect, target.dataset.workerId, target.dataset.action).catch((err) => alert(err.message));
+      });
+
+      $('login-form').addEventListener('submit', login);
+      $('time-form').addEventListener('submit', addTime);
+      $('location-form').addEventListener('submit', checkLocation);
+      $('save-payment').addEventListener('click', () => savePayment().catch((err) => alert(err.message)));
+      $('refresh-btn').addEventListener('click', () => refreshAll().catch((err) => alert(err.message)));
+      $('speak-welcome').addEventListener('click', speakWelcome);
+      $('logout-btn').addEventListener('click', () => { setSession(null); showLogin(); });
+
+      const current = session();
+      if (current?.role === 'admin') {
+        showDashboard();
+        refreshAll().catch(() => {});
+      } else {
+        showLogin();
+      }
+    })();
+  </script>
+</body>
+</html>
