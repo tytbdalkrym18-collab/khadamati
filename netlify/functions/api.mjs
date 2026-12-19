@@ -282,13 +282,13 @@ function detectLanguage(text, fallback = 'ar') {
   const s = q.toLowerCase();
   const score = (list) => list.reduce((n, w) => n + (new RegExp(`(^|[^a-z])${w}([^a-z]|$)`, 'i').test(s) ? 1 : 0), 0);
   const scores = {
-    fr: score(['bonjour','salut','merci','besoin','plombier','electricien','réservation','reservation','prix','ville','cours','problème','probleme','je','vous','pour','avec','oui','non']),
-    en: score(['hello','hi','thanks','need','plumber','electrician','booking','price','city','lesson','problem','please','with','yes','no','can','help','worker','service']),
-    es: score(['hola','gracias','necesito','plomero','electricista','reserva','precio','ciudad','lección','leccion','problema','para','sí','si','no']),
-    de: score(['hallo','danke','brauche','klempner','elektriker','buchung','preis','stadt','lektion','problem','bitte','mit','ja','nein']),
-    it: score(['ciao','grazie','bisogno','idraulico','elettricista','prenotazione','prezzo','città','citta','lezione','problema','per','con','sì','si','no']),
-    tr: score(['merhaba','teşekkür','tesekkur','ihtiyac','tesisatçı','tesisatci','elektrikçi','elektrikci','rezervasyon','fiyat','şehir','sehir','ders','problem','için','icin','evet','hayır','hayir']),
-    pt: score(['olá','ola','obrigado','preciso','encanador','eletricista','reserva','preço','preco','cidade','lição','licao','problema','para','com','sim','não','nao']),
+    fr: score(['bonjour','salut','merci','besoin','plombier','electricien','réservation','reservation','prix','ville','cours','problème','probleme','je','vous','pour','avec','oui','non','explique','expliquer','théorème','theoreme','pythagore','simplement','résoudre','resoudre','calcule','leçon','lecon','exercice','devoir','maths','mathématiques','mathematiques','français','francais','comment','inscrire','artisan','quel','quelle','est','le','la','les','mot','passe','admin','mot de passe']),
+    en: score(['hello','hi','thanks','need','plumber','electrician','booking','price','city','lesson','problem','please','with','yes','no','can','help','worker','service','explain','solve','step','theorem','homework','exercise','equation','math','science','register','craftsman','what','is','the','admin','password','how','do','i','my','me']),
+    es: score(['hola','gracias','necesito','plomero','electricista','reserva','precio','ciudad','lección','leccion','problema','para','sí','si','no','explica','resolver','paso','teorema','tarea','ecuación','ecuacion','matemáticas','matematicas','artesano']),
+    de: score(['hallo','danke','brauche','klempner','elektriker','buchung','preis','stadt','lektion','problem','bitte','mit','ja','nein','erkläre','erklaere','lösen','loesen','schritt','satz','theorem','hausaufgabe','gleichung','handwerker']),
+    it: score(['ciao','grazie','bisogno','idraulico','elettricista','prenotazione','prezzo','città','citta','lezione','problema','per','con','sì','si','no','spiega','risolvi','passo','teorema','compito','equazione','artigiano']),
+    tr: score(['merhaba','teşekkür','tesekkur','ihtiyac','tesisatçı','tesisatci','elektrikçi','elektrikci','rezervasyon','fiyat','şehir','sehir','ders','problem','için','icin','evet','hayır','hayir','açıkla','acikla','çöz','coz','adım','adim','teorem','ödev','odev','denklem','usta']),
+    pt: score(['olá','ola','obrigado','preciso','encanador','eletricista','reserva','preço','preco','cidade','lição','licao','problema','para','com','sim','não','nao','explica','resolver','passo','teorema','tarefa','equação','equacao','profissional','como','registro','registrar','inscrição','inscricao','me']),
   };
   let best = '', bestScore = 0;
   for (const [lang, n] of Object.entries(scores)) if (n > bestScore) { best = lang; bestScore = n; }
@@ -323,6 +323,10 @@ function solveAiQuestion(question, mode, language) {
   const lang = detectLanguage(q, selected);
   const copy = copyFor(lang);
   if (hasSecretRequest(q)) return { reply: copy.secret, refused: true, detectedLanguage: lang };
+  const background = backgroundFor(q);
+  if (background) return { reply: backgroundReply(lang, background), background, refused: false, detectedLanguage: lang };
+  const appReply = answerAppQuestion(q, lang);
+  if (appReply) return { reply: appReply, refused: false, detectedLanguage: lang };
   if (isOutOfScope(q, mode === 'lessons' ? 'lessons' : 'positive')) {
     return { reply: copy[mode === 'lessons' ? 'scopeLessons' : 'scopeService'], refused: true, detectedLanguage: lang };
   }
@@ -757,6 +761,27 @@ export async function handler(event) {
     if (hasSecretRequest(lastUser)) {
       return json(200, { reply: copy.secret, language, refused: true, category: '', city: '', budgetDzd: null, minimumRating: 0, candidates: [] });
     }
+    const background = backgroundFor(lastUser);
+    if (background) {
+      return json(200, { reply: backgroundReply(language, background), language, background, refused: false, category: '', city: '', budgetDzd: null, minimumRating: 0, candidates: [] });
+    }
+    const appReply = answerAppQuestion(lastUser, language);
+    if (appReply) {
+      const previousUser = [...messages].reverse().slice(1).find((m) => m && m.role === 'user') || {};
+      const previous = String(previousUser.content || previousUser.text || '');
+      const repeated = previous && normKey(previous) === normKey(lastUser) && REGISTER_RE.test(lastUser) && WORKER_RE.test(lastUser);
+      return json(200, {
+        reply: repeated ? appHelpFor(language).registerAgain : appReply,
+        language,
+        background: null,
+        refused: false,
+        category: '',
+        city: '',
+        budgetDzd: null,
+        minimumRating: 0,
+        candidates: [],
+      });
+    }
     if (isOutOfScope(lastUser, 'service')) {
       return json(200, { reply: copy.scopeService, language, refused: true, category: '', city: '', budgetDzd: null, minimumRating: 0, candidates: [] });
     }
@@ -1123,4 +1148,163 @@ export async function handler(event) {
   }
 
   return json(200, { ok: true });
+}
+
+// Shared app-help answers and free built-in background commands.
+const APP_HELP = {
+  ar: {
+    register: 'كيفاش تسجل كحرفي؟ تبع هذي الخطوات: ١) اضغط «حسابي» في الشريط السفلي. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب». ٣) بعد الدخول اختار «التسجيل كحرفي» أو «سجّل كمهني». ٤) اكتب اسمك الكامل ورقم هاتفك. ٥) اختار الدولة والمدينة والمهنة. ٦) أكمل التسجيل، وسيظهر ملفك للعملاء. العملاء مجانيون، والحرفي يدفع مبلغاً صغيراً عند أول دخول فقط.',
+    registerAgain: 'نكمل من نفس النقطة: افتح «حسابي» في الشريط السفلي، وبعدها «التسجيل كحرفي». أكمل الاسم والهاتف والدولة والمدينة والمهنة. واش تحب نركز على أي خطوة؟',
+    booking: 'لتحجز حرفياً: افتح «الحرفيين»، اختار الخدمة والمدينة، اضغط «احجز الآن»، اكتب اسمك ورقمك والعنوان والتاريخ، ثم أكد. الحجز مجاني للعميل.',
+    payment: 'العملاء مجانيون. الحرفي يدفع مبلغاً صغيراً عند أول دخول فقط إذا فعّل المسؤول الدفع. الحرفي غير المدفوع يبقى مخفياً ولا يستعمل الذكاء الاصطناعي.',
+    contact: 'تقدر تتواصل مع الحرفي مباشرة عبر واتساب من بطاقة الخدمة. اتفق على السعر والموعد قبل البدء، وما تدفعش كامل المبلغ قبل إتمام الخدمة.',
+    time: 'افتح «نظم وقتك» من الشريط السفلي، أضف مواعيدك، وفعّل التنبيهات بالصوت. تقدر تعدل أو تحذف أي وقت.',
+    app: 'خدماتي تطبيق جزائري للخدمات المحلية: تلقى حرفيين قريبين منك، تشوف التقييمات، وتحجز بسهولة. العملاء مجانيون، والحرفي يدفع مبلغاً صغيراً عند أول دخول فقط.',
+  },
+  fr: {
+    register: "Pour vous inscrire comme artisan : 1) Appuyez sur «حسابي» en bas. 2) Sans compte, appuyez sur «تسجيل الدخول» puis «إنشاء حساب». 3) Choisissez «التسجيل كحرفي» / «S’inscrire comme artisan». 4) Entrez votre nom complet et votre téléphone. 5) Choisissez le pays, la ville et le métier. 6) Terminez : votre profil apparaîtra aux clients. Les clients sont gratuits ; l’artisan paie un petit montant à la première connexion seulement.",
+    registerAgain: "On continue : ouvrez «حسابي» en bas, puis «التسجيل كحرفي». Renseignez votre nom, téléphone, pays, ville et métier. Sur quelle étape voulez-vous de l’aide ?",
+    booking: "Pour réserver : ouvrez «الحرفيين», choisissez le service et la ville, appuyez sur «احجز الآن», indiquez votre nom, téléphone, adresse et date, puis confirmez. La réservation est gratuite pour le client.",
+    payment: "Les clients sont gratuits. L’artisan paie un petit montant à la première connexion uniquement si l’administrateur active le paiement. Un artisan non payé reste masqué et n’utilise pas l’IA.",
+    contact: "Contactez l’artisan directement via WhatsApp depuis sa fiche. Convenez du prix et du rendez-vous avant de commencer, et ne payez pas tout avant la fin du service.",
+    time: "Ouvrez «نظم وقتك» en bas, ajoutez vos horaires et activez les rappels vocaux. Vous pouvez modifier ou supprimer chaque horaire.",
+    app: "Khadamati est une application algérienne de services locaux : trouvez des artisans proches, consultez les avis et réservez facilement. Les clients sont gratuits ; l’artisan paie un petit montant à la première connexion seulement.",
+  },
+  en: {
+    register: "To register as a craftsman: 1) Tap «حسابي» in the bottom bar. 2) If you do not have an account, tap «تسجيل الدخول» then «إنشاء حساب». 3) Choose «التسجيل كحرفي» / “Register as a craftsman”. 4) Enter your full name and phone number. 5) Choose your country, city and profession. 6) Finish registration; your profile appears to customers. Customers are free; craftsmen pay one small amount at first entry only.",
+    registerAgain: "Let us continue: open «حسابي» at the bottom, then «التسجيل كحرفي». Fill in your name, phone, country, city and profession. Which step would you like help with?",
+    booking: "To book: open «الحرفيين», choose the service and city, tap «احجز الآن», enter your name, phone, address and date, then confirm. Booking is free for customers.",
+    payment: "Customers are free. A craftsman pays one small amount at first entry only if the administrator turns payment on. An unpaid craftsman stays hidden and does not use AI.",
+    contact: "Contact the craftsman directly on WhatsApp from the service card. Agree the price and time before starting, and do not pay in full before the job is finished.",
+    time: "Open «نظم وقتك» from the bottom bar, add your times and turn on spoken reminders. You can edit or delete any time.",
+    app: "Khadamati is an Algerian local-services app: find nearby craftsmen, check ratings and book easily. Customers are free; craftsmen pay one small amount at first entry only.",
+  },
+  es: {
+    register: 'Para registrarte como profesional: 1) Toca «حسابي» abajo. 2) Sin cuenta, toca «تسجيل الدخول» y luego «إنشاء حساب». 3) Elige «التسجيل كحرفي». 4) Escribe tu nombre completo y teléfono. 5) Elige país, ciudad y profesión. 6) Termina el registro; tu perfil aparecerá a los clientes. Los clientes son gratis; el profesional paga un pequeño importe solo al entrar por primera vez.',
+    registerAgain: 'Continuamos: abre «حسابي» abajo y elige «التسجيل كحرفي». Completa nombre, teléfono, país, ciudad y profesión. ¿En qué paso necesitas ayuda?',
+    booking: 'Para reservar: abre «الحرفيين», elige el servicio y la ciudad, toca «احجز الآن», escribe tu nombre, teléfono, dirección y fecha, y confirma. La reserva es gratis para el cliente.',
+    payment: 'Los clientes son gratis. El profesional paga un pequeño importe solo al entrar por primera vez si el administrador activa el pago. El profesional no pagado permanece oculto y no usa la IA.',
+    contact: 'Contacta con el profesional por WhatsApp desde su ficha. Acuerda el precio y la hora antes de empezar y no pagues todo antes de terminar.',
+    time: 'Abre «نظم وقتك» abajo, añade tus horarios y activa los recordatorios por voz. Puedes editar o borrar cada horario.',
+    app: 'Khadamati es una app argelina de servicios locales: encuentra profesionales cercanos, consulta valoraciones y reserva fácilmente. Los clientes son gratis; el profesional paga un pequeño importe solo al entrar por primera vez.',
+  },
+  de: {
+    register: 'So registrieren Sie sich als Handwerker: 1) Tippen Sie unten auf «حسابي». 2) Ohne Konto auf «تسجيل الدخول» und dann «إنشاء حساب» tippen. 3) «التسجيل كحرفي» wählen. 4) Vollständigen Namen und Telefonnummer eingeben. 5) Land, Stadt und Beruf wählen. 6) Registrierung abschließen; Ihr Profil erscheint bei Kunden. Kunden sind kostenlos; Handwerker zahlen nur beim ersten Eintritt einen kleinen Betrag.',
+    registerAgain: 'Weiter: Öffnen Sie unten «حسابي» und wählen Sie «التسجيل كحرفي». Name, Telefon, Land, Stadt und Beruf ausfüllen. Bei welchem Schritt brauchen Sie Hilfe?',
+    booking: 'So buchen Sie: «الحرفيين» öffnen, Service und Stadt wählen, «احجز الآن» antippen, Name, Telefon, Adresse und Datum eingeben und bestätigen. Die Buchung ist für Kunden kostenlos.',
+    payment: 'Kunden sind kostenlos. Handwerker zahlen nur beim ersten Eintritt einen kleinen Betrag, wenn der Administrator die Zahlung aktiviert. Ein unbezahlter Handwerker bleibt verborgen und nutzt keine KI.',
+    contact: 'Kontaktieren Sie den Handwerker direkt per WhatsApp über seine Karte. Preis und Termin vorher vereinbaren und nicht alles vor Abschluss zahlen.',
+    time: 'Öffnen Sie unten «نظم وقتك», fügen Sie Zeiten hinzu und aktivieren Sie Sprach-Erinnerungen. Sie können jede Zeit bearbeiten oder löschen.',
+    app: 'Khadamati ist eine algerische App für lokale Dienste: Handwerker in der Nähe finden, Bewertungen lesen und einfach buchen. Kunden sind kostenlos; Handwerker zahlen nur beim ersten Eintritt einen kleinen Betrag.',
+  },
+  it: {
+    register: "Per registrarti come artigiano: 1) Tocca «حسابي» in basso. 2) Senza account tocca «تسجيل الدخول» poi «إنشاء حساب». 3) Scegli «التسجيل كحرفي». 4) Inserisci nome completo e telefono. 5) Scegli paese, città e professione. 6) Completa la registrazione; il profilo apparirà ai clienti. I clienti sono gratuiti; l’artigiano paga un piccolo importo solo al primo accesso.",
+    registerAgain: 'Continuiamo: apri «حسابي» in basso e scegli «التسجيل كحرفي». Compila nome, telefono, paese, città e professione. Su quale passo vuoi aiuto?',
+    booking: 'Per prenotare: apri «الحرفيين», scegli servizio e città, tocca «احجز الآن», inserisci nome, telefono, indirizzo e data, poi conferma. La prenotazione è gratuita per il cliente.',
+    payment: 'I clienti sono gratuiti. L’artigiano paga un piccolo importo solo al primo accesso se l’amministratore attiva il pagamento. Un artigiano non pagato resta nascosto e non usa l’IA.',
+    contact: 'Contatta l’artigiano su WhatsApp dalla sua scheda. Concorda prezzo e orario prima di iniziare e non pagare tutto prima della fine.',
+    time: 'Apri «نظم وقتك» in basso, aggiungi gli orari e attiva i promemoria vocali. Puoi modificare o eliminare ogni orario.',
+    app: 'Khadamati è un’app algerina per servizi locali: trova artigiani vicini, leggi le valutazioni e prenota facilmente. I clienti sono gratuiti; l’artigiano paga un piccolo importo solo al primo accesso.',
+  },
+  tr: {
+    register: 'Usta olarak kaydolmak için: 1) Alttaki «حسابي» düğmesine dokunun. 2) Hesabınız yoksa «تسجيل الدخول» sonra «إنشاء حساب» seçin. 3) «التسجيل كحرفي» seçin. 4) Ad soyad ve telefon girin. 5) Ülke, şehir ve meslek seçin. 6) Kaydı tamamlayın; profiliniz müşterilere görünür. Müşteriler ücretsizdir; usta yalnızca ilk girişte küçük bir tutar öder.',
+    registerAgain: 'Devam edelim: alttaki «حسابي» bölümünü açın ve «التسجيل كحرفي» seçin. Ad, telefon, ülke, şehir ve mesleği doldurun. Hangi adımda yardım istersiniz?',
+    booking: 'Rezervasyon için: «الحرفيين» bölümünü açın, hizmet ve şehir seçin, «احجز الآن» düğmesine dokunun, ad, telefon, adres ve tarih girin, onaylayın. Rezervasyon müşteri için ücretsizdir.',
+    payment: 'Müşteriler ücretsizdir. Yönetici ödemeyi açarsa usta yalnızca ilk girişte küçük bir tutar öder. Ödeme yapmayan usta gizli kalır ve yapay zekâ kullanmaz.',
+    contact: 'Usta ile hizmet kartından WhatsApp üzerinden doğrudan iletişime geçin. Başlamadan önce fiyat ve saati anlaşın; iş bitmeden tamamını ödemeyin.',
+    time: 'Alttaki «نظم وقتك» bölümünü açın, saatler ekleyin ve sesli hatırlatıcıları açın. Her saati düzenleyebilir veya silebilirsiniz.',
+    app: 'Khadamati Cezayir’in yerel hizmet uygulamasıdır: yakındaki ustaları bulun, puanları görün ve kolayca rezervasyon yapın. Müşteriler ücretsizdir; usta yalnızca ilk girişte küçük bir tutar öder.',
+  },
+  pt: {
+    register: 'Para se registrar como profissional: 1) Toque em «حسابي» na barra inferior. 2) Sem conta, toque em «تسجيل الدخول» e depois «إنشاء حساب». 3) Escolha «التسجيل كحرفي». 4) Digite seu nome completo e telefone. 5) Escolha país, cidade e profissão. 6) Conclua o registro; seu perfil aparecerá aos clientes. Clientes são grátis; o profissional paga um pequeno valor apenas no primeiro acesso.',
+    registerAgain: 'Vamos continuar: abra «حسابي» embaixo e escolha «التسجيل كحرفي». Preencha nome, telefone, país, cidade e profissão. Em qual etapa precisa de ajuda?',
+    booking: 'Para reservar: abra «الحرفيين», escolha o serviço e a cidade, toque em «احجز الآن», informe nome, telefone, endereço e data, e confirme. A reserva é grátis para o cliente.',
+    payment: 'Clientes são grátis. O profissional paga um pequeno valor apenas no primeiro acesso se o administrador ativar o pagamento. Um profissional não pago fica oculto e não usa IA.',
+    contact: 'Fale com o profissional pelo WhatsApp no cartão do serviço. Combine preço e horário antes de começar e não pague tudo antes de terminar.',
+    time: 'Abra «نظم وقتك» embaixo, adicione horários e ative lembretes por voz. Pode editar ou apagar cada horário.',
+    app: 'Khadamati é um app argelino de serviços locais: encontre profissionais próximos, veja avaliações e reserve facilmente. Clientes são grátis; o profissional paga um pequeno valor apenas no primeiro acesso.',
+  },
+};
+APP_HELP.ar.registerCustomer = 'كيفاش تسجل كزبون؟ ١) اضغط «حسابي» في الشريط السفلي. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب». ٣) اكتب اسمك الكامل، بريدك الإلكتروني، وكلمة مرور. ٤) التسجيل كزبون مجاني، وما تحتاجش تدفع. ٥) بعد الدخول تقدر تحجز حرفي من «الحرفيين» أو «العملاء».';
+APP_HELP.fr.registerCustomer = 'Pour vous inscrire comme client : 1) Appuyez sur «حسابي» en bas. 2) Sans compte, appuyez sur «تسجيل الدخول» puis «إنشاء حساب». 3) Entrez votre nom complet, votre e-mail et un mot de passe. 4) L’inscription client est gratuite, aucun paiement. 5) Après connexion, réservez un artisan depuis «الحرفيين» ou «العملاء».';
+APP_HELP.en.registerCustomer = 'To register as a customer: 1) Tap «حسابي» in the bottom bar. 2) If you do not have an account, tap «تسجيل الدخول» then «إنشاء حساب». 3) Enter your full name, email and password. 4) Customer registration is free; no payment. 5) After signing in, book a craftsman from «الحرفيين» or «العملاء».';
+APP_HELP.es.registerCustomer = 'Para registrarte como cliente: 1) Toca «حسابي» abajo. 2) Sin cuenta, toca «تسجيل الدخول» y luego «إنشاء حساب». 3) Escribe tu nombre completo, correo y contraseña. 4) El registro de cliente es gratis, sin pago. 5) Después de entrar, reserva un profesional desde «الحرفيين» o «العملاء».';
+APP_HELP.de.registerCustomer = 'So registrieren Sie sich als Kunde: 1) Tippen Sie unten auf «حسابي». 2) Ohne Konto auf «تسجيل الدخول» und dann «إنشاء حساب». 3) Namen, E-Mail und Passwort eingeben. 4) Die Kundenregistrierung ist kostenlos, keine Zahlung. 5) Nach dem Login einen Handwerker über «الحرفيين» oder «العملاء» buchen.';
+APP_HELP.it.registerCustomer = 'Per registrarti come cliente: 1) Tocca «حسابي» in basso. 2) Senza account tocca «تسجيل الدخول» poi «إنشاء حساب». 3) Inserisci nome completo, email e password. 4) La registrazione cliente è gratuita, nessun pagamento. 5) Dopo l’accesso prenota un artigiano da «الحرفيين» o «العملاء».';
+APP_HELP.tr.registerCustomer = 'Müşteri olarak kaydolmak için: 1) Alttaki «حسابي» düğmesine dokunun. 2) Hesabınız yoksa «تسجيل الدخول» sonra «إنشاء حساب» düğmesine dokunun. 3) Ad soyad, e-posta ve şifre girin. 4) Müşteri kaydı ücretsizdir, ödeme yok. 5) Girişten sonra «الحرفيين» veya «العملاء» üzerinden usta seçin.';
+APP_HELP.pt.registerCustomer = 'Para se registrar como cliente: 1) Toque em «حسابي» na barra inferior. 2) Sem conta, toque em «تسجيل الدخول» e depois «إنشاء حساب». 3) Digite nome completo, e-mail e senha. 4) O registro de cliente é grátis, sem pagamento. 5) Após entrar, reserve um profissional em «الحرفيين» ou «العملاء».';
+
+const REGISTER_RE = /(تسجيل|نسجل|نسجّل|سجّل|سجل|إنشاء\s*حساب|انشاء\s*حساب|register|sign\s*up|inscription|inscrire|s['’]?inscrire|registr|registro|registrar|inscrição|inscricao|anmeld|iscriv|kayıt|kayit)/i;
+const WORKER_RE = /(حرفي|حرفيين|مهني|artisan|artesano|artesana|worker|craftsman|handyman|prestataire|profissional|profesional|handwerker|artigiano|usta)/i;
+const CUSTOMER_RE = /(زبون|عميل|عملاء|client|customer|cliente|kunde|cliente|müşteri|musteri)/i;
+const BOOKING_RE = /(حجز|احجز|أحجز|booking|book|réserver|reserver|reserva|prenot|buchen|rezerv)/i;
+const PAYMENT_RE = /(دفع|يدفع|فلوس|سعر|ثمن|payment|pay|prix|tarif|pago|precio|zahlung|preis|pagamento|preço|ödeme|fiyat)/i;
+const CONTACT_RE = /(واتساب|whatsapp|تواصل|اتصال|contact|contacter|contacto|contatto|kontakt|iletişim|contato)/i;
+const TIME_RE = /(نظم\s*وقت|منظم\s*الوقت|مواعيد|time\s*organ|organisateur|organizador|zeitplan|programma|zaman)/i;
+
+const BACKGROUND_LABELS = {
+  ar: { original:'الخلفية الأصلية', algeria:'الجزائر', desert:'الصحراء', sea:'البحر', mountains:'الجبال', night:'الليل', islamic:'زخرفة إسلامية', gradient:'تدرج عصري', morocco:'المغرب', tunisia:'تونس', egypt:'مصر', saudi:'السعودية', turkey:'تركيا', france:'فرنسا', usa:'أمريكا', qatar:'قطر', uae:'الإمارات' },
+  fr: { original:'Fond original', algeria:'Algérie', desert:'Désert', sea:'Mer', mountains:'Montagnes', night:'Nuit', islamic:'Géométrie islamique', gradient:'Dégradé moderne', morocco:'Maroc', tunisia:'Tunisie', egypt:'Égypte', saudi:'Arabie saoudite', turkey:'Turquie', france:'France', usa:'États-Unis', qatar:'Qatar', uae:'Émirats' },
+  en: { original:'Original background', algeria:'Algeria', desert:'Desert', sea:'Sea', mountains:'Mountains', night:'Night', islamic:'Islamic geometry', gradient:'Modern gradient', morocco:'Morocco', tunisia:'Tunisia', egypt:'Egypt', saudi:'Saudi Arabia', turkey:'Türkiye', france:'France', usa:'United States', qatar:'Qatar', uae:'UAE' },
+  es: { original:'Fondo original', algeria:'Argelia', desert:'Desierto', sea:'Mar', mountains:'Montañas', night:'Noche', islamic:'Geometría islámica', gradient:'Degradado moderno', morocco:'Marruecos', tunisia:'Túnez', egypt:'Egipto', saudi:'Arabia Saudí', turkey:'Turquía', france:'Francia', usa:'EE. UU.', qatar:'Catar', uae:'Emiratos' },
+  de: { original:'Originalhintergrund', algeria:'Algerien', desert:'Wüste', sea:'Meer', mountains:'Berge', night:'Nacht', islamic:'Islamische Geometrie', gradient:'Moderner Verlauf', morocco:'Marokko', tunisia:'Tunesien', egypt:'Ägypten', saudi:'Saudi-Arabien', turkey:'Türkei', france:'Frankreich', usa:'USA', qatar:'Katar', uae:'VAE' },
+  it: { original:'Sfondo originale', algeria:'Algeria', desert:'Deserto', sea:'Mare', mountains:'Montagne', night:'Notte', islamic:'Geometria islamica', gradient:'Gradiente moderno', morocco:'Marocco', tunisia:'Tunisia', egypt:'Egitto', saudi:'Arabia Saudita', turkey:'Turchia', france:'Francia', usa:'USA', qatar:'Qatar', uae:'Emirati' },
+  tr: { original:'Orijinal arka plan', algeria:'Cezayir', desert:'Çöl', sea:'Deniz', mountains:'Dağlar', night:'Gece', islamic:'İslami geometri', gradient:'Modern gradyan', morocco:'Fas', tunisia:'Tunus', egypt:'Mısır', saudi:'Suudi Arabistan', turkey:'Türkiye', france:'Fransa', usa:'ABD', qatar:'Katar', uae:'BAE' },
+  pt: { original:'Fundo original', algeria:'Argélia', desert:'Deserto', sea:'Mar', mountains:'Montanhas', night:'Noite', islamic:'Geometria islâmica', gradient:'Gradiente moderno', morocco:'Marrocos', tunisia:'Tunísia', egypt:'Egito', saudi:'Arábia Saudita', turkey:'Turquia', france:'França', usa:'EUA', qatar:'Catar', uae:'Emirados' },
+};
+
+function appHelpFor(lang) { return APP_HELP[normalizeLanguage(lang, 'ar')] || APP_HELP.en; }
+function answerAppQuestion(question, lang) {
+  const q = String(question || '');
+  if (!q.trim()) return null;
+  const help = appHelpFor(lang);
+  if (REGISTER_RE.test(q) && WORKER_RE.test(q)) return help.register;
+  if (REGISTER_RE.test(q) && CUSTOMER_RE.test(q)) return help.registerCustomer || help.register;
+  if (BOOKING_RE.test(q) && /(كيف|كيفاش|واش|how|comment|como|come|wie|nasıl|حجز|احجز)/i.test(q)) return help.booking;
+  if (PAYMENT_RE.test(q) && /(كيف|كيفاش|واش|هل|how|comment|is|are|دفع|سعر|prix|payment|pay)/i.test(q)) return help.payment;
+  if (CONTACT_RE.test(q)) return help.contact;
+  if (TIME_RE.test(q)) return help.time;
+  if (/(khadamati|خدماتي|تطبيق|app|application|what is|comment|كيفاش|شنو|what does)/i.test(q)) return help.app;
+  return null;
+}
+function backgroundFor(question) {
+  const q = String(question || '');
+  const wantsChange = /(بدل|بدّل|غير|غيّر|change|changer|cambiar|cambia|wechsel|değiştir|trocar)/i.test(q);
+  const mentionsBackground = /(خلفية|خلفيات|background|fond|fondo|sfondo|hintergrund|fundo)/i.test(q);
+  if (!wantsChange || !mentionsBackground) return null;
+  const map = [
+    ['algeria', /(الجزائر|algeria|algérie|algerie)/i],
+    ['desert', /(صحراء|desert|désert|sahara|sand|رمل)/i],
+    ['sea', /(بحر|sea|mer|méditerran|mediterran|ocean|محيط)/i],
+    ['mountains', /(جبال|mountain|montagne|atlas|أطلس)/i],
+    ['night', /(ليل|night|nuit|noche|notte|nacht|gece|noite|نجوم)/i],
+    ['islamic', /(إسلام|اسلام|islam|geometr|zellige|زخرف|نقش)/i],
+    ['gradient', /(تدرج|gradient|dégradé|degrade|modern|عصري)/i],
+    ['morocco', /(المغرب|morocco|maroc)/i],
+    ['tunisia', /(تونس|tunisia|tunisie)/i],
+    ['egypt', /(مصر|egypt|égypte|egypte)/i],
+    ['saudi', /(السعودية|saudi|arabie)/i],
+    ['turkey', /(تركيا|turkey|turquie|türkiye)/i],
+    ['france', /(فرنسا|france|français)/i],
+    ['usa', /(أمريكا|امريكا|usa|united states|états-unis)/i],
+    ['qatar', /(قطر|qatar)/i],
+    ['uae', /(الإمارات|الامارات|uae|emirates|émirats)/i],
+  ];
+  for (const [id, re] of map) if (re.test(q)) return id;
+  return 'next';
+}
+function backgroundReply(lang, id) {
+  const labels = BACKGROUND_LABELS[normalizeLanguage(lang, 'ar')] || BACKGROUND_LABELS.en;
+  const label = labels[id] || labels.gradient;
+  const replies = {
+    ar: `تم تبديل الخلفية إلى ${label}. الخلفية محفوظة على جهازك، وتقدر ترجع للأصلية من «حسابي» → «تغيير الخلفية».`,
+    fr: `Le fond a été changé en « ${label} ». Il est enregistré sur votre appareil ; revenez au fond original depuis «حسابي» → «تغيير الخلفية».`,
+    en: `Background changed to ${label}. It is saved on your device; restore the original from «حسابي» → «تغيير الخلفية».`,
+    es: `Fondo cambiado a ${label}. Se guardó en tu dispositivo; puedes volver al original desde «حسابي» → «تغيير الخلفية».`,
+    de: `Hintergrund geändert zu ${label}. Er ist auf Ihrem Gerät gespeichert; zum Original zurück über «حسابي» → «تغيير الخلفية».`,
+    it: `Sfondo cambiato in ${label}. È salvato sul dispositivo; puoi tornare all’originale da «حسابي» → «تغيير الخلفية».`,
+    tr: `Arka plan ${label} olarak değiştirildi. Cihazınızda kaydedildi; «حسابي» → «تغيير الخلفية» ile orijinale dönebilirsiniz.`,
+    pt: `Fundo alterado para ${label}. Foi guardado no dispositivo; pode voltar ao original em «حسابي» → «تغيير الخلفية».`,
+  };
+  return replies[normalizeLanguage(lang, 'ar')] || replies.en;
 }

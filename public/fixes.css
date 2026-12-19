@@ -119,3 +119,261 @@ iframe[src*="app.netlify.com/cdp"] {
 #khadamati-account-tools a.k-card.k-admin span {
   color: #CBD5E1;
 }
+
+/* Free built-in backgrounds. Light overlays keep text and buttons readable. */
+body[data-kh-bg] {
+  background-color: #F8FAFC !important;
+  background-attachment: fixed !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+}
+body[data-kh-bg="original"] {
+  background-image:
+    radial-gradient(circle at 14% 8%, rgba(249, 115, 22, 0.10), transparent 42%),
+    radial-gradient(circle at 86% 16%, rgba(14, 165, 233, 0.10), transparent 44%),
+    linear-gradient(180deg, #FFF7ED 0%, #F8FAFC 100%) !important;
+}
+body[data-kh-bg="algeria"] {
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
+    radial-gradient(circle at 12% 10%, rgba(0, 122, 61, .30), transparent 45%),
+    radial-gradient(circle at 88% 18%, rgba(210, 16, 52, .22), transparent 45%),
+    linear-gradient(135deg, #F0FDF4 0%, #FFFFFF 48%, #F8FAFC 100%) !important;
+}
+body[data-kh-bg="desert"] {
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
+    radial-gradient(circle at 18% 12%, rgba(217, 119, 6, .28), transparent 45%),
+    radial-gradient(circle at 82% 22%, rgba(245, 158, 11, .24), transparent 46%),
+    linear-gradient(180deg, #FFFBEB 0%, #FEF3C7 48%, #F8FAFC 100%) !important;
+}
+body[data-kh-bg="sea"] {
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
+    radial-gradient(circle at 16% 10%, rgba(14, 165, 233, .28), transparent 44%),
+    radial-gradient(circle at 84% 22%, rgba(6, 182, 212, .22), transparent 46%),
+    linear-gradient(180deg, #F0F9FF 0%, #ECFEFF 48%, #F8FAFC 100%) !important;
+}
+body[data-kh-bg="mountains"] {
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
+    radial-gradient(circle at 14% 10%, rgba(22, 101, 52, .24), transparent 44%),
+    radial-gradient(circle at 86% 18%, rgba(71, 85, 105, .20), transparent 46%),
+    linear-gradient(180deg, #F0FDF4 0%, #F1F5F9 50%, #F8FAFC 100%) !important;
+}
+body[data-kh-bg="night"] {
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.88), rgba(255,255,255,.80)),
+    radial-gradient(circle at 12% 10%, rgba(30, 64, 175, .28), transparent 42%),
+    radial-gradient(circle at 86% 18%, rgba(88, 28, 135, .24), transparent 44%),
+    radial-gradient(circle at 50% 72%, rgba(250, 204, 21, .14), transparent 38%),
+    linear-gradient(180deg, #EEF2FF 0%, #E0E7FF 52%, #F8FAFC 100%) !important;
+}
+body[data-kh-bg="islamic"] {
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.76)),
+    repeating-linear-gradient(45deg, rgba(13, 148, 136, .12) 0 2px, transparent 2px 22px),
+    repeating-linear-gradient(135deg, rgba(180, 83, 9, .10) 0 2px, transparent 2px 22px),
+    radial-gradient(circle at 50% 18%, rgba(20, 184, 166, .18), transparent 48%),
+    linear-gradient(180deg, #F0FDFA 0%, #F8FAFC 100%) !important;
+}
+body[data-kh-bg="gradient"] {
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.82), rgba(255,255,255,.70)),
+    radial-gradient(circle at 12% 12%, rgba(249, 115, 22, .28), transparent 45%),
+    radial-gradient(circle at 88% 16%, rgba(236, 72, 153, .22), transparent 45%),
+    radial-gradient(circle at 52% 86%, rgba(14, 165, 233, .20), transparent 48%),
+    linear-gradient(135deg, #FFF7ED 0%, #FDF2F8 45%, #EFF6FF 100%) !important;
+}
+body[data-kh-bg="morocco"] {
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
+    radial-gradient(circle at 12% 12%, rgba(190, 24, 93, .24), transparent 44%),
+    radial-gradient(circle at 86% 18%, rgba(22, 101, 52, .22), transparent 45%),
+    linear-gradient(180deg, #FDF2F8 0%, #F0FDF4 55%, #F8FAFC 100%) !important;
+}
+body[data-kh-bg="tunisia"] {
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
+    radial-gradient(circle at 14% 12%, rgba(220, 38, 38, .22), transparent 44%),
+    radial-gradient(circle at 86% 20%, rgba(15, 118, 110, .20), transparent 45%),
+    linear-gradient(180deg, #FEF2F2 0%, #F0FDFA 55%, #F8FAFC 100%) !important;
+}
+body[data-kh-bg="egypt"] {
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
+    radial-gradient(circle at 14% 12%, rgba(202, 138, 4, .26), transparent 44%),
+    radial-gradient(circle at 86% 20%, rgba(185, 28, 28, .20), transparent 45%),
+    linear-gradient(180deg, #FEFCE8 0%, #FEF2F2 55%, #F8FAFC 100%) !important;
+}
+body[data-kh-bg="saudi"] {
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
+    radial-gradient(circle at 14% 12%, rgba(21, 128, 61, .26), transparent 44%),
+    radial-gradient(circle at 86% 20%, rgba(15, 118, 110, .20), transparent 45%),
+    linear-gradient(180deg, #F0FDF4 0%, #F0FDFA 55%, #F8FAFC 100%) !important;
+}
+body[data-kh-bg="turkey"] {
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
+    radial-gradient(circle at 14% 12%, rgba(220, 38, 38, .24), transparent 44%),
+    radial-gradient(circle at 86% 20%, rgba(15, 118, 110, .20), transparent 45%),
+    linear-gradient(180deg, #FEF2F2 0%, #F0FDFA 55%, #F8FAFC 100%) !important;
+}
+body[data-kh-bg="france"] {
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
+    radial-gradient(circle at 12% 12%, rgba(37, 99, 235, .24), transparent 44%),
+    radial-gradient(circle at 88% 18%, rgba(225, 29, 72, .20), transparent 45%),
+    linear-gradient(180deg, #EFF6FF 0%, #FDF2F8 55%, #F8FAFC 100%) !important;
+}
+body[data-kh-bg="usa"] {
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
+    radial-gradient(circle at 12% 12%, rgba(37, 99, 235, .24), transparent 44%),
+    radial-gradient(circle at 88% 18%, rgba(220, 38, 38, .20), transparent 45%),
+    linear-gradient(180deg, #EFF6FF 0%, #FEF2F2 55%, #F8FAFC 100%) !important;
+}
+body[data-kh-bg="qatar"] {
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
+    radial-gradient(circle at 14% 12%, rgba(88, 28, 135, .24), transparent 44%),
+    radial-gradient(circle at 86% 20%, rgba(190, 24, 93, .18), transparent 45%),
+    linear-gradient(180deg, #FAF5FF 0%, #FDF2F8 55%, #F8FAFC 100%) !important;
+}
+body[data-kh-bg="uae"] {
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
+    radial-gradient(circle at 14% 12%, rgba(21, 128, 61, .24), transparent 44%),
+    radial-gradient(circle at 86% 20%, rgba(185, 28, 28, .18), transparent 45%),
+    linear-gradient(180deg, #F0FDF4 0%, #FEF2F2 55%, #F8FAFC 100%) !important;
+}
+
+/* Voice and background controls inside حسابي. */
+#khadamati-account-tools .k-voice,
+#khadamati-account-tools .k-bg {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #E2E8F0;
+}
+#khadamati-account-tools .k-voice h3,
+#khadamati-account-tools .k-bg h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #0F172A;
+}
+#khadamati-account-tools .k-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#khadamati-account-tools .k-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 7px 11px;
+  border: 1px solid #FDBA74;
+  border-radius: 10px;
+  background: #FFF7ED;
+  color: #9A3412;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+#khadamati-account-tools .k-action.k-stop {
+  border-color: #E2E8F0;
+  background: #F8FAFC;
+  color: #334155;
+}
+#khadamati-account-tools .k-action.k-bg-toggle {
+  width: 100%;
+  margin-bottom: 8px;
+}
+#khadamati-account-tools .k-bg-panel[hidden] { display: none !important; }
+#khadamati-account-tools .k-bg-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+#khadamati-account-tools .k-bg-choice {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 8px;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  background: #F8FAFC;
+  color: #0F172A;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: start;
+  line-height: 1.3;
+}
+#khadamati-account-tools .k-bg-choice.is-active {
+  border-color: #F97316;
+  background: #FFF7ED;
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, .14);
+}
+#khadamati-account-tools .k-bg-emoji { font-size: 18px; line-height: 1; }
+#khadamati-account-tools .k-action.k-reset {
+  width: 100%;
+  margin-top: 7px;
+  border-color: #E2E8F0;
+  background: #fff;
+  color: #334155;
+}
+
+/* Compact replay/stop controls inside the service assistant. */
+#khadamati-assistant-voice {
+  display: flex;
+  gap: 6px;
+  padding: 8px 0 0;
+  border-top: 1px solid #E2E8F0;
+  margin-top: 8px;
+}
+#khadamati-assistant-voice button {
+  flex: 1;
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 1px solid #FDBA74;
+  border-radius: 9px;
+  background: #FFF7ED;
+  color: #9A3412;
+  font-size: 11px;
+  font-weight: 800;
+}
+#khadamati-assistant-voice button:last-child {
+  border-color: #E2E8F0;
+  background: #F8FAFC;
+  color: #334155;
+}
+
+/* Keep country and currency visible in the mobile header. */
+[data-testid="button-region-settings"] span.hidden {
+  display: inline !important;
+  max-width: 78px;
+  font-size: 11px;
+  line-height: 1.1;
+}
+#khadamati-currency-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: #FFF7ED;
+  color: #9A3412;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* The spoken greeting replaces the floating bubble on phones, so it does not cover cards. */
+@media (max-width: 767px) {
+  [data-testid="bubble-assistant-greeting"] { display: none !important; }
+}
