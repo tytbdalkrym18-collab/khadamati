@@ -2,65 +2,253 @@
   const GREETINGS = {
     ar: "مرحبا! إذا تحتاج حرفي قريب، راني هنا. بلا ضغط.",
     fr: "Bonjour ! Besoin d’un artisan proche ? Je suis là, sans pression.",
-    en: "Hi! Need a nearby craftsman? I am here, no pressure."
+    en: "Hi! Need a nearby craftsman? I am here, no pressure.",
+    es: "¡Hola! ¿Necesitas un profesional cerca? Estoy aquí, sin presión.",
+    de: "Hallo! Brauchen Sie einen Handwerker in der Nähe? Ich bin da, ganz entspannt.",
+    it: "Ciao! Ti serve un artigiano vicino? Sono qui, senza pressione.",
+    tr: "Merhaba! Yakında bir usta mı arıyorsunuz? Buradayım, baskı yok.",
+    pt: "Olá! Precisa de um profissional perto? Estou aqui, sem pressão.",
   };
-  const LOCALES = { ar: "ar-DZ", fr: "fr-FR", en: "en-US" };
+  const LOCALES = {
+    ar: "ar-DZ", fr: "fr-FR", en: "en-US", es: "es-ES",
+    de: "de-DE", it: "it-IT", tr: "tr-TR", pt: "pt-PT",
+  };
+  const BG_KEY = "khadamati.khBackground";
+  const BG_MANUAL_KEY = "khadamati.khBackgroundManual";
+  const BG_ORDER = [
+    "original", "algeria", "desert", "sea", "mountains", "night",
+    "islamic", "gradient", "morocco", "tunisia", "egypt", "saudi",
+    "turkey", "france", "usa", "qatar", "uae",
+  ];
+  const BG_EMOJI = {
+    original: "🏠", algeria: "🇩🇿", desert: "🏜️", sea: "🌊", mountains: "⛰️",
+    night: "🌙", islamic: "🕌", gradient: "🎨", morocco: "🇲🇦",
+    tunisia: "🇹🇳", egypt: "🇪🇬", saudi: "🇸🇦", turkey: "🇹🇷",
+    france: "🇫🇷", usa: "🇺🇸", qatar: "🇶🇦", uae: "🇦🇪",
+  };
+  const BG_LABELS = {
+    ar: { original: "الخلفية الأصلية", algeria: "الجزائر", desert: "الصحراء", sea: "البحر", mountains: "الجبال", night: "الليل", islamic: "زخرفة إسلامية", gradient: "تدرج عصري", morocco: "المغرب", tunisia: "تونس", egypt: "مصر", saudi: "السعودية", turkey: "تركيا", france: "فرنسا", usa: "أمريكا", qatar: "قطر", uae: "الإمارات" },
+    fr: { original: "Fond original", algeria: "Algérie", desert: "Désert", sea: "Mer", mountains: "Montagnes", night: "Nuit", islamic: "Géométrie islamique", gradient: "Dégradé moderne", morocco: "Maroc", tunisia: "Tunisie", egypt: "Égypte", saudi: "Arabie saoudite", turkey: "Turquie", france: "France", usa: "États-Unis", qatar: "Qatar", uae: "Émirats" },
+    en: { original: "Original background", algeria: "Algeria", desert: "Desert", sea: "Sea", mountains: "Mountains", night: "Night", islamic: "Islamic geometry", gradient: "Modern gradient", morocco: "Morocco", tunisia: "Tunisia", egypt: "Egypt", saudi: "Saudi Arabia", turkey: "Türkiye", france: "France", usa: "United States", qatar: "Qatar", uae: "UAE" },
+    es: { original: "Fondo original", algeria: "Argelia", desert: "Desierto", sea: "Mar", mountains: "Montañas", night: "Noche", islamic: "Geometría islámica", gradient: "Degradado moderno", morocco: "Marruecos", tunisia: "Túnez", egypt: "Egipto", saudi: "Arabia Saudí", turkey: "Turquía", france: "Francia", usa: "EE. UU.", qatar: "Catar", uae: "Emiratos" },
+    de: { original: "Originalhintergrund", algeria: "Algerien", desert: "Wüste", sea: "Meer", mountains: "Berge", night: "Nacht", islamic: "Islamische Geometrie", gradient: "Moderner Verlauf", morocco: "Marokko", tunisia: "Tunesien", egypt: "Ägypten", saudi: "Saudi-Arabien", turkey: "Türkei", france: "Frankreich", usa: "USA", qatar: "Katar", uae: "VAE" },
+    it: { original: "Sfondo originale", algeria: "Algeria", desert: "Deserto", sea: "Mare", mountains: "Montagne", night: "Notte", islamic: "Geometria islamica", gradient: "Gradiente moderno", morocco: "Marocco", tunisia: "Tunisia", egypt: "Egitto", saudi: "Arabia Saudita", turkey: "Turchia", france: "Francia", usa: "USA", qatar: "Qatar", uae: "Emirati" },
+    tr: { original: "Orijinal arka plan", algeria: "Cezayir", desert: "Çöl", sea: "Deniz", mountains: "Dağlar", night: "Gece", islamic: "İslami geometri", gradient: "Modern gradyan", morocco: "Fas", tunisia: "Tunus", egypt: "Mısır", saudi: "Suudi Arabistan", turkey: "Türkiye", france: "Fransa", usa: "ABD", qatar: "Katar", uae: "BAE" },
+    pt: { original: "Fundo original", algeria: "Argélia", desert: "Deserto", sea: "Mar", mountains: "Montanhas", night: "Noite", islamic: "Geometria islâmica", gradient: "Gradiente moderno", morocco: "Marrocos", tunisia: "Tunísia", egypt: "Egito", saudi: "Arábia Saudita", turkey: "Turquia", france: "França", usa: "EUA", qatar: "Catar", uae: "Emirados" },
+  };
+  const COUNTRY_BG = {
+    DZ: "algeria", MA: "morocco", TN: "tunisia", EG: "egypt", SA: "saudi",
+    TR: "turkey", FR: "france", US: "usa", QA: "qatar", AE: "uae",
+    LY: "desert", MR: "desert", ML: "desert", NE: "desert", TD: "desert",
+    SD: "desert", NG: "desert", KE: "desert", ET: "desert", AU: "desert",
+    GB: "france", CA: "usa", BE: "gradient", NL: "gradient", LU: "gradient",
+    CH: "mountains", AT: "mountains", DE: "mountains", NO: "mountains",
+    SE: "night", FI: "night", DK: "sea", IS: "night", IE: "mountains",
+    ES: "gradient", PT: "sea", IT: "sea", GR: "sea", MT: "sea", CY: "sea",
+    RU: "night", UA: "gradient", PL: "gradient", CZ: "gradient", SK: "gradient",
+    HU: "gradient", RO: "gradient", BG: "gradient", HR: "sea", SI: "mountains",
+    RS: "gradient", BA: "mountains", AL: "mountains", MK: "mountains",
+    CN: "islamic", JP: "gradient", KR: "gradient", IN: "islamic",
+    PK: "islamic", BD: "islamic", ID: "sea", MY: "islamic", SG: "gradient",
+    PH: "sea", TH: "islamic", VN: "sea", BR: "gradient", AR: "gradient",
+    MX: "gradient", CL: "mountains", CO: "gradient", PE: "mountains",
+    LB: "islamic", JO: "desert", IQ: "desert", KW: "desert", OM: "desert",
+    BH: "desert", YE: "desert", PS: "islamic", SY: "desert",
+  };
+  const UI = {
+    ar: { tools: "أدوات حسابي", note: "كل ما تحتاجه في مكان واحد: وقتك، المساعدات، والحماية.", time: "نظم وقتك", timeSub: "رتّب يومك ومواعيدك بالصوت.", ai: "الذكاء الاصطناعي", aiSub: "حل الدروس والمشاكل الإيجابية فقط.", police: "الحماية / Police AI", policeSub: "تحقق من الحرفيين، نصائح الأمان، والإبلاغ.", admin: "دخول المسؤول 🔐", adminSub: "لوحة المسؤول فقط: الحساب، الوقت، الذكاء الاصطناعي، الأمان، والدفع.", voice: "الصوت", replay: "🔊 إعادة الترحيب", stop: "⏹ أوقف الصوت", voiceNote: "اسمع الترحيب والردود بصوت راجل مجاني. تقدر توقف الصوت في أي وقت.", bg: "تغيير الخلفية", bgNote: "خلفيات مجانية مدمجة. اختَر خلفية وتُحفظ على جهازك.", bgButton: "🎨 تغيير الخلفية", reset: "↩ العودة للخلفية الأصلية" },
+    fr: { tools: "Mes outils", note: "Tout au même endroit : temps, assistants et protection.", time: "Organiser mon temps", timeSub: "Organisez votre journée et vos rendez-vous par la voix.", ai: "Intelligence artificielle", aiSub: "Leçons et problèmes positifs uniquement.", police: "Protection / Police AI", policeSub: "Vérifiez les artisans, conseils de sécurité et signalements.", admin: "Accès administrateur 🔐", adminSub: "Tableau de bord réservé à l’administrateur.", voice: "Voix", replay: "🔊 Réécouter l’accueil", stop: "⏹ Arrêter la voix", voiceNote: "Écoutez l’accueil et les réponses avec une voix gratuite. Vous pouvez arrêter à tout moment.", bg: "Changer le fond", bgNote: "Fonds gratuits intégrés. Choisissez un fond, il est enregistré sur votre appareil.", bgButton: "🎨 Changer le fond", reset: "↩ Revenir au fond original" },
+    en: { tools: "My tools", note: "Everything in one place: time, assistants and protection.", time: "Organize your time", timeSub: "Organize your day and appointments by voice.", ai: "Artificial intelligence", aiSub: "Lessons and positive problems only.", police: "Protection / Police AI", policeSub: "Verify craftsmen, safety tips and reports.", admin: "Admin access 🔐", adminSub: "Administrator dashboard only.", voice: "Voice", replay: "🔊 Replay greeting", stop: "⏹ Stop voice", voiceNote: "Hear the greeting and replies with a free voice. You can stop at any time.", bg: "Change background", bgNote: "Free built-in backgrounds. Choose one and it is saved on your device.", bgButton: "🎨 Change background", reset: "↩ Restore original background" },
+  };
+  Object.assign(UI, {
+    es: { tools: "Mis herramientas", note: "Todo en un solo lugar: tu tiempo, asistentes y protección.", time: "Organiza tu tiempo", timeSub: "Organiza tu día y tus citas por voz.", ai: "Inteligencia artificial", aiSub: "Solo lecciones y problemas positivos.", police: "Protección / Police AI", policeSub: "Verifica profesionales, consejos de seguridad y denuncias.", admin: "Acceso administrador 🔐", adminSub: "Panel solo para el administrador: cuenta, tiempo, IA, seguridad y pago.", voice: "Voz", replay: "🔊 Repetir saludo", stop: "⏹ Detener voz", voiceNote: "Escucha el saludo y las respuestas con una voz gratuita. Puedes detenerla cuando quieras.", bg: "Cambiar fondo", bgNote: "Fondos gratuitos integrados. Elige uno y se guarda en tu dispositivo.", bgButton: "🎨 Cambiar fondo", reset: "↩ Volver al fondo original" },
+    de: { tools: "Meine Werkzeuge", note: "Alles an einem Ort: Zeit, Assistenten und Schutz.", time: "Zeit organisieren", timeSub: "Organisieren Sie Tag und Termine per Stimme.", ai: "Künstliche Intelligenz", aiSub: "Nur Lektionen und positive Probleme.", police: "Schutz / Police AI", policeSub: "Handwerker prüfen, Sicherheitstipps und Meldungen.", admin: "Admin-Zugang 🔐", adminSub: "Nur für Administratoren: Konto, Zeit, KI, Sicherheit und Zahlung.", voice: "Stimme", replay: "🔊 Begrüßung wiederholen", stop: "⏹ Stimme stoppen", voiceNote: "Hören Sie Begrüßung und Antworten mit einer kostenlosen Stimme. Jederzeit stoppbar.", bg: "Hintergrund ändern", bgNote: "Kostenlose integrierte Hintergründe. Auswahl wird auf Ihrem Gerät gespeichert.", bgButton: "🎨 Hintergrund ändern", reset: "↩ Originalhintergrund" },
+    it: { tools: "I miei strumenti", note: "Tutto in un posto: tempo, assistenti e protezione.", time: "Organizza il tempo", timeSub: "Organizza giornata e appuntamenti con la voce.", ai: "Intelligenza artificiale", aiSub: "Solo lezioni e problemi positivi.", police: "Protezione / Police AI", policeSub: "Verifica artigiani, consigli di sicurezza e segnalazioni.", admin: "Accesso amministratore 🔐", adminSub: "Pannello solo amministratore: account, tempo, IA, sicurezza e pagamento.", voice: "Voce", replay: "🔊 Ripeti saluto", stop: "⏹ Ferma voce", voiceNote: "Ascolta saluto e risposte con una voce gratuita. Puoi fermarla quando vuoi.", bg: "Cambia sfondo", bgNote: "Sfondi gratuiti integrati. La scelta viene salvata sul dispositivo.", bgButton: "🎨 Cambia sfondo", reset: "↩ Sfondo originale" },
+    tr: { tools: "Araçlarım", note: "Her şey tek yerde: zaman, asistanlar ve koruma.", time: "Zamanını düzenle", timeSub: "Gününü ve randevularını sesle düzenle.", ai: "Yapay zekâ", aiSub: "Sadece dersler ve olumlu problemler.", police: "Koruma / Police AI", policeSub: "Ustaları doğrula, güvenlik ipuçları ve bildirimler.", admin: "Yönetici girişi 🔐", adminSub: "Sadece yönetici paneli: hesap, zaman, yapay zekâ, güvenlik ve ödeme.", voice: "Ses", replay: "🔊 Karşılamayı tekrarla", stop: "⏹ Sesi durdur", voiceNote: "Karşılama ve yanıtları ücretsiz sesle dinle. İstediğin zaman durdurabilirsin.", bg: "Arka planı değiştir", bgNote: "Ücretsiz yerleşik arka planlar. Seçim cihazında saklanır.", bgButton: "🎨 Arka planı değiştir", reset: "↩ Orijinal arka plan" },
+    pt: { tools: "Minhas ferramentas", note: "Tudo num só lugar: tempo, assistentes e proteção.", time: "Organize seu tempo", timeSub: "Organize o dia e os compromissos por voz.", ai: "Inteligência artificial", aiSub: "Somente lições e problemas positivos.", police: "Proteção / Police AI", policeSub: "Verifique profissionais, dicas de segurança e denúncias.", admin: "Acesso administrador 🔐", adminSub: "Painel apenas do administrador: conta, tempo, IA, segurança e pagamento.", voice: "Voz", replay: "🔊 Repetir saudação", stop: "⏹ Parar voz", voiceNote: "Ouça a saudação e as respostas com uma voz gratuita. Pode parar quando quiser.", bg: "Mudar fundo", bgNote: "Fundos gratuitos integrados. A escolha fica guardada no seu dispositivo.", bgButton: "🎨 Mudar fundo", reset: "↩ Fundo original" },
+  });
   let greeted = false;
+  let currentSpeech = null;
+  let lastCountry = "";
 
   function lang() {
     const value = (document.documentElement.lang || "ar").toLowerCase();
-    return value.startsWith("fr") ? "fr" : value.startsWith("en") ? "en" : "ar";
+    if (value.startsWith("fr")) return "fr";
+    if (value.startsWith("en")) return "en";
+    if (value.startsWith("es")) return "es";
+    if (value.startsWith("de")) return "de";
+    if (value.startsWith("it")) return "it";
+    if (value.startsWith("tr")) return "tr";
+    if (value.startsWith("pt")) return "pt";
+    return "ar";
   }
 
-  function speakGreeting() {
-    if (greeted) return;
-    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
-    greeted = true;
+  function ui() { return UI[lang()] || UI.en; }
+  function bgLabel(id) { return (BG_LABELS[lang()] || BG_LABELS.ar)[id] || id; }
 
-    const code = lang();
+  function normalizeSpeechCode(value) {
+    const v = String(value || "").toLowerCase();
+    if (v.startsWith("ar")) return "ar";
+    if (v.startsWith("fr")) return "fr";
+    if (v.startsWith("en")) return "en";
+    if (v.startsWith("es")) return "es";
+    if (v.startsWith("de")) return "de";
+    if (v.startsWith("it")) return "it";
+    if (v.startsWith("tr")) return "tr";
+    if (v.startsWith("pt")) return "pt";
+    return "";
+  }
+
+  function detectSpeechLang(text) {
+    const q = String(text || "");
+    if (/[\u0600-\u06FF]/.test(q)) return "ar";
+    const s = q.toLowerCase();
+    const words = {
+      fr: /(bonjour|merci|artisan|théorème|theoreme|pythagore|leçon|lecon|comment|pour|avec|résoudre|resoudre|fond|changer)/,
+      es: /(hola|gracias|artesano|teorema|lección|leccion|como|para|resolver|fondo|cambiar)/,
+      de: /(hallo|danke|handwerker|satz|lektion|wie|für|fur|lösen|loesen|hintergrund|ändern|andern)/,
+      it: /(ciao|grazie|artigiano|teorema|lezione|come|per|risolvi|sfondo|cambiare)/,
+      tr: /(merhaba|teşekkür|tesekkur|usta|teorem|ders|nasıl|nasil|çöz|coz|arka plan|değiştir|degistir)/,
+      pt: /(olá|ola|obrigado|profissional|teorema|lição|licao|como|para|resolver|fundo|mudar)/,
+      en: /(hello|thanks|craftsman|theorem|lesson|how|with|solve|background|change)/,
+    };
+    for (const [code, re] of Object.entries(words)) if (re.test(s)) return code;
+    return lang();
+  }
+
+  function pickVoice(code) {
     const synth = window.speechSynthesis;
-    try { synth.resume?.(); } catch { /* browser refused resume */ }
-
-    const utterance = new SpeechSynthesisUtterance(GREETINGS[code]);
-    utterance.lang = LOCALES[code];
-    utterance.rate = 0.98;
-    utterance.pitch = 1;
-
-    const prefix = code === "ar" ? "ar" : code === "fr" ? "fr" : "en";
-    const voice = synth.getVoices().find((item) => item.lang.toLowerCase().startsWith(prefix));
-    if (voice) utterance.voice = voice;
-
-    try { synth.speak(utterance); } catch { /* browser refused speech */ }
+    if (!synth || !synth.getVoices) return null;
+    const prefix = (LOCALES[code] || code).slice(0, 2).toLowerCase();
+    const voices = synth.getVoices() || [];
+    const matching = voices.filter((voice) => String(voice.lang || "").toLowerCase().startsWith(prefix));
+    const male = matching.find((voice) => /male|maged|tarik|tariq|mounir|hamza|youssef|ahmed|hassan|david|daniel|thomas|paul|mark|george|james|nicolas|michael/i.test(voice.name));
+    return male || matching[0] || voices.find((voice) => /male/i.test(voice.name)) || voices[0] || null;
   }
 
-  function arm() {
-    if (greeted) return;
+  function stopSpeech() {
+    try { window.speechSynthesis?.cancel(); } catch { /* browser refused cancel */ }
+    currentSpeech = null;
+  }
 
+  function speak(text, options = {}) {
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean) return;
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
+    const synth = window.speechSynthesis;
+    try { synth.cancel(); } catch { /* browser refused cancel */ }
+    const code = normalizeSpeechCode(options.lang) || detectSpeechLang(clean);
+    const utterance = new SpeechSynthesisUtterance(clean);
+    utterance.lang = LOCALES[code] || LOCALES[lang()];
+    utterance.rate = 0.95;
+    utterance.pitch = 0.86;
+    utterance.volume = 1;
+    const voice = pickVoice(code);
+    if (voice) utterance.voice = voice;
+    currentSpeech = utterance;
+    try { synth.resume?.(); synth.speak(utterance); } catch { currentSpeech = null; }
+    if (options.onEnd) utterance.onend = options.onEnd;
+  }
+
+  function speakGreeting(force = false) {
+    if (greeted && !force) return;
+    greeted = true;
+    speak(GREETINGS[lang()] || GREETINGS.ar);
+  }
+
+  function armGreeting() {
+    if (greeted) return;
     const cleanup = () => {
       document.removeEventListener("click", fire, true);
       document.removeEventListener("keydown", fire, true);
+      document.removeEventListener("touchstart", fire, true);
     };
-
-    const fire = (event) => {
-      const target = event?.target;
-      if (target && typeof target.closest === "function" && target.closest('[data-testid="button-assistant-toggle"]')) {
-        return;
-      }
+    const fire = () => {
       cleanup();
       speakGreeting();
     };
-
     document.addEventListener("click", fire, true);
     document.addEventListener("keydown", fire, true);
+    document.addEventListener("touchstart", fire, true);
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", arm, { once: true });
-  } else {
-    arm();
+  function readRegion() {
+    try { return JSON.parse(localStorage.getItem("khadamati.region-settings") || "{}"); } catch { return {}; }
   }
 
-  // Add clear account tools (time organizer, AI, protection, admin entry) to /profile.
+  function syncRegionButton() {
+    const button = document.querySelector('[data-testid="button-region-settings"]');
+    if (!button) return;
+    const region = readRegion();
+    let badge = button.querySelector('#khadamati-currency-badge');
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.id = 'khadamati-currency-badge';
+      button.appendChild(badge);
+    }
+    badge.textContent = region.currencyCode || 'DZD';
+    button.setAttribute('aria-label', `${region.countryName || 'الجزائر'} · ${region.currencyCode || 'DZD'} · ${region.languageName || 'العربية'}`);
+  }
+
+  function applyBackground(id, options = {}) {
+    let chosen = String(id || "original");
+    if (chosen === "next") {
+      const current = document.body.dataset.khBg || localStorage.getItem(BG_KEY) || "original";
+      const index = Math.max(0, BG_ORDER.indexOf(current));
+      chosen = BG_ORDER[(index + 1) % BG_ORDER.length];
+    }
+    if (!BG_ORDER.includes(chosen)) chosen = "gradient";
+    document.body.dataset.khBg = chosen;
+    document.documentElement.dataset.khBg = chosen;
+    if (options.persist) {
+      try {
+        localStorage.setItem(BG_KEY, chosen);
+        localStorage.setItem(BG_MANUAL_KEY, "1");
+      } catch { /* storage unavailable */ }
+    }
+    document.querySelectorAll("[data-kh-bg]").forEach((button) => {
+      button.classList.toggle("is-active", button.getAttribute("data-kh-bg") === chosen);
+    });
+  }
+
+  function resetBackground() {
+    try {
+      localStorage.removeItem(BG_KEY);
+      localStorage.removeItem(BG_MANUAL_KEY);
+    } catch { /* storage unavailable */ }
+    applyBackground("original", { persist: false });
+  }
+
+  function initBackground() {
+    let saved = "";
+    try { saved = localStorage.getItem(BG_KEY) || ""; } catch { /* storage unavailable */ }
+    if (saved && BG_ORDER.includes(saved)) {
+      applyBackground(saved, { persist: false });
+      return;
+    }
+    const country = readRegion().countryCode || "DZ";
+    lastCountry = country;
+    applyBackground(COUNTRY_BG[country] || "original", { persist: false });
+  }
+
+  function syncCountryBackground() {
+    const country = readRegion().countryCode || "DZ";
+    if (country === lastCountry) return;
+    lastCountry = country;
+    let manual = "";
+    try { manual = localStorage.getItem(BG_MANUAL_KEY) || ""; } catch { /* storage unavailable */ }
+    if (manual) return;
+    applyBackground(COUNTRY_BG[country] || "original", { persist: false });
+  }
+
+  function backgroundButtons() {
+    return BG_ORDER.map((id) => `
+      <button type="button" class="k-bg-choice" data-kh-bg="${id}" aria-label="${bgLabel(id)}">
+        <span class="k-bg-emoji">${BG_EMOJI[id] || "🎨"}</span>
+        <span>${bgLabel(id)}</span>
+      </button>`).join("");
+  }
+
   function injectAccountTools() {
     if (location.pathname !== "/profile") return;
     const main = document.querySelector("main");
@@ -68,36 +256,162 @@
 
     const adminLink = document.querySelector('[data-testid="button-profile-admin-access"]');
     if (adminLink) adminLink.setAttribute("href", "/admin/");
-    if (document.getElementById("khadamati-account-tools")) return;
+    const existing = document.getElementById("khadamati-account-tools");
+    if (existing) {
+      if (existing.dataset.lang === lang()) return;
+      existing.remove();
+    }
 
+    const copy = ui();
     const section = document.createElement("section");
     section.id = "khadamati-account-tools";
-    section.setAttribute("aria-label", "أدوات حسابي");
+    section.dataset.lang = lang();
+    section.setAttribute("aria-label", copy.tools);
     section.innerHTML = `
-      <h2>أدوات حسابي</h2>
-      <p class="k-note">كل ما تحتاجه في مكان واحد: وقتك، المساعدات، والحماية.</p>
+      <h2>${copy.tools}</h2>
+      <p class="k-note">${copy.note}</p>
       <div class="k-grid">
-        <a class="k-card" href="/time-organizer"><strong>نظم وقتك</strong><span>رتّب يومك ومواعيدك بالصوت.</span></a>
-        <a class="k-card" href="/ai-helper"><strong>الذكاء الاصطناعي</strong><span>حل الدروس والمشاكل الإيجابية فقط.</span></a>
-        <a class="k-card" href="/police-ai"><strong>الحماية / Police AI</strong><span>تحقق من الحرفيين، نصائح الأمان، والإبلاغ.</span></a>
-        <a class="k-card k-admin" href="/admin/"><strong>دخول المسؤول 🔐</strong><span>لوحة المسؤول فقط: الحساب، الوقت، الذكاء الاصطناعي، الأمان، والدفع.</span></a>
+        <a class="k-card" href="/time-organizer"><strong>${copy.time}</strong><span>${copy.timeSub}</span></a>
+        <a class="k-card" href="/ai-helper"><strong>${copy.ai}</strong><span>${copy.aiSub}</span></a>
+        <a class="k-card" href="/police-ai"><strong>${copy.police}</strong><span>${copy.policeSub}</span></a>
+        <a class="k-card k-admin" href="/admin/"><strong>${copy.admin}</strong><span>${copy.adminSub}</span></a>
+      </div>
+      <div class="k-voice">
+        <h3>${copy.voice}</h3>
+        <div class="k-row">
+          <button type="button" class="k-action" data-kh-voice-replay>${copy.replay}</button>
+          <button type="button" class="k-action k-stop" data-kh-voice-stop>${copy.stop}</button>
+        </div>
+        <p class="k-note">${copy.voiceNote}</p>
+      </div>
+      <div class="k-bg">
+        <h3>${copy.bg}</h3>
+        <p class="k-note">${copy.bgNote}</p>
+        <button type="button" class="k-action k-bg-toggle" data-kh-bg-toggle>${copy.bgButton}</button>
+        <div class="k-bg-panel" data-kh-bg-panel hidden>
+          <div class="k-bg-grid">${backgroundButtons()}</div>
+          <button type="button" class="k-action k-reset" data-kh-bg-reset>${copy.reset}</button>
+        </div>
       </div>`;
+
+    section.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.hasAttribute("data-kh-voice-replay")) {
+        greeted = false;
+        speakGreeting(true);
+      } else if (button.hasAttribute("data-kh-voice-stop")) {
+        stopSpeech();
+      } else if (button.hasAttribute("data-kh-bg-toggle")) {
+        const panel = section.querySelector("[data-kh-bg-panel]");
+        if (panel) panel.hidden = !panel.hidden;
+      } else if (button.hasAttribute("data-kh-bg-reset")) {
+        resetBackground();
+      } else if (button.hasAttribute("data-kh-bg")) {
+        applyBackground(button.getAttribute("data-kh-bg"), { persist: true });
+      }
+    });
 
     if (adminLink?.parentElement) adminLink.insertAdjacentElement("afterend", section);
     else main.prepend(section);
+    applyBackground(document.body.dataset.khBg || "original", { persist: false });
+  }
+
+  function injectAssistantVoiceControls() {
+    const panel = document.querySelector(".assistant-panel");
+    if (!panel) return;
+    const existing = panel.querySelector("#khadamati-assistant-voice");
+    if (existing) {
+      if (existing.dataset.lang === lang()) return;
+      existing.remove();
+    }
+    const copy = ui();
+    const bar = document.createElement("div");
+    bar.id = "khadamati-assistant-voice";
+    bar.className = "k-assistant-voice";
+    bar.dataset.lang = lang();
+    bar.innerHTML = `<button type="button" data-kh-voice-replay>${copy.replay}</button><button type="button" data-kh-voice-stop>${copy.stop}</button>`;
+    bar.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.hasAttribute("data-kh-voice-replay")) {
+        greeted = false;
+        speakGreeting(true);
+      } else {
+        stopSpeech();
+      }
+    });
+    (panel.querySelector(".assistant-foot") || panel.querySelector(".assistant-body") || panel).appendChild(bar);
+  }
+
+  function refreshInjected() {
+    injectAccountTools();
+    injectAssistantVoiceControls();
   }
 
   function armAccountTools() {
-    injectAccountTools();
-    const observer = new MutationObserver(injectAccountTools);
+    refreshInjected();
+    const observer = new MutationObserver(refreshInjected);
     observer.observe(document.body, { childList: true, subtree: true });
-    window.addEventListener("popstate", injectAccountTools);
+    new MutationObserver(refreshInjected).observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "dir"] });
+    window.addEventListener("popstate", refreshInjected);
+  }
+
+  function armAdminShortcut() {
+    document.addEventListener("click", (event) => {
+      const tab = event.target.closest?.('[data-testid="tab-login-admin"]');
+      if (!tab) return;
+      event.preventDefault();
+      location.assign("/admin/");
+    }, true);
+  }
+
+  function isAiRequest(input) {
+    const url = typeof input === "string" ? input : input?.url || "";
+    return /\/api\/(assistant\/chat|time-organizer\/ask|police-ai\/chat)/.test(url);
+  }
+
+  function armSpeechResponses() {
+    if (typeof window.fetch !== "function" || window.__khadamatiSpeechFetch) return;
+    window.__khadamatiSpeechFetch = true;
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = async function (input, init) {
+      const response = await nativeFetch(input, init);
+      if (isAiRequest(input) && response?.ok) {
+        try {
+          const data = await response.clone().json();
+          if (data?.background) applyBackground(data.background, { persist: true });
+          if (data?.reply) speak(data.reply, { lang: data.language || data.detectedLanguage });
+        } catch { /* non-JSON response */ }
+      }
+      return response;
+    };
+  }
+
+  function init() {
+    const redirects = {
+      "/workers": "/services",
+      "/customers": "/clients",
+      "/login": "/sign-in",
+      "/register": "/sign-up",
+      "/account": "/profile",
+    };
+    if (redirects[location.pathname]) {
+      location.replace(redirects[location.pathname] + location.search);
+      return;
+    }
+    armGreeting();
+    armSpeechResponses();
+    initBackground();
+    armAccountTools();
+    armAdminShortcut();
+    syncRegionButton();
+    setInterval(() => { syncCountryBackground(); syncRegionButton(); refreshInjected(); }, 1200);
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", armAccountTools, { once: true });
+    document.addEventListener("DOMContentLoaded", init, { once: true });
   } else {
-    armAccountTools();
+    init();
   }
-
 })();

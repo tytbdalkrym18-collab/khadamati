@@ -24,6 +24,31 @@
     status = 302
 
     [[redirects]]
+    from = "/workers"
+    to = "/services"
+    status = 302
+
+    [[redirects]]
+    from = "/customers"
+    to = "/clients"
+    status = 302
+
+    [[redirects]]
+    from = "/login"
+    to = "/sign-in"
+    status = 302
+
+    [[redirects]]
+    from = "/register"
+    to = "/sign-up"
+    status = 302
+
+    [[redirects]]
+    from = "/account"
+    to = "/profile"
+    status = 302
+
+    [[redirects]]
     from = "/*"
     to = "/index.html"
     status = 200
