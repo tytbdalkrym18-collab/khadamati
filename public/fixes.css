@@ -17,8 +17,14 @@
   }
 }
 
-/* Keep the Netlify badge from covering the mobile bottom navigation. */
-#nl-badge-frame { display: none !important; }
+/* Keep Netlify's badge/drawer from covering the mobile bottom navigation. */
+#nl-badge-frame,
+iframe[title="Netlify Drawer"],
+iframe[src*="app.netlify.com/cdp"] {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+}
 
 /* Six mobile tabs: show all labels instead of clipping the last one. */
 @media (max-width: 767px) {
