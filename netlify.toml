@@ -19,6 +19,11 @@
     status = 200
 
     [[redirects]]
+    from = "/admin-security"
+    to = "/admin/index.html"
+    status = 302
+
+    [[redirects]]
     from = "/*"
     to = "/index.html"
     status = 200

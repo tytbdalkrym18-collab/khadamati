@@ -63,8 +63,13 @@
   // Add clear account tools (time organizer, AI, protection, admin entry) to /profile.
   function injectAccountTools() {
     if (location.pathname !== "/profile") return;
+    const main = document.querySelector("main");
+    if (!main) return;
+
     const adminLink = document.querySelector('[data-testid="button-profile-admin-access"]');
-    if (!adminLink || document.getElementById("khadamati-account-tools")) return;
+    if (adminLink) adminLink.setAttribute("href", "/admin/");
+    if (document.getElementById("khadamati-account-tools")) return;
+
     const section = document.createElement("section");
     section.id = "khadamati-account-tools";
     section.setAttribute("aria-label", "أدوات حسابي");
@@ -77,7 +82,9 @@
         <a class="k-card" href="/police-ai"><strong>الحماية / Police AI</strong><span>تحقق من الحرفيين، نصائح الأمان، والإبلاغ.</span></a>
         <a class="k-card k-admin" href="/admin/"><strong>دخول المسؤول 🔐</strong><span>لوحة المسؤول فقط: الحساب، الوقت، الذكاء الاصطناعي، الأمان، والدفع.</span></a>
       </div>`;
-    adminLink.insertAdjacentElement("afterend", section);
+
+    if (adminLink?.parentElement) adminLink.insertAdjacentElement("afterend", section);
+    else main.prepend(section);
   }
 
   function armAccountTools() {
