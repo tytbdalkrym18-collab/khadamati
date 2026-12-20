@@ -976,15 +976,30 @@
     }
   }
 
+  function localLessonResponse() {
+    return new Response(JSON.stringify({
+      reply: "الدروس والتمارين والمسائل عند «مساعد الدروس» 📚 — اضغط على بطاقته في الرئيسية أو صفحة الذكاء الاصطناعي، واكتب التمرين بالأرقام وهو يحلّه معاك خطوة بخطوة.",
+      language: "ar",
+      refused: false,
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  }
+
   function installFetchGuard() {
     if (window.__khFetchGuard || typeof window.fetch !== "function") return;
     window.__khFetchGuard = true;
     const nativeFetch = window.fetch.bind(window);
     window.fetch = async function (input, init) {
-      const response = await nativeFetch(input, init);
+      const url = typeof input === "string" ? input : (input && input.url) || "";
+      let response;
       try {
-        const url = typeof input === "string" ? input : (input && input.url) || "";
-        if (!/\/api\/(assistant\/chat|support\/chat|ai\/ask|police-ai\/chat)/.test(url)) return response;
+        response = await nativeFetch(input, init);
+      } catch (error) {
+        if (/\/api\/(ai\/ask|time-organizer\/ask)/.test(url)) return localLessonResponse();
+        throw error;
+      }
+      try {
+        if (/\/api\/(ai\/ask|time-organizer\/ask)/.test(url) && !response.ok) return localLessonResponse();
+        if (!/\/api\/(assistant\/chat|support\/chat|ai\/ask|time-organizer\/ask|police-ai\/chat)/.test(url)) return response;
         const question = extractApiQuestion(init);
         if (!question || !isServiceQuestion(question)) return response;
         const clone = response.clone();
