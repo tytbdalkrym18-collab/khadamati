@@ -771,6 +771,7 @@
       if (/\/api\/support\/chat/.test(requestUrl) && response?.ok) {
         try {
           const data = await response.clone().json();
+          if (data?.background) applyBackground(data.background, { persist: true });
           if (data?.reply) speak(data.reply, { lang: data.language || lang(), interrupt: true });
         } catch { /* non-JSON response */ }
       }

@@ -1376,6 +1376,16 @@ function supportCity(question) {
   if (/الجزائر|الجزاير|العاصمة|alger|algiers/i.test(q)) return 'الجزائر';
   return '';
 }
+const SUPPORT_ONE_WORKER = {
+  ar: "لقيتلك حرفي واحد جاهز للخدمة! تقدر تحجز معاه مباشرة من هنا.",
+  fr: "J’ai trouvé 1 artisan disponible ! Vous pouvez réserver directement avec lui ici.",
+  en: "I found 1 available craftsman! You can book directly with him here.",
+  es: "¡Encontré 1 profesional disponible! Puedes reservar directamente con él aquí.",
+  de: "Ich habe 1 verfügbaren Handwerker gefunden! Sie können direkt bei ihm buchen.",
+  it: "Ho trovato 1 artigiano disponibile! Puoi prenotare direttamente con lui qui.",
+  tr: "1 uygun usta buldum! Buradan doğrudan onunla rezervasyon yapabilirsiniz.",
+  pt: "Encontrei 1 profissional disponível! Pode reservar diretamente com ele aqui.",
+};
 function supportWorkerReply(question, lang) {
   const cat = supportCategory(question);
   const city = supportCity(question);
@@ -1385,8 +1395,10 @@ function supportWorkerReply(question, lang) {
   const extra = SUPPORT_EXTRA[normalizeLanguage(lang, 'ar')] || SUPPORT_EXTRA.en;
   if (!pool.length) return copyFor(lang).noWorkers;
   const labels = SUPPORT_CAT_LABELS[normalizeLanguage(lang, 'ar')] || {};
+  const n = Math.min(pool.length, 3);
   const lines = pool.slice(0, 3).map((w) => `• ${w.name} — ${labels[w.category] || w.category} · ${w.city} · ⭐${w.rating} · ${w.priceDzd} DZD`);
-  return [extra.workerIntro, ...lines, copyFor(lang).found.replace('{n}', String(Math.min(pool.length, 3)))].join(' ');
+  const found = n === 1 ? (SUPPORT_ONE_WORKER[normalizeLanguage(lang, 'ar')] || SUPPORT_ONE_WORKER.en) : copyFor(lang).found.replace('{n}', String(n));
+  return [extra.workerIntro, ...lines, found].join(' ');
 }
 function supportPriceReply(question, lang) {
   const cat = supportCategory(question);
