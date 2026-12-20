@@ -1,8 +1,8 @@
 (() => {
   const GREETINGS = {
-    ar: "مرحبا! إذا تحتاج حرفي قريب، راني هنا. بلا ضغط.",
-    fr: "Bonjour ! Besoin d’un artisan proche ? Je suis là, sans pression.",
-    en: "Hi! Need a nearby craftsman? I am here, no pressure.",
+    ar: "السلام عليكم{name}، مرحبا بيك في خدماتي، واش تحتاج اليوم؟",
+    fr: "Bonjour{name}, bienvenue chez Khadamati. Comment puis-je vous aider aujourd’hui ?",
+    en: "Hello{name}, welcome to Khadamati. How can I help you today?",
     es: "¡Hola! ¿Necesitas un profesional cerca? Estoy aquí, sin presión.",
     de: "Hallo! Brauchen Sie einen Handwerker in der Nähe? Ich bin da, ganz entspannt.",
     it: "Ciao! Ti serve un artigiano vicino? Sono qui, senza pressione.",
@@ -67,6 +67,31 @@
     tr: { tools: "Araçlarım", note: "Her şey tek yerde: zaman, asistanlar ve koruma.", time: "Zamanını düzenle", timeSub: "Gününü ve randevularını sesle düzenle.", ai: "Yapay zekâ", aiSub: "Sadece dersler ve olumlu problemler.", police: "Koruma / Police AI", policeSub: "Ustaları doğrula, güvenlik ipuçları ve bildirimler.", admin: "Yönetici girişi 🔐", adminSub: "Sadece yönetici paneli: hesap, zaman, yapay zekâ, güvenlik ve ödeme.", voice: "Ses", replay: "🔊 Karşılamayı tekrarla", stop: "⏹ Sesi durdur", voiceNote: "Karşılama ve yanıtları ücretsiz sesle dinle. İstediğin zaman durdurabilirsin.", bg: "Arka planı değiştir", bgNote: "Ücretsiz yerleşik arka planlar. Seçim cihazında saklanır.", bgButton: "🎨 Arka planı değiştir", reset: "↩ Orijinal arka plan" },
     pt: { tools: "Minhas ferramentas", note: "Tudo num só lugar: tempo, assistentes e proteção.", time: "Organize seu tempo", timeSub: "Organize o dia e os compromissos por voz.", ai: "Inteligência artificial", aiSub: "Somente lições e problemas positivos.", police: "Proteção / Police AI", policeSub: "Verifique profissionais, dicas de segurança e denúncias.", admin: "Acesso administrador 🔐", adminSub: "Painel apenas do administrador: conta, tempo, IA, segurança e pagamento.", voice: "Voz", replay: "🔊 Repetir saudação", stop: "⏹ Parar voz", voiceNote: "Ouça a saudação e as respostas com uma voz gratuita. Pode parar quando quiser.", bg: "Mudar fundo", bgNote: "Fundos gratuitos integrados. A escolha fica guardada no seu dispositivo.", bgButton: "🎨 Mudar fundo", reset: "↩ Fundo original" },
   });
+  const DEFAULT_REGION = {
+    countryCode: "DZ", languageCode: "ara", currencyCode: "DZD",
+    countryName: "الجزائر", languageName: "العربية",
+    displayLabel: "الجزائر · DZD · العربية",
+  };
+  const ASSISTANT_COPY = {
+    ar: { eyebrow: "مساعدان جاهزان", title: "كيفاش نعاونك اليوم؟", service: "مساعد خدماتي", serviceSub: "حجز، تسجيل، أسعار، وخدمات", lessons: "مساعد الدروس", lessonsSub: "دروس وتمارين خطوة بخطوة" },
+    fr: { eyebrow: "Deux assistants prêts", title: "Comment vous aider ?", service: "Assistant Khadamati", serviceSub: "Réservation, inscription, prix et services", lessons: "Assistant devoirs", lessonsSub: "Leçons et exercices étape par étape" },
+    en: { eyebrow: "Two assistants ready", title: "How can we help today?", service: "Khadamati assistant", serviceSub: "Booking, registration, prices and services", lessons: "Lessons assistant", lessonsSub: "Lessons and exercises step by step" },
+    es: { eyebrow: "Dos asistentes listos", title: "¿Cómo te ayudamos hoy?", service: "Asistente Khadamati", serviceSub: "Reservas, registro, precios y servicios", lessons: "Asistente de deberes", lessonsSub: "Lecciones y ejercicios paso a paso" },
+    de: { eyebrow: "Zwei Assistenten bereit", title: "Wie können wir helfen?", service: "Khadamati-Assistent", serviceSub: "Buchung, Registrierung, Preise und Services", lessons: "Hausaufgaben-Assistent", lessonsSub: "Lektionen und Übungen Schritt für Schritt" },
+    it: { eyebrow: "Due assistenti pronti", title: "Come possiamo aiutarti?", service: "Assistente Khadamati", serviceSub: "Prenotazioni, registrazione, prezzi e servizi", lessons: "Assistente compiti", lessonsSub: "Lezioni ed esercizi passo dopo passo" },
+    tr: { eyebrow: "İki asistan hazır", title: "Bugün nasıl yardımcı olalım?", service: "Khadamati asistanı", serviceSub: "Rezervasyon, kayıt, fiyatlar ve hizmetler", lessons: "Ders asistanı", lessonsSub: "Dersler ve alıştırmalar adım adım" },
+    pt: { eyebrow: "Dois assistentes prontos", title: "Como podemos ajudar hoje?", service: "Assistente Khadamati", serviceSub: "Reservas, registro, preços e serviços", lessons: "Assistente de estudos", lessonsSub: "Lições e exercícios passo a passo" },
+  };
+  const SIGNUP_COPY = {
+    ar: { kicker: "حساب جديد", title: "إنشاء حساب في خدماتي", detail: "حساب الزبون مجاني. ابدأ بالموافقة على الشروط ثم أدخل بياناتك.", step1: "١ الموافقة", step2: "٢ بياناتك" },
+    fr: { kicker: "Nouveau compte", title: "Créer un compte Khadamati", detail: "Le compte client est gratuit. Acceptez les conditions puis saisissez vos informations.", step1: "1 Accord", step2: "2 Vos données" },
+    en: { kicker: "New account", title: "Create a Khadamati account", detail: "Customer accounts are free. Accept the terms, then enter your details.", step1: "1 Consent", step2: "2 Your details" },
+    es: { kicker: "Cuenta nueva", title: "Crear una cuenta Khadamati", detail: "La cuenta de cliente es gratis. Acepta los términos y luego tus datos.", step1: "1 Aceptar", step2: "2 Tus datos" },
+    de: { kicker: "Neues Konto", title: "Khadamati-Konto erstellen", detail: "Kundenkonten sind kostenlos. Bedingungen akzeptieren, dann Daten eingeben.", step1: "1 Zustimmen", step2: "2 Ihre Daten" },
+    it: { kicker: "Nuovo account", title: "Crea un account Khadamati", detail: "L’account cliente è gratuito. Accetta i termini, poi inserisci i dati.", step1: "1 Accetto", step2: "2 I tuoi dati" },
+    tr: { kicker: "Yeni hesap", title: "Khadamati hesabı oluştur", detail: "Müşteri hesabı ücretsizdir. Koşulları kabul et, sonra bilgilerini gir.", step1: "1 Kabul", step2: "2 Bilgilerin" },
+    pt: { kicker: "Nova conta", title: "Criar conta Khadamati", detail: "A conta de cliente é grátis. Aceite os termos e insira os dados.", step1: "1 Aceitar", step2: "2 Seus dados" },
+  };
   let greeted = false;
   let currentSpeech = null;
   let lastCountry = "";
@@ -74,6 +99,11 @@
   let voicesBound = false;
   let nativeCancel = null;
   let greetingGuardUntil = 0;
+  let greetingStarted = false;
+  let bgLayerA = null;
+  let bgLayerB = null;
+  let bgActiveLayer = null;
+  let autoBackgroundTimer = null;
 
   const NAV_ITEMS = [
     { href: "/", label: "الرئيسية", icon: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/>' },
@@ -83,6 +113,19 @@
     { href: "/ai-helper", label: "الذكاء الاصطناعي", icon: '<path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7Z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8Z"/>' },
     { href: "/police-ai", label: "نظام الحماية", icon: '<path d="M12 3 4 6v5c0 5 3.4 8.4 8 10 4.6-1.6 8-5 8-10V6Z"/><path d="m9 12 2 2 4-4"/>' },
   ];
+  const NAV_LABELS = {
+    "/": { ar: "الرئيسية", fr: "Accueil", en: "Home", es: "Inicio", de: "Start", it: "Home", tr: "Ana sayfa", pt: "Início" },
+    "/services": { ar: "الحرفيين", fr: "Artisans", en: "Craftsmen", es: "Profesionales", de: "Handwerker", it: "Artigiani", tr: "Ustalar", pt: "Profissionais" },
+    "/profile": { ar: "حسابي", fr: "Mon compte", en: "My account", es: "Mi cuenta", de: "Mein Konto", it: "Il mio account", tr: "Hesabım", pt: "Minha conta" },
+    "/time-organizer": { ar: "نظم وقتي", fr: "Mon temps", en: "My time", es: "Mi tiempo", de: "Meine Zeit", it: "Il mio tempo", tr: "Zamanım", pt: "Meu tempo" },
+    "/ai-helper": { ar: "الذكاء الاصطناعي", fr: "IA", en: "AI", es: "IA", de: "KI", it: "IA", tr: "AI", pt: "IA" },
+    "/police-ai": { ar: "نظام الحماية", fr: "Protection", en: "Protection", es: "Protección", de: "Schutz", it: "Protezione", tr: "Koruma", pt: "Proteção" },
+  };
+
+  function navLabel(item) {
+    const labels = NAV_LABELS[item.href] || {};
+    return labels[lang()] || item.label;
+  }
 
   function lang() {
     const value = (document.documentElement.lang || "ar").toLowerCase();
@@ -201,21 +244,36 @@
   }
 
   function speakGreeting(force = false) {
-    if (greeted && !force) return;
+    if (greeted && !force) return false;
+    if (localStorage.getItem("khadamati.muted") === "1") return false;
     greeted = true;
     greetingGuardUntil = Date.now() + 8000;
-    speak(GREETINGS[lang()] || GREETINGS.ar, { interrupt: false, lang: lang() });
+    let name = "";
+    try {
+      const user = JSON.parse(localStorage.getItem("khadamati.user") || "null");
+      name = String(user?.fullName || user?.name || "").trim();
+    } catch { /* storage unavailable */ }
+    const text = (GREETINGS[lang()] || GREETINGS.ar).replace("{name}", name ? ` ${name}` : "");
+    const ok = speak(text, { interrupt: false, lang: lang() });
+    if (ok && currentSpeech) {
+      const previous = currentSpeech.onstart;
+      currentSpeech.onstart = (event) => {
+        greetingStarted = true;
+        try { previous?.(event); } catch { /* previous handler failed */ }
+      };
+    }
+    return ok;
   }
 
   function armGreeting() {
-    if (greeted) return;
     const cleanup = () => {
       document.removeEventListener("click", fire, true);
       document.removeEventListener("keydown", fire, true);
     };
     const fire = () => {
       cleanup();
-      speakGreeting();
+      if (greetingStarted || window.speechSynthesis?.speaking) return;
+      speakGreeting(true);
     };
     document.addEventListener("click", fire, true);
     document.addEventListener("keydown", fire, true);
@@ -248,9 +306,18 @@
       nav.innerHTML = NAV_ITEMS.map((item) => `
         <a href="${item.href}" data-kh-nav="${item.href}">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${item.icon}</svg>
-          <span>${item.label}</span>
+          <span>${navLabel(item)}</span>
         </a>`).join("");
       document.body.appendChild(nav);
+    }
+    if (nav.dataset.lang !== lang()) {
+      nav.dataset.lang = lang();
+      nav.setAttribute("aria-label", lang() === "ar" ? "القائمة الرئيسية" : "Main navigation");
+      nav.querySelectorAll("a[data-kh-nav]").forEach((link) => {
+        const item = NAV_ITEMS.find((entry) => entry.href === link.getAttribute("data-kh-nav"));
+        const span = link.querySelector("span");
+        if (item && span) span.textContent = navLabel(item);
+      });
     }
     const current = location.pathname.replace(/\/+$/, "") || "/";
     nav.querySelectorAll("a[data-kh-nav]").forEach((link) => {
@@ -280,6 +347,130 @@
     button.setAttribute('aria-label', `${region.countryName || 'الجزائر'} · ${region.currencyCode || 'DZD'} · ${region.languageName || 'العربية'}`);
   }
 
+  function flagFor(code) {
+    const cc = String(code || "").toUpperCase();
+    if (!/^[A-Z]{2}$/.test(cc)) return "🌍";
+    return String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0)));
+  }
+
+  function ensureDefaultRegion() {
+    try {
+      if (!localStorage.getItem("khadamati.region-settings")) {
+        localStorage.setItem("khadamati.region-settings", JSON.stringify(DEFAULT_REGION));
+      }
+    } catch { /* storage unavailable */ }
+  }
+
+  function syncRegionSummary() {
+    const summary = document.querySelector('[data-testid="region-summary"]');
+    if (!summary) return;
+    const region = readRegion();
+    const current = region.countryCode ? region : DEFAULT_REGION;
+    const label = current.displayLabel
+      || `${current.countryName || current.countryCode} · ${current.currencyCode || "DZD"} · ${current.languageName || ""}`;
+    const dir = lang() === "ar" ? "rtl" : "ltr";
+    if (summary.dataset.khLabel === label && summary.getAttribute("dir") === dir) return;
+    const flag = document.createElement("span");
+    flag.setAttribute("aria-label", current.countryName || current.countryCode || "Algeria");
+    flag.textContent = flagFor(current.countryCode);
+    const text = document.createElement("span");
+    text.textContent = label.replace(/\s+/g, " ").trim();
+    summary.replaceChildren(flag, text);
+    summary.setAttribute("dir", dir);
+    summary.dataset.khLabel = label;
+  }
+
+  function syncProfileBrand() {
+    const region = readRegion();
+    const countryName = region.countryName || DEFAULT_REGION.countryName;
+    const countryCode = region.countryCode || DEFAULT_REGION.countryCode;
+    document.querySelectorAll("main p").forEach((p) => {
+      const text = p.textContent.trim();
+      if (!/^Khadamati\s*·\s*[A-Z]{2}$/.test(text)) return;
+      const next = lang() === "ar" ? `خدماتي · ${countryName}` : `Khadamati · ${countryName || countryCode}`;
+      if (p.textContent !== next) p.textContent = next;
+    });
+  }
+
+  function ensureBgLayers() {
+    if (bgLayerA && bgLayerB && document.body.contains(bgLayerA) && document.body.contains(bgLayerB)) return;
+    bgLayerA = document.createElement("div");
+    bgLayerB = document.createElement("div");
+    bgLayerA.id = "khadamati-bg-a";
+    bgLayerB.id = "khadamati-bg-b";
+    bgLayerA.setAttribute("aria-hidden", "true");
+    bgLayerB.setAttribute("aria-hidden", "true");
+    document.body.prepend(bgLayerB, bgLayerA);
+    bgActiveLayer = bgLayerA;
+  }
+
+  function hasManualBackground() {
+    try { return localStorage.getItem(BG_MANUAL_KEY) === "1"; } catch { return false; }
+  }
+
+  function startAutoBackground() {
+    clearInterval(autoBackgroundTimer);
+    autoBackgroundTimer = null;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    if (hasManualBackground()) return;
+    autoBackgroundTimer = setInterval(() => {
+      if (document.hidden || hasManualBackground()) return;
+      const current = document.body.dataset.khBg || "original";
+      const index = Math.max(0, BG_ORDER.indexOf(current));
+      applyBackground(BG_ORDER[(index + 1) % BG_ORDER.length], { persist: false });
+    }, 14000);
+  }
+
+  function injectHomeAssistants() {
+    const existing = document.getElementById("khadamati-home-assistants");
+    if (location.pathname !== "/") {
+      existing?.remove();
+      return;
+    }
+    const main = document.querySelector("main");
+    if (!main) return;
+    if (existing && existing.dataset.lang === lang()) return;
+    existing?.remove();
+    const copy = ASSISTANT_COPY[lang()] || ASSISTANT_COPY.ar;
+    const section = document.createElement("section");
+    section.id = "khadamati-home-assistants";
+    section.dataset.lang = lang();
+    section.setAttribute("aria-label", copy.eyebrow);
+    section.innerHTML = `
+      <div class="k-assist-head"><h2>${copy.title}</h2><span class="k-assist-note">${copy.eyebrow}</span></div>
+      <div class="k-assist-grid">
+        <a class="k-assistant-card k-service" href="/support" aria-label="${copy.service}">
+          <span class="k-assistant-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"/><path d="M8 9h8M8 13h5"/></svg></span>
+          <span><strong>${copy.service}</strong><small>${copy.serviceSub}</small></span>
+        </a>
+        <a class="k-assistant-card k-lessons" href="/ai-helper" aria-label="${copy.lessons}">
+          <span class="k-assistant-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-5 9 5-9 5Z"/><path d="M7 11v5c2 2 8 2 10 0v-5"/><path d="M21 9v6"/></svg></span>
+          <span><strong>${copy.lessons}</strong><small>${copy.lessonsSub}</small></span>
+        </a>
+      </div>`;
+    const hero = main.querySelector(".hero");
+    if (hero) hero.insertAdjacentElement("afterend", section);
+    else main.prepend(section);
+  }
+
+  function injectSignupHeading() {
+    const existing = document.getElementById("khadamati-signup-heading");
+    if (location.pathname !== "/sign-up") {
+      existing?.remove();
+      return;
+    }
+    const gate = document.querySelector('[data-testid="signup-consent-gate"]');
+    if (!gate) return;
+    if (existing && existing.dataset.lang === lang() && existing.nextElementSibling === gate) return;
+    existing?.remove();
+    const copy = SIGNUP_COPY[lang()] || SIGNUP_COPY.ar;
+    const heading = document.createElement("div");
+    heading.id = "khadamati-signup-heading";
+    heading.dataset.lang = lang();
+    heading.innerHTML = `<p class="k-kicker">${copy.kicker}</p><h1>${copy.title}</h1><p>${copy.detail}</p><div class="k-steps"><span>${copy.step1}</span><span>${copy.step2}</span></div>`;
+    gate.parentNode.insertBefore(heading, gate);
+  }
+
   function applyBackground(id, options = {}) {
     let chosen = String(id || "original");
     if (chosen === "next") {
@@ -288,15 +479,30 @@
       chosen = BG_ORDER[(index + 1) % BG_ORDER.length];
     }
     if (!BG_ORDER.includes(chosen)) chosen = "gradient";
+    ensureBgLayers();
     document.body.dataset.khBg = chosen;
     document.documentElement.dataset.khBg = chosen;
+    if (bgActiveLayer && bgActiveLayer.dataset.khBg !== chosen) {
+      const next = bgActiveLayer === bgLayerA ? bgLayerB : bgLayerA;
+      next.dataset.khBg = chosen;
+      next.style.opacity = "1";
+      bgActiveLayer.style.opacity = "0";
+      bgActiveLayer = next;
+    } else if (!bgActiveLayer) {
+      bgActiveLayer = bgLayerA;
+      bgLayerA.dataset.khBg = chosen;
+      bgLayerA.style.opacity = "1";
+      bgLayerB.style.opacity = "0";
+    }
     if (options.persist) {
       try {
         localStorage.setItem(BG_KEY, chosen);
         localStorage.setItem(BG_MANUAL_KEY, "1");
       } catch { /* storage unavailable */ }
+      clearInterval(autoBackgroundTimer);
+      autoBackgroundTimer = null;
     }
-    document.querySelectorAll("[data-kh-bg]").forEach((button) => {
+    document.querySelectorAll("button[data-kh-bg]").forEach((button) => {
       button.classList.toggle("is-active", button.getAttribute("data-kh-bg") === chosen);
     });
   }
@@ -307,6 +513,7 @@
       localStorage.removeItem(BG_MANUAL_KEY);
     } catch { /* storage unavailable */ }
     applyBackground("original", { persist: false });
+    startAutoBackground();
   }
 
   function initBackground() {
@@ -319,16 +526,16 @@
     const country = readRegion().countryCode || "DZ";
     lastCountry = country;
     applyBackground(COUNTRY_BG[country] || "original", { persist: false });
+    startAutoBackground();
   }
 
   function syncCountryBackground() {
     const country = readRegion().countryCode || "DZ";
     if (country === lastCountry) return;
     lastCountry = country;
-    let manual = "";
-    try { manual = localStorage.getItem(BG_MANUAL_KEY) || ""; } catch { /* storage unavailable */ }
-    if (manual) return;
+    if (hasManualBackground()) return;
     applyBackground(COUNTRY_BG[country] || "original", { persist: false });
+    startAutoBackground();
   }
 
   function backgroundButtons() {
@@ -400,6 +607,7 @@
       if (!button) return;
       if (button.hasAttribute("data-kh-voice-replay")) {
         greeted = false;
+        greetingStarted = false;
         speakGreeting(true);
       } else if (button.hasAttribute("data-kh-voice-stop")) {
         stopSpeech();
@@ -441,6 +649,7 @@
       if (!button) return;
       if (button.hasAttribute("data-kh-voice-replay")) {
         greeted = false;
+        greetingStarted = false;
         speakGreeting(true);
       } else {
         stopSpeech();
@@ -453,6 +662,10 @@
     injectAccountTools();
     injectAssistantVoiceControls();
     injectBottomNav();
+    injectHomeAssistants();
+    injectSignupHeading();
+    syncRegionSummary();
+    syncProfileBrand();
   }
 
   function armAccountTools() {
@@ -505,9 +718,11 @@
       location.replace(redirects[location.pathname] + location.search);
       return;
     }
+    ensureDefaultRegion();
     armVoiceLoading();
     armSpeechCancelGuard();
     armGreeting();
+    speakGreeting();
     initBackground();
     armBackgroundResponses();
     if (new URLSearchParams(location.search).get("assistant") === "1") {
@@ -526,7 +741,11 @@
     armAccountTools();
     armAdminShortcut();
     injectBottomNav();
+    injectHomeAssistants();
+    injectSignupHeading();
     syncRegionButton();
+    syncRegionSummary();
+    syncProfileBrand();
     setInterval(() => { syncCountryBackground(); syncRegionButton(); refreshInjected(); }, 1200);
   }
 

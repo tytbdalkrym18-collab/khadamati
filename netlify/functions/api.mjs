@@ -1120,7 +1120,15 @@ export async function handler(event) {
   }
 
   if (normalizedPath === '/api/support/chat' && method === 'POST') {
-    return json(200, { reply: 'مرحبا! كيفاش نقدر نعاونك في خدماتي؟' });
+    const messages = Array.isArray(body.messages) ? body.messages : [];
+    const lastUserMsg = [...messages].reverse().find((m) => m && m.role === 'user') || {};
+    const lastUser = String(lastUserMsg.content || lastUserMsg.text || body.message || body.question || '');
+    const selected = normalizeLanguage(body.language, 'ar');
+    const language = detectLanguage(lastUser, selected);
+    const background = backgroundFor(lastUser);
+    const appReply = answerAppQuestion(lastUser, language);
+    const reply = appReply || (background ? backgroundReply(language, background) : supportFallback(language));
+    return json(200, { reply, language, background, refused: false });
   }
 
   if (normalizedPath === '/api/assistant/speech' && method === 'POST') {
@@ -1254,6 +1262,17 @@ const BACKGROUND_LABELS = {
 };
 
 function appHelpFor(lang) { return APP_HELP[normalizeLanguage(lang, 'ar')] || APP_HELP.en; }
+const SUPPORT_FALLBACK = {
+  ar: 'أنا مساعد خدماتي. اسألني عن التسجيل، الحجز، الدفع، أو أي خدمة في السوق المحلي أو العالمي، ونعاونك خطوة بخطوة.',
+  fr: 'Je suis l’assistant Khadamati. Posez-moi une question sur l’inscription, la réservation, le paiement ou un service local ou international.',
+  en: 'I am the Khadamati assistant. Ask me about registration, booking, payment, or any local or global service, and I will guide you step by step.',
+  es: 'Soy el asistente Khadamati. Pregúntame por el registro, la reserva, el pago o cualquier servicio local o global.',
+  de: 'Ich bin der Khadamati-Assistent. Fragen Sie mich zu Registrierung, Buchung, Zahlung oder einem lokalen oder globalen Service.',
+  it: 'Sono l’assistente Khadamati. Chiedimi di registrazione, prenotazione, pagamento o qualsiasi servizio locale o globale.',
+  tr: 'Ben Khadamati asistanıyım. Kayıt, rezervasyon, ödeme veya yerel ya da global hizmetler hakkında sorabilirsiniz.',
+  pt: 'Sou o assistente Khadamati. Pergunte sobre registro, reserva, pagamento ou qualquer serviço local ou global.',
+};
+function supportFallback(lang) { return SUPPORT_FALLBACK[normalizeLanguage(lang, 'ar')] || SUPPORT_FALLBACK.en; }
 function answerAppQuestion(question, lang) {
   const q = String(question || '');
   if (!q.trim()) return null;
