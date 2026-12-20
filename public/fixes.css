@@ -120,147 +120,196 @@ iframe[src*="app.netlify.com/cdp"] {
   color: #CBD5E1;
 }
 
-/* Free built-in backgrounds. Light overlays keep text and buttons readable. */
+/* ==========================================================================
+   Free built-in backgrounds — 17 distinct scenes, no external files.
+   Layers sit behind the app (z-index:-1), so they never cover text or buttons.
+   A soft white veil keeps Arabic text readable on every scene.
+   ========================================================================== */
 #khadamati-bg-a,
 #khadamati-bg-b {
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  overflow: hidden;
   background-color: #F8FAFC;
-  background-size: cover !important;
-  background-position: center !important;
-  background-repeat: no-repeat !important;
-  background-attachment: fixed !important;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
   opacity: 0;
-  transition: opacity 1.4s ease;
+  transition: opacity 1.25s ease;
+  will-change: opacity;
 }
 #khadamati-bg-a { opacity: 1; }
+#khadamati-bg-a::after,
+#khadamati-bg-b::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,.40) 44%, rgba(255,255,255,.66) 100%);
+}
 html { background: #F8FAFC; }
 body[data-kh-bg] {
   background-color: transparent !important;
   background-image: none !important;
 }
+
+/* 1 · Original brand background */
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="original"] {
   background-image:
-    radial-gradient(circle at 14% 8%, rgba(249, 115, 22, 0.10), transparent 42%),
-    radial-gradient(circle at 86% 16%, rgba(14, 165, 233, 0.10), transparent 44%),
-    linear-gradient(180deg, #FFF7ED 0%, #F8FAFC 100%) !important;
+    radial-gradient(circle at 12% 8%, rgba(255, 107, 0, .22), transparent 42%),
+    radial-gradient(circle at 88% 14%, rgba(14, 165, 233, .18), transparent 44%),
+    linear-gradient(160deg, #FFF7ED 0%, #F8FAFC 55%, #EEF2FF 100%) !important;
 }
+
+/* 2 · Algeria — green / white / red with a crescent watermark */
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="algeria"] {
   background-image:
-    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
-    radial-gradient(circle at 12% 10%, rgba(0, 122, 61, .30), transparent 45%),
-    radial-gradient(circle at 88% 18%, rgba(210, 16, 52, .22), transparent 45%),
-    linear-gradient(135deg, #F0FDF4 0%, #FFFFFF 48%, #F8FAFC 100%) !important;
+    radial-gradient(circle at 78% 15%, rgba(255,255,255,.95) 0 34px, transparent 35px),
+    radial-gradient(circle at 82% 13%, rgba(0,98,51,.95) 0 30px, transparent 31px),
+    radial-gradient(circle at 88% 24%, rgba(210,16,52,.35), transparent 42%),
+    linear-gradient(115deg, rgba(0,98,51,.55) 0 36%, rgba(255,255,255,.86) 36% 64%, rgba(210,16,52,.45) 64% 100%),
+    linear-gradient(180deg, #F0FDF4 0%, #F8FAFC 100%) !important;
 }
+
+/* 3 · Desert — sun and dunes */
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="desert"] {
   background-image:
-    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
-    radial-gradient(circle at 18% 12%, rgba(217, 119, 6, .28), transparent 45%),
-    radial-gradient(circle at 82% 22%, rgba(245, 158, 11, .24), transparent 46%),
-    linear-gradient(180deg, #FFFBEB 0%, #FEF3C7 48%, #F8FAFC 100%) !important;
+    radial-gradient(circle at 72% 15%, #FEF3C7 0 7%, rgba(254,243,199,.55) 7.5% 13%, transparent 13.5%),
+    radial-gradient(ellipse at 18% 104%, rgba(180,83,9,.70) 0 48%, transparent 49%),
+    radial-gradient(ellipse at 82% 108%, rgba(217,119,6,.72) 0 52%, transparent 53%),
+    linear-gradient(180deg, #FEF9C3 0%, #FDE68A 45%, #F59E0B 100%) !important;
 }
+
+/* 4 · Sea — sun and waves */
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="sea"] {
   background-image:
-    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
-    radial-gradient(circle at 16% 10%, rgba(14, 165, 233, .28), transparent 44%),
-    radial-gradient(circle at 84% 22%, rgba(6, 182, 212, .22), transparent 46%),
-    linear-gradient(180deg, #F0F9FF 0%, #ECFEFF 48%, #F8FAFC 100%) !important;
+    radial-gradient(circle at 78% 14%, #FEF9C3 0 6%, transparent 6.5%),
+    repeating-linear-gradient(180deg, rgba(255,255,255,.28) 0 3px, transparent 3px 22px),
+    radial-gradient(ellipse at 50% 118%, rgba(2,132,199,.62) 0 56%, transparent 57%),
+    linear-gradient(180deg, #E0F2FE 0%, #7DD3FC 48%, #0284C7 100%) !important;
 }
+
+/* 5 · Mountains — Atlas ridges */
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="mountains"] {
   background-image:
-    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
-    radial-gradient(circle at 14% 10%, rgba(22, 101, 52, .24), transparent 44%),
-    radial-gradient(circle at 86% 18%, rgba(71, 85, 105, .20), transparent 46%),
-    linear-gradient(180deg, #F0FDF4 0%, #F1F5F9 50%, #F8FAFC 100%) !important;
+    radial-gradient(circle at 76% 14%, rgba(254,243,199,.85) 0 6%, transparent 6.5%),
+    repeating-linear-gradient(118deg, transparent 0 92px, rgba(22,101,52,.26) 92px 184px),
+    repeating-linear-gradient(64deg, transparent 0 116px, rgba(20,83,45,.20) 116px 232px),
+    linear-gradient(180deg, #DBEAFE 0%, #E2E8F0 55%, #CBD5E1 100%) !important;
 }
+
+/* 6 · Night — stars and moon */
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="night"] {
   background-image:
-    linear-gradient(180deg, rgba(255,255,255,.88), rgba(255,255,255,.80)),
-    radial-gradient(circle at 12% 10%, rgba(30, 64, 175, .28), transparent 42%),
-    radial-gradient(circle at 86% 18%, rgba(88, 28, 135, .24), transparent 44%),
-    radial-gradient(circle at 50% 72%, rgba(250, 204, 21, .14), transparent 38%),
-    linear-gradient(180deg, #EEF2FF 0%, #E0E7FF 52%, #F8FAFC 100%) !important;
+    radial-gradient(circle at 80% 14%, #FEF3C7 0 5.5%, rgba(254,243,199,.30) 6% 9%, transparent 9.5%),
+    radial-gradient(circle at 12% 18%, rgba(255,255,255,.9) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 38% 32%, rgba(255,255,255,.7) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 68% 48%, rgba(255,255,255,.6) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 50% 0%, rgba(129,140,248,.45), transparent 62%),
+    linear-gradient(180deg, #1E1B4B 0%, #312E81 55%, #4338CA 100%) !important;
+  background-size: auto, 58px 58px, 74px 74px, 90px 90px, auto, auto !important;
 }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="night"]::after {
+  background: linear-gradient(180deg, rgba(255,255,255,.34) 0%, rgba(255,255,255,.58) 48%, rgba(255,255,255,.74) 100%);
+}
+
+/* 7 · Islamic geometry — teal and gold zellige */
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="islamic"] {
   background-image:
-    linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.76)),
-    repeating-linear-gradient(45deg, rgba(13, 148, 136, .12) 0 2px, transparent 2px 22px),
-    repeating-linear-gradient(135deg, rgba(180, 83, 9, .10) 0 2px, transparent 2px 22px),
-    radial-gradient(circle at 50% 18%, rgba(20, 184, 166, .18), transparent 48%),
+    repeating-conic-gradient(from 45deg at 50% 50%, rgba(13,148,136,.16) 0 22.5deg, transparent 22.5deg 45deg),
+    repeating-linear-gradient(45deg, rgba(180,83,9,.10) 0 1px, transparent 1px 20px),
+    repeating-linear-gradient(-45deg, rgba(180,83,9,.08) 0 1px, transparent 1px 20px),
+    radial-gradient(circle at 50% 10%, rgba(20,184,166,.26), transparent 58%),
     linear-gradient(180deg, #F0FDFA 0%, #F8FAFC 100%) !important;
+  background-size: 84px 84px, auto, auto, auto, auto !important;
 }
+
+/* 8 · Modern gradient — vibrant mesh */
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="gradient"] {
   background-image:
-    linear-gradient(180deg, rgba(255,255,255,.82), rgba(255,255,255,.70)),
-    radial-gradient(circle at 12% 12%, rgba(249, 115, 22, .28), transparent 45%),
-    radial-gradient(circle at 88% 16%, rgba(236, 72, 153, .22), transparent 45%),
-    radial-gradient(circle at 52% 86%, rgba(14, 165, 233, .20), transparent 48%),
+    radial-gradient(circle at 10% 10%, rgba(249,115,22,.50), transparent 42%),
+    radial-gradient(circle at 90% 18%, rgba(236,72,153,.42), transparent 44%),
+    radial-gradient(circle at 50% 92%, rgba(14,165,233,.42), transparent 50%),
     linear-gradient(135deg, #FFF7ED 0%, #FDF2F8 45%, #EFF6FF 100%) !important;
 }
+
+/* 9 · Morocco — red and green zellige */
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="morocco"] {
   background-image:
-    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
-    radial-gradient(circle at 12% 12%, rgba(190, 24, 93, .24), transparent 44%),
-    radial-gradient(circle at 86% 18%, rgba(22, 101, 52, .22), transparent 45%),
-    linear-gradient(180deg, #FDF2F8 0%, #F0FDF4 55%, #F8FAFC 100%) !important;
+    repeating-conic-gradient(from 0deg at 50% 50%, rgba(190,24,93,.15) 0 15deg, transparent 15deg 30deg),
+    radial-gradient(circle at 50% 26%, rgba(255,255,255,.75) 0 11%, transparent 12%),
+    linear-gradient(135deg, rgba(190,24,93,.48), rgba(22,101,52,.32)),
+    linear-gradient(180deg, #FDF2F8 0%, #F8FAFC 100%) !important;
+  background-size: 110px 110px, auto, auto, auto !important;
 }
+
+/* 10 · Tunisia — red and white */
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="tunisia"] {
   background-image:
-    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
-    radial-gradient(circle at 14% 12%, rgba(220, 38, 38, .22), transparent 44%),
-    radial-gradient(circle at 86% 20%, rgba(15, 118, 110, .20), transparent 45%),
-    linear-gradient(180deg, #FEF2F2 0%, #F0FDFA 55%, #F8FAFC 100%) !important;
+    radial-gradient(circle at 50% 26%, #FFFFFF 0 12%, rgba(220,38,38,.82) 12.5% 14%, transparent 14.5%),
+    linear-gradient(180deg, rgba(220,38,38,.42) 0%, rgba(255,255,255,.55) 55%, rgba(15,118,110,.22) 100%),
+    linear-gradient(180deg, #FEF2F2 0%, #F8FAFC 100%) !important;
 }
+
+/* 11 · Egypt — gold and teal */
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="egypt"] {
   background-image:
-    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
-    radial-gradient(circle at 14% 12%, rgba(202, 138, 4, .26), transparent 44%),
-    radial-gradient(circle at 86% 20%, rgba(185, 28, 28, .20), transparent 45%),
-    linear-gradient(180deg, #FEFCE8 0%, #FEF2F2 55%, #F8FAFC 100%) !important;
+    radial-gradient(circle at 50% 72%, rgba(202,138,4,.42), transparent 48%),
+    linear-gradient(180deg, rgba(185,28,28,.42) 0 33%, rgba(255,255,255,.82) 33% 66%, rgba(15,23,42,.35) 66% 100%),
+    linear-gradient(180deg, #FEFCE8 0%, #F8FAFC 100%) !important;
 }
+
+/* 12 · Saudi Arabia — green and cream */
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="saudi"] {
   background-image:
-    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
-    radial-gradient(circle at 14% 12%, rgba(21, 128, 61, .26), transparent 44%),
-    radial-gradient(circle at 86% 20%, rgba(15, 118, 110, .20), transparent 45%),
-    linear-gradient(180deg, #F0FDF4 0%, #F0FDFA 55%, #F8FAFC 100%) !important;
+    repeating-linear-gradient(90deg, rgba(21,128,61,.18) 0 2px, transparent 2px 26px),
+    radial-gradient(circle at 50% 24%, rgba(255,255,255,.55) 0 10%, transparent 11%),
+    linear-gradient(180deg, rgba(21,128,61,.45) 0%, rgba(255,255,255,.62) 60%, rgba(15,118,110,.22) 100%),
+    linear-gradient(180deg, #F0FDF4 0%, #F8FAFC 100%) !important;
 }
+
+/* 13 · Türkiye — red and white crescent */
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="turkey"] {
   background-image:
-    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
-    radial-gradient(circle at 14% 12%, rgba(220, 38, 38, .24), transparent 44%),
-    radial-gradient(circle at 86% 20%, rgba(15, 118, 110, .20), transparent 45%),
-    linear-gradient(180deg, #FEF2F2 0%, #F0FDFA 55%, #F8FAFC 100%) !important;
+    radial-gradient(circle at 50% 26%, #FFFFFF 0 11%, rgba(220,38,38,.85) 11.5% 13%, transparent 13.5%),
+    radial-gradient(circle at 54% 24%, #FFFFFF 0 8%, transparent 8.5%),
+    linear-gradient(180deg, rgba(220,38,38,.46) 0%, rgba(255,255,255,.62) 58%, rgba(15,118,110,.20) 100%),
+    linear-gradient(180deg, #FEF2F2 0%, #F8FAFC 100%) !important;
 }
+
+/* 14 · France — blue / white / red */
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="france"] {
   background-image:
-    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
-    radial-gradient(circle at 12% 12%, rgba(37, 99, 235, .24), transparent 44%),
-    radial-gradient(circle at 88% 18%, rgba(225, 29, 72, .20), transparent 45%),
-    linear-gradient(180deg, #EFF6FF 0%, #FDF2F8 55%, #F8FAFC 100%) !important;
+    linear-gradient(90deg, rgba(37,99,235,.50) 0 33%, rgba(255,255,255,.85) 33% 66%, rgba(225,29,72,.44) 66% 100%),
+    linear-gradient(180deg, #EFF6FF 0%, #FDF2F8 100%) !important;
 }
+
+/* 15 · USA — soft stripes and stars */
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="usa"] {
   background-image:
-    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
-    radial-gradient(circle at 12% 12%, rgba(37, 99, 235, .24), transparent 44%),
-    radial-gradient(circle at 88% 18%, rgba(220, 38, 38, .20), transparent 45%),
-    linear-gradient(180deg, #EFF6FF 0%, #FEF2F2 55%, #F8FAFC 100%) !important;
+    radial-gradient(circle at 22% 22%, rgba(255,255,255,.85) 0 1.5px, transparent 2px),
+    repeating-linear-gradient(180deg, rgba(220,38,38,.26) 0 8px, rgba(255,255,255,.68) 8px 16px),
+    linear-gradient(90deg, rgba(37,99,235,.48) 0 38%, transparent 38%),
+    linear-gradient(180deg, #EFF6FF 0%, #FEF2F2 100%) !important;
+  background-size: 34px 34px, auto, auto, auto !important;
 }
+
+/* 16 · Qatar — maroon and cream */
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="qatar"] {
   background-image:
-    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
-    radial-gradient(circle at 14% 12%, rgba(88, 28, 135, .24), transparent 44%),
-    radial-gradient(circle at 86% 20%, rgba(190, 24, 93, .18), transparent 45%),
-    linear-gradient(180deg, #FAF5FF 0%, #FDF2F8 55%, #F8FAFC 100%) !important;
+    repeating-linear-gradient(90deg, rgba(255,255,255,.75) 0 8px, transparent 8px 20px),
+    linear-gradient(90deg, rgba(120,20,60,.52) 0 60%, rgba(255,255,255,.72) 60% 100%),
+    linear-gradient(180deg, #FAF5FF 0%, #F8FAFC 100%) !important;
 }
+
+/* 17 · UAE — green / white / black with a red band */
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="uae"] {
   background-image:
-    linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
-    radial-gradient(circle at 14% 12%, rgba(21, 128, 61, .24), transparent 44%),
-    radial-gradient(circle at 86% 20%, rgba(185, 28, 28, .18), transparent 45%),
-    linear-gradient(180deg, #F0FDF4 0%, #FEF2F2 55%, #F8FAFC 100%) !important;
+    linear-gradient(90deg, rgba(185,28,28,.50) 0 22%, transparent 22%),
+    linear-gradient(180deg, rgba(21,128,61,.44) 0 33%, rgba(255,255,255,.78) 33% 66%, rgba(15,23,42,.32) 66% 100%),
+    linear-gradient(180deg, #F0FDF4 0%, #F8FAFC 100%) !important;
 }
 
 /* Voice and background controls inside حسابي. */

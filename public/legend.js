@@ -1,0 +1,941 @@
+/* ==========================================================================
+   Khadamati · legendary mobile layer
+   Adds a first-screen service assistant, a polished chat sheet, a background
+   picker, spoken answers (free Web Speech), and mobile self-healing.
+   The original app, the lessons assistant, and the admin interface stay intact.
+   ========================================================================== */
+(() => {
+  "use strict";
+
+  const MUTED_KEY = "khadamati.muted";
+  const HOME_SCROLL_KEY = "khadamati.homeScrolled.v1";
+  const LOCALES = {
+    ar: "ar-DZ", fr: "fr-FR", en: "en-US", es: "es-ES",
+    de: "de-DE", it: "it-IT", tr: "tr-TR", pt: "pt-PT",
+  };
+
+  const ICON = {
+    bot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="13" rx="4"/><path d="M12 3v4M8 12h.01M16 12h.01M9 16h6"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"/><path d="M8 9h8M8 13h5"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+    send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z"/></svg>',
+    mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+    palette: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18h1.5a2.5 2.5 0 0 0 0-5H13a2 2 0 0 1 0-4h3a5 5 0 0 0 5-5 5 5 0 0 0-9-4Z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="9.5" cy="6.5" r="1"/></svg>',
+  };
+
+  const COPY = {
+    ar: {
+      title: "مساعد خدماتي", sub: "يسمعك ويجاوبك بالصوت · بكل اللغات",
+      stop: "أوقف الصوت", close: "إغلاق", mic: "تكلم", send: "إرسال",
+      placeholder: "اكتب سؤالك هنا…",
+      note: "العملاء مجانيون 100%. الحرفي يدفع مبلغاً صغيراً عند أول دخول فقط إذا فعّل المسؤول الدفع.",
+      askTitle: "مساعد خدماتي", askSub: "التسجيل، الحجز، الأسعار، والدول",
+      askCta: "اسأل الآن", bgPill: "بدل الخلفية", bgQuick: "🎨 بدل الخلفية",
+      welcome: "السلام عليكم 👋 أنا مساعد خدماتي. اسألني كيفاش تسجّل كحرفي، كيفاش تحجز، الأسعار، الدول، ولا أي مشكل إيجابي. نجاوبك بالصوت وبكل اللغات، والعربية الأولى.",
+      quick: [
+        { label: "كيفاش نسجل كحرفي؟", text: "كيفاش نسجل كحرفي؟" },
+        { label: "كيفاش نحجز؟", text: "كيفاش نحجز حرفي؟" },
+        { label: "بقداش السباك؟", text: "بقداش السباك؟" },
+        { label: "عندي مشكل", text: "عندي مشكل في العمل" },
+        { label: "واش هي خدماتي؟", text: "واش هي خدماتي؟" },
+      ],
+      bgTitle: "الخلفية", bgSub: "خلفيات جزائرية وعالمية مجانية ومدمجة",
+      bgNote: "التبديل التلقائي كل 5 ثواني. اختَر خلفية، أوقف التبديل، ولا ارجع للأصلية — والاختيار يتسجّل على جهازك.",
+      bgAutoStop: "⏸ إيقاف التبديل التلقائي", bgAutoStart: "▶ تشغيل التبديل التلقائي",
+      bgOn: "التبديل التلقائي شغّال كل 5 ثواني", bgOff: "التبديل التلقائي متوقف",
+      bgReset: "↩ العودة للخلفية الأصلية", bgSaved: "تم حفظ الخلفية على جهازك ✅",
+      bgChanged: "تم تبديل الخلفية إلى {name}. الخلفية محفوظة على جهازك، وتقدر ترجع للأصلية من «حسابي» ← «تغيير الخلفية».",
+      localRegister: "باش تسجّل كحرفي: اضغط «حسابي» في الشريط السفلي (أو «سجّل كمهني»)، أنشئ حساب، ثم في «حسابي» انزل لـ«ملفي المهني»، اكتب الاسم ونوع الخدمة والمدينة والسعر ورقم واتساب، وافق على الشروط واضغط «تسجيل خدمتي». الزبائن مجانيون، والحرفي يدفع مبلغاً صغيراً عند أول دخول فقط إذا فعّل المسؤول الدفع.",
+      localBooking: "باش تحجز: افتح «الحرفيين»، اختار الخدمة والمدينة، اضغط «احجز الآن»، اكتب الاسم والهاتف والعنوان والتاريخ والوقت، ثم «تأكيد الحجز». الحجز مجاني للزبون.",
+      localPrice: "الأسعار تبدأ من 1500 دج وتختلف حسب الخدمة والمدينة. الحجز مجاني للزبون، وتدفع للحرفي بعد الاتفاق.",
+      localCountry: "خدماتي يدعم 250 دولة و154 عملة. اضغط زر الدولة في الأعلى واختار دولتك، وتتبدّل العملة واللغة تلقائياً. أدرار متاحة داخل الجزائر فقط.",
+      localProblem: "كل مشكل له حل: قسّمه لأجزاء صغيرة، ابدأ بالجزء اللي تقدر عليه اليوم، اطلب المساعدة من شخص تثق فيه، وخُد نفس وقدّم خطوة صغيرة كل يوم. انت أقوى مما تظن 👏",
+      localVoice: "باش توقف الصوت: اضغط «⏹ أوقف الصوت» في «حسابي» أو داخل مساعد خدماتي. الترحيب يتكلم مرة واحدة على أول ضغطة.",
+      localBg: "باش تبدّل الخلفية: اضغط «🎨 بدل الخلفية» في الرئيسية واختار من الخلفيات. التبديل التلقائي كل 5 ثواني، وتقدر توقّفه وترجع للأصلية.",
+      localBgStop: "تم إيقاف التبديل التلقائي ✅ تقدر تشغّله من جديد من «حسابي» ← «تغيير الخلفية»، أو تختار خلفية ثابتة.",
+      localFallback: "أنا مساعد خدماتي. اسألني عن التسجيل، الحجز، الأسعار، الدول، أو أي مشكل إيجابي، ونعاونك خطوة بخطوة.",
+      micUnsupported: "الميكروفون غير مدعوم في هذا المتصفح. اكتب سؤالك ونعاونك.",
+      micError: "ما سمعتش مليح. عاود المحاولة ولا اكتب سؤالك.",
+      thinking: "نفكر…",
+    },
+    fr: {
+      title: "Assistant Khadamati", sub: "Vous écoute et répond à voix haute · toutes les langues",
+      stop: "Arrêter la voix", close: "Fermer", mic: "Parler", send: "Envoyer",
+      placeholder: "Écrivez votre question…",
+      note: "Les clients sont gratuits à 100 %. L’artisan paie un petit montant à la première connexion seulement si l’administrateur active le paiement.",
+      askTitle: "Assistant Khadamati", askSub: "Inscription, réservation, prix et pays",
+      askCta: "Demander", bgPill: "Changer le fond", bgQuick: "🎨 Changer le fond",
+      welcome: "Bonjour 👋 je suis l’assistant Khadamati. Demandez-moi comment devenir artisan, réserver, les prix, les pays ou un problème positif. Je réponds à voix haute, dans toutes les langues, l’arabe en premier.",
+      quick: [
+        { label: "Devenir artisan ?", text: "Comment s’inscrire comme artisan ?" },
+        { label: "Réserver ?", text: "Comment réserver un artisan ?" },
+        { label: "Prix plombier ?", text: "Quel est le prix d’un plombier ?" },
+        { label: "J’ai un problème", text: "J’ai un problème au travail" },
+        { label: "Khadamati ?", text: "Qu’est-ce que Khadamati ?" },
+      ],
+      bgTitle: "Fond d’écran", bgSub: "Fonds algériens et internationaux gratuits et intégrés",
+      bgNote: "Changement automatique toutes les 5 secondes. Choisissez un fond, arrêtez le changement ou revenez à l’original — le choix est enregistré sur votre appareil.",
+      bgAutoStop: "⏸ Arrêter le changement auto", bgAutoStart: "▶ Activer le changement auto",
+      bgOn: "Changement automatique actif toutes les 5 secondes", bgOff: "Changement automatique arrêté",
+      bgReset: "↩ Revenir au fond original", bgSaved: "Fond enregistré sur votre appareil ✅",
+      bgChanged: "Le fond a été changé en « {name} ». Il est enregistré sur votre appareil ; revenez au fond original depuis «حسابي» ← «تغيير الخلفية».",
+      localRegister: "Pour devenir artisan : ouvrez «حسابي» (ou «سجّل كمهني»), créez un compte, puis dans «حسابي» descendez à «ملفي المهني», remplissez le nom, le service, la ville, le prix et WhatsApp, acceptez les conditions et appuyez sur «تسجيل خدمتي». Les clients sont gratuits ; l’artisan paie un petit montant à la première connexion seulement si l’admin active le paiement.",
+      localBooking: "Pour réserver : ouvrez «الحرفيين», choisissez le service et la ville, appuyez sur «احجز الآن», entrez nom, téléphone, adresse, date et heure, puis «تأكيد الحجز». La réservation est gratuite pour le client.",
+      localPrice: "Les prix commencent à 1500 DA et varient selon le service et la ville. La réservation est gratuite ; vous payez l’artisan après accord.",
+      localCountry: "Khadamati prend en charge 250 pays et 154 devises. Appuyez sur le bouton pays en haut, choisissez votre pays : devise et langue se mettent à jour. Adrar est disponible en Algérie uniquement.",
+      localProblem: "Chaque problème a une solution : découpez-le, commencez par ce que vous pouvez faire aujourd’hui, demandez de l’aide à une personne de confiance, et avancez d’un petit pas chaque jour.",
+      localVoice: "Pour arrêter la voix : appuyez sur «⏹ أوقف الصوت» dans «حسابي» ou dans l’assistant. L’accueil parle une seule fois au premier appui.",
+      localBg: "Pour changer le fond : appuyez sur «🎨 بدل الخلفية» à l’accueil et choisissez. Le changement est automatique toutes les 5 secondes ; vous pouvez l’arrêter et revenir à l’original.",
+      localBgStop: "Changement automatique arrêté ✅ Vous pouvez le relancer depuis «حسابي» ← «تغيير الخلفية», ou choisir un fond fixe.",
+      localFallback: "Je suis l’assistant Khadamati. Posez-moi une question sur l’inscription, la réservation, les prix, les pays ou un problème positif.",
+      micUnsupported: "Le micro n’est pas pris en charge dans ce navigateur. Écrivez votre question.",
+      micError: "Je n’ai pas bien entendu. Réessayez ou écrivez votre question.",
+      thinking: "Je réfléchis…",
+    },
+    en: {
+      title: "Khadamati assistant", sub: "Listens and answers out loud · all languages",
+      stop: "Stop voice", close: "Close", mic: "Speak", send: "Send",
+      placeholder: "Type your question…",
+      note: "Customers are 100% free. A craftsman pays one small amount at first entry only if the admin turns payment on.",
+      askTitle: "Khadamati assistant", askSub: "Registration, booking, prices and countries",
+      askCta: "Ask now", bgPill: "Change background", bgQuick: "🎨 Change background",
+      welcome: "Hello 👋 I am the Khadamati assistant. Ask me how to register as a craftsman, how to book, prices, countries, or any positive problem. I answer out loud in all languages, Arabic first.",
+      quick: [
+        { label: "Register as craftsman", text: "How do I register as a craftsman?" },
+        { label: "How to book", text: "How do I book a craftsman?" },
+        { label: "Plumber price", text: "What is the price of a plumber?" },
+        { label: "I have a problem", text: "I have a problem at work" },
+        { label: "What is Khadamati?", text: "What is Khadamati?" },
+      ],
+      bgTitle: "Background", bgSub: "Free built-in Algerian and world scenes",
+      bgNote: "It changes automatically every 5 seconds. Choose a background, stop the change, or restore the original — your choice is saved on this device.",
+      bgAutoStop: "⏸ Stop automatic change", bgAutoStart: "▶ Start automatic change",
+      bgOn: "Automatic change is on every 5 seconds", bgOff: "Automatic change is stopped",
+      bgReset: "↩ Restore original background", bgSaved: "Background saved on your device ✅",
+      bgChanged: "Background changed to {name}. It is saved on your device; restore the original from «حسابي» ← «تغيير الخلفية».",
+      localRegister: "To register as a craftsman: open «حسابي» (or «سجّل كمهني»), create an account, then in «حسابي» scroll to «ملفي المهني», fill the name, service, city, price and WhatsApp, accept the terms and tap «تسجيل خدمتي». Customers are free; a craftsman pays one small amount at first entry only if the admin turns payment on.",
+      localBooking: "To book: open «الحرفيين», choose the service and city, tap «احجز الآن», enter your name, phone, address, date and time, then «تأكيد الحجز». Booking is free for the customer.",
+      localPrice: "Prices start from 1500 DZD and vary by service and city. Booking is free; you pay the craftsman after you agree.",
+      localCountry: "Khadamati supports 250 countries and 154 currencies. Tap the country button at the top, choose your country, and the currency and language update. Adrar is available inside Algeria only.",
+      localProblem: "Every problem has a solution: break it into small parts, start with what you can do today, ask someone you trust for help, and take one small step every day.",
+      localVoice: "To stop the voice: tap «⏹ أوقف الصوت» in «حسابي» or inside the assistant. The greeting speaks once on the first tap.",
+      localBg: "To change the background: tap «🎨 بدل الخلفية» on Home and choose. It changes automatically every 5 seconds; you can stop it and restore the original.",
+      localBgStop: "Automatic background change stopped ✅ You can restart it from «حسابي» ← «تغيير الخلفية», or pick a fixed background.",
+      localFallback: "I am the Khadamati assistant. Ask me about registration, booking, prices, countries, or a positive problem.",
+      micUnsupported: "The microphone is not supported in this browser. Please type your question.",
+      micError: "I did not hear you well. Try again or type your question.",
+      thinking: "Thinking…",
+    },
+    es: {
+      title: "Asistente Khadamati", sub: "Te escucha y responde en voz alta · todos los idiomas",
+      stop: "Parar voz", close: "Cerrar", mic: "Hablar", send: "Enviar",
+      placeholder: "Escribe tu pregunta…",
+      note: "Los clientes son 100 % gratis. El profesional paga un pequeño importe solo al primer acceso si el administrador activa el pago.",
+      askTitle: "Asistente Khadamati", askSub: "Registro, reservas, precios y países",
+      askCta: "Preguntar", bgPill: "Cambiar fondo", bgQuick: "🎨 Cambiar fondo",
+      welcome: "Hola 👋 soy el asistente Khadamati. Pregúntame cómo registrarte como profesional, cómo reservar, precios, países o un problema positivo. Respondo en voz alta en todos los idiomas, el árabe primero.",
+      quick: [
+        { label: "Registro profesional", text: "¿Cómo me registro como profesional?" },
+        { label: "Cómo reservar", text: "¿Cómo reservo un profesional?" },
+        { label: "Precio fontanero", text: "¿Cuál es el precio de un fontanero?" },
+        { label: "Tengo un problema", text: "Tengo un problema en el trabajo" },
+        { label: "¿Qué es Khadamati?", text: "¿Qué es Khadamati?" },
+      ],
+      bgTitle: "Fondo", bgSub: "Fondos argelinos y del mundo gratis e integrados",
+      bgNote: "Cambia solo cada 5 segundos. Elige un fondo, detén el cambio o vuelve al original; la elección se guarda en tu dispositivo.",
+      bgAutoStop: "⏸ Detener cambio automático", bgAutoStart: "▶ Activar cambio automático",
+      bgOn: "Cambio automático activo cada 5 segundos", bgOff: "Cambio automático detenido",
+      bgReset: "↩ Volver al fondo original", bgSaved: "Fondo guardado en tu dispositivo ✅",
+      bgChanged: "Fondo cambiado a {name}. Se guardó en tu dispositivo; vuelve al original desde «حسابي» ← «تغيير الخلفية».",
+      localRegister: "Para registrarte: abre «حسابي» (o «سجّل كمهني»), crea una cuenta y en «حسابي» baja a «ملفي المهني»; escribe nombre, servicio, ciudad, precio y WhatsApp, acepta las condiciones y toca «تسجيل خدمتي». Los clientes son gratis; el profesional paga un pequeño importe solo al primer acceso si el admin activa el pago.",
+      localBooking: "Para reservar: abre «الحرفيين», elige servicio y ciudad, toca «احجز الآن», escribe nombre, teléfono, dirección, fecha y hora, y toca «تأكيد الحجز». La reserva es gratis.",
+      localPrice: "Los precios empiezan en 1500 DZD y varían según servicio y ciudad. La reserva es gratis; pagas al profesional tras acordar.",
+      localCountry: "Khadamati admite 250 países y 154 monedas. Toca el botón de país arriba, elige tu país y se actualizan moneda e idioma. Adrar solo está disponible en Argelia.",
+      localProblem: "Todo problema tiene solución: divídelo, empieza por lo que puedes hoy, pide ayuda a alguien de confianza y da un paso pequeño cada día.",
+      localVoice: "Para parar la voz: toca «⏹ أوقف الصوت» en «حسابي» o en el asistente. El saludo habla una vez al primer toque.",
+      localBg: "Para cambiar el fondo: toca «🎨 بدل الخلفية» en Inicio y elige. Cambia solo cada 5 segundos; puedes pararlo y volver al original.",
+      localBgStop: "Cambio automático detenido ✅ Puedes reactivarlo desde «حسابي» ← «تغيير الخلفية», o elegir un fondo fijo.",
+      localFallback: "Soy el asistente Khadamati. Pregúntame por registro, reservas, precios, países o un problema positivo.",
+      micUnsupported: "El micrófono no es compatible con este navegador. Escribe tu pregunta.",
+      micError: "No te he oído bien. Inténtalo otra vez o escribe tu pregunta.",
+      thinking: "Pensando…",
+    },
+    de: {
+      title: "Khadamati-Assistent", sub: "Hört zu und antwortet laut · alle Sprachen",
+      stop: "Stimme stoppen", close: "Schließen", mic: "Sprechen", send: "Senden",
+      placeholder: "Schreiben Sie Ihre Frage…",
+      note: "Kunden sind 100 % kostenlos. Handwerker zahlen nur beim ersten Eintritt einen kleinen Betrag, wenn der Administrator die Zahlung aktiviert.",
+      askTitle: "Khadamati-Assistent", askSub: "Registrierung, Buchung, Preise und Länder",
+      askCta: "Fragen", bgPill: "Hintergrund ändern", bgQuick: "🎨 Hintergrund ändern",
+      welcome: "Hallo 👋 ich bin der Khadamati-Assistent. Fragen Sie mich zur Handwerker-Registrierung, Buchung, Preisen, Ländern oder einem positiven Problem. Ich antworte laut in allen Sprachen, Arabisch zuerst.",
+      quick: [
+        { label: "Handwerker werden", text: "Wie registriere ich mich als Handwerker?" },
+        { label: "Buchen", text: "Wie buche ich einen Handwerker?" },
+        { label: "Klempner-Preis", text: "Was kostet ein Klempner?" },
+        { label: "Ich habe ein Problem", text: "Ich habe ein Problem bei der Arbeit" },
+        { label: "Was ist Khadamati?", text: "Was ist Khadamati?" },
+      ],
+      bgTitle: "Hintergrund", bgSub: "Kostenlose integrierte Motive aus Algerien und der Welt",
+      bgNote: "Automatischer Wechsel alle 5 Sekunden. Wählen Sie ein Motiv, stoppen Sie den Wechsel oder kehren Sie zum Original zurück — die Auswahl wird auf Ihrem Gerät gespeichert.",
+      bgAutoStop: "⏸ Automatischen Wechsel stoppen", bgAutoStart: "▶ Automatischen Wechsel starten",
+      bgOn: "Automatischer Wechsel alle 5 Sekunden aktiv", bgOff: "Automatischer Wechsel gestoppt",
+      bgReset: "↩ Originalhintergrund wiederherstellen", bgSaved: "Hintergrund auf Ihrem Gerät gespeichert ✅",
+      bgChanged: "Hintergrund geändert zu {name}. Er ist auf Ihrem Gerät gespeichert; zum Original zurück über «حسابي» ← «تغيير الخلفية».",
+      localRegister: "So werden Sie Handwerker: Öffnen Sie «حسابي» (oder «سجّل كمهني»), erstellen Sie ein Konto, dann in «حسابي» zu «ملفي المهني» scrollen, Name, Service, Stadt, Preis und WhatsApp ausfüllen, Bedingungen akzeptieren und «تسجيل خدمتي» tippen. Kunden sind kostenlos; Handwerker zahlen nur beim ersten Eintritt einen kleinen Betrag, wenn der Admin die Zahlung aktiviert.",
+      localBooking: "So buchen Sie: «الحرفيين» öffnen, Service und Stadt wählen, «احجز الآن» tippen, Name, Telefon, Adresse, Datum und Uhrzeit eingeben, dann «تأكيد الحجز». Die Buchung ist kostenlos.",
+      localPrice: "Preise ab 1500 DZD, je nach Service und Stadt. Die Buchung ist kostenlos; Sie zahlen den Handwerker nach der Einigung.",
+      localCountry: "Khadamati unterstützt 250 Länder und 154 Währungen. Tippen Sie oben auf das Land, wählen Sie Ihr Land; Währung und Sprache werden aktualisiert. Adrar gibt es nur in Algerien.",
+      localProblem: "Jedes Problem hat eine Lösung: teilen Sie es, beginnen Sie mit dem, was heute geht, bitten Sie eine vertraute Person um Hilfe und machen Sie täglich einen kleinen Schritt.",
+      localVoice: "Stimme stoppen: «⏹ أوقف الصوت» in «حسابي» oder im Assistenten tippen. Die Begrüßung spricht einmal beim ersten Tippen.",
+      localBg: "Hintergrund ändern: «🎨 بدل الخلفية» auf Start tippen und wählen. Der Wechsel erfolgt alle 5 Sekunden; Sie können ihn stoppen und das Original wiederherstellen.",
+      localBgStop: "Automatischer Wechsel gestoppt ✅ Sie können ihn über «حسابي» ← «تغيير الخلفية» neu starten oder ein festes Hintergrundbild wählen.",
+      localFallback: "Ich bin der Khadamati-Assistent. Fragen Sie zu Registrierung, Buchung, Preisen, Ländern oder einem positiven Problem.",
+      micUnsupported: "Das Mikrofon wird in diesem Browser nicht unterstützt. Bitte schreiben Sie Ihre Frage.",
+      micError: "Ich habe Sie nicht gut gehört. Versuchen Sie es erneut oder schreiben Sie.",
+      thinking: "Denke nach…",
+    },
+    it: {
+      title: "Assistente Khadamati", sub: "Ti ascolta e risponde a voce · tutte le lingue",
+      stop: "Ferma voce", close: "Chiudi", mic: "Parla", send: "Invia",
+      placeholder: "Scrivi la tua domanda…",
+      note: "I clienti sono gratuiti al 100%. L’artigiano paga un piccolo importo solo al primo accesso se l’amministratore attiva il pagamento.",
+      askTitle: "Assistente Khadamati", askSub: "Registrazione, prenotazioni, prezzi e paesi",
+      askCta: "Chiedi", bgPill: "Cambia sfondo", bgQuick: "🎨 Cambia sfondo",
+      welcome: "Ciao 👋 sono l’assistente Khadamati. Chiedimi come registrarti come artigiano, come prenotare, i prezzi, i paesi o un problema positivo. Rispondo a voce in tutte le lingue, l’arabo per primo.",
+      quick: [
+        { label: "Diventa artigiano", text: "Come mi registro come artigiano?" },
+        { label: "Come prenotare", text: "Come prenoto un artigiano?" },
+        { label: "Prezzo idraulico", text: "Qual è il prezzo di un idraulico?" },
+        { label: "Ho un problema", text: "Ho un problema al lavoro" },
+        { label: "Cos’è Khadamati?", text: "Cos’è Khadamati?" },
+      ],
+      bgTitle: "Sfondo", bgSub: "Sfondi algerini e mondiali gratuiti e integrati",
+      bgNote: "Cambia da solo ogni 5 secondi. Scegli uno sfondo, ferma il cambio o torna all’originale — la scelta è salvata sul dispositivo.",
+      bgAutoStop: "⏸ Ferma cambio automatico", bgAutoStart: "▶ Avvia cambio automatico",
+      bgOn: "Cambio automatico attivo ogni 5 secondi", bgOff: "Cambio automatico fermo",
+      bgReset: "↩ Torna allo sfondo originale", bgSaved: "Sfondo salvato sul dispositivo ✅",
+      bgChanged: "Sfondo cambiato in {name}. È salvato sul dispositivo; torna all’originale da «حسابي» ← «تغيير الخلفية».",
+      localRegister: "Per registrarti: apri «حسابي» (o «سجّل كمهني»), crea un account, poi in «حسابي» vai a «ملفي المهني»; inserisci nome, servizio, città, prezzo e WhatsApp, accetta i termini e tocca «تسجيل خدمتي». I clienti sono gratis; l’artigiano paga un piccolo importo solo al primo accesso se l’admin attiva il pagamento.",
+      localBooking: "Per prenotare: apri «الحرفيين», scegli servizio e città, tocca «احجز الآن», inserisci nome, telefono, indirizzo, data e ora, poi «تأكيد الحجز». La prenotazione è gratis.",
+      localPrice: "I prezzi partono da 1500 DZD e variano per servizio e città. La prenotazione è gratis; paghi l’artigiano dopo l’accordo.",
+      localCountry: "Khadamati supporta 250 paesi e 154 valute. Tocca il pulsante paese in alto, scegli il paese e valuta e lingua si aggiornano. Adrar è disponibile solo in Algeria.",
+      localProblem: "Ogni problema ha una soluzione: dividilo, inizia da ciò che puoi oggi, chiedi aiuto a una persona fidata e fai un piccolo passo ogni giorno.",
+      localVoice: "Per fermare la voce: tocca «⏹ أوقف الصوت» in «حسابي» o nell’assistente. Il saluto parla una volta al primo tocco.",
+      localBg: "Per cambiare sfondo: tocca «🎨 بدل الخلفية» in Home e scegli. Cambia ogni 5 secondi; puoi fermarlo e tornare all’originale.",
+      localBgStop: "Cambio automatico fermato ✅ Puoi riavviarlo da «حسابي» ← «تغيير الخلفية», o scegliere uno sfondo fisso.",
+      localFallback: "Sono l’assistente Khadamati. Chiedi di registrazione, prenotazioni, prezzi, paesi o un problema positivo.",
+      micUnsupported: "Il microfono non è supportato in questo browser. Scrivi la domanda.",
+      micError: "Non ho sentito bene. Riprova o scrivi la domanda.",
+      thinking: "Sto pensando…",
+    },
+    tr: {
+      title: "Khadamati asistanı", sub: "Sizi dinler ve sesli yanıtlar · tüm diller",
+      stop: "Sesi durdur", close: "Kapat", mic: "Konuş", send: "Gönder",
+      placeholder: "Sorunuzu yazın…",
+      note: "Müşteriler %100 ücretsizdir. Usta, yönetici ödemeyi açtıysa yalnızca ilk girişte küçük bir tutar öder.",
+      askTitle: "Khadamati asistanı", askSub: "Kayıt, rezervasyon, fiyatlar ve ülkeler",
+      askCta: "Sor", bgPill: "Arka planı değiştir", bgQuick: "🎨 Arka planı değiştir",
+      welcome: "Merhaba 👋 ben Khadamati asistanıyım. Usta kaydı, rezervasyon, fiyatlar, ülkeler veya olumlu bir problem hakkında sorun. Tüm dillerde sesli yanıtlarım, önce Arapça.",
+      quick: [
+        { label: "Usta olmak", text: "Usta olarak nasıl kaydolurum?" },
+        { label: "Nasıl rezervasyon", text: "Nasıl usta rezervasyonu yaparım?" },
+        { label: "Tesisatçı fiyatı", text: "Tesisatçı fiyatı nedir?" },
+        { label: "Bir problemim var", text: "İşte bir problemim var" },
+        { label: "Khadamati nedir?", text: "Khadamati nedir?" },
+      ],
+      bgTitle: "Arka plan", bgSub: "Cezayir ve dünyadan ücretsiz yerleşik görseller",
+      bgNote: "Her 5 saniyede otomatik değişir. Bir arka plan seçin, değişimi durdurun veya orijinale dönün — seçim cihazınızda saklanır.",
+      bgAutoStop: "⏸ Otomatik değişimi durdur", bgAutoStart: "▶ Otomatik değişimi başlat",
+      bgOn: "Otomatik değişim her 5 saniyede açık", bgOff: "Otomatik değişim durduruldu",
+      bgReset: "↩ Orijinal arka plana dön", bgSaved: "Arka plan cihazınıza kaydedildi ✅",
+      bgChanged: "Arka plan {name} olarak değiştirildi. Cihazınızda kaydedildi; «حسابي» ← «تغيير الخلفية» ile orijinale dönebilirsiniz.",
+      localRegister: "Usta olmak için: «حسابي» (veya «سجّل كمهني») açın, hesap oluşturun, sonra «حسابي» içinde «ملفي المهني» bölümüne inin; ad, hizmet, şehir, fiyat ve WhatsApp girin, koşulları kabul edin ve «تسجيل خدمتي» düğmesine dokunun. Müşteriler ücretsizdir; usta yalnızca ilk girişte küçük bir tutar öder.",
+      localBooking: "Rezervasyon için: «الحرفيين» açın, hizmet ve şehir seçin, «احجز الآن» düğmesine dokunun; ad, telefon, adres, tarih ve saat girin, sonra «تأكيد الحجز». Rezervasyon ücretsizdir.",
+      localPrice: "Fiyatlar 1500 DZD’den başlar; hizmete ve şehre göre değişir. Rezervasyon ücretsizdir; ustaya anlaştıktan sonra ödersiniz.",
+      localCountry: "Khadamati 250 ülke ve 154 para birimini destekler. Üstteki ülke düğmesine dokunun, ülkenizi seçin; para birimi ve dil güncellenir. Adrar yalnızca Cezayir’de geçerlidir.",
+      localProblem: "Her problemin bir çözümü var: küçük parçalara bölün, bugün yapabileceğinizle başlayın, güvendiğiniz birinden yardım isteyin ve her gün küçük bir adım atın.",
+      localVoice: "Sesi durdurmak için: «حسابي» veya asistan içinde «⏹ أوقف الصوت» düğmesine dokunun. Karşılama ilk dokunuşta bir kez konuşur.",
+      localBg: "Arka planı değiştirmek için: Ana Sayfa’da «🎨 بدل الخلفية» düğmesine dokunun ve seçin. Her 5 saniyede değişir; durdurabilir ve orijinale dönebilirsiniz.",
+      localBgStop: "Otomatik değişim durduruldu ✅ «حسابي» ← «تغيير الخلفية» üzerinden yeniden başlatabilir veya sabit bir arka plan seçebilirsiniz.",
+      localFallback: "Ben Khadamati asistanıyım. Kayıt, rezervasyon, fiyatlar, ülkeler veya olumlu bir problem hakkında sorun.",
+      micUnsupported: "Mikrofon bu tarayıcıda desteklenmiyor. Lütfen sorunuzu yazın.",
+      micError: "Sizi iyi duyamadım. Tekrar deneyin veya sorunuzu yazın.",
+      thinking: "Düşünüyorum…",
+    },
+    pt: {
+      title: "Assistente Khadamati", sub: "Ouve e responde em voz alta · todos os idiomas",
+      stop: "Parar voz", close: "Fechar", mic: "Falar", send: "Enviar",
+      placeholder: "Escreva sua pergunta…",
+      note: "Os clientes são 100% grátis. O profissional paga um pequeno valor apenas no primeiro acesso se o administrador ativar o pagamento.",
+      askTitle: "Assistente Khadamati", askSub: "Registro, reservas, preços e países",
+      askCta: "Perguntar", bgPill: "Mudar fundo", bgQuick: "🎨 Mudar fundo",
+      welcome: "Olá 👋 sou o assistente Khadamati. Pergunte como se registrar como profissional, como reservar, preços, países ou um problema positivo. Respondo em voz alta em todos os idiomas, árabe primeiro.",
+      quick: [
+        { label: "Ser profissional", text: "Como me registro como profissional?" },
+        { label: "Como reservar", text: "Como reservo um profissional?" },
+        { label: "Preço encanador", text: "Qual é o preço de um encanador?" },
+        { label: "Tenho um problema", text: "Tenho um problema no trabalho" },
+        { label: "O que é Khadamati?", text: "O que é Khadamati?" },
+      ],
+      bgTitle: "Fundo", bgSub: "Fundos argelinos e mundiais grátis e integrados",
+      bgNote: "Muda sozinho a cada 5 segundos. Escolha um fundo, pare a mudança ou volte ao original — a escolha fica salva no dispositivo.",
+      bgAutoStop: "⏸ Parar mudança automática", bgAutoStart: "▶ Iniciar mudança automática",
+      bgOn: "Mudança automática ativa a cada 5 segundos", bgOff: "Mudança automática parada",
+      bgReset: "↩ Voltar ao fundo original", bgSaved: "Fundo salvo no seu dispositivo ✅",
+      bgChanged: "Fundo alterado para {name}. Foi guardado no dispositivo; volte ao original em «حسابي» ← «تغيير الخلفية».",
+      localRegister: "Para se registrar: abra «حسابي» (ou «سجّل كمهني»), crie uma conta e em «حسابي» desça até «ملفي المهني»; preencha nome, serviço, cidade, preço e WhatsApp, aceite os termos e toque em «تسجيل خدمتي». Os clientes são grátis; o profissional paga um pequeno valor apenas no primeiro acesso se o admin ativar o pagamento.",
+      localBooking: "Para reservar: abra «الحرفيين», escolha o serviço e a cidade, toque em «احجز الآن», informe nome, telefone, endereço, data e hora, e toque em «تأكيد الحجز». A reserva é grátis.",
+      localPrice: "Os preços começam em 1500 DZD e variam por serviço e cidade. A reserva é grátis; paga ao profissional após combinar.",
+      localCountry: "Khadamati suporta 250 países e 154 moedas. Toque no botão de país no topo, escolha seu país e a moeda e o idioma são atualizados. Adrar só está disponível na Argélia.",
+      localProblem: "Todo problema tem solução: divida em partes, comece pelo que pode hoje, peça ajuda a alguém de confiança e dê um pequeno passo por dia.",
+      localVoice: "Para parar a voz: toque em «⏹ أوقف الصوت» em «حسابي» ou no assistente. A saudação fala uma vez no primeiro toque.",
+      localBg: "Para mudar o fundo: toque em «🎨 بدل الخلفية» no Início e escolha. Muda a cada 5 segundos; pode parar e voltar ao original.",
+      localBgStop: "Mudança automática parada ✅ Pode reiniciá-la em «حسابي» ← «تغيير الخلفية», ou escolher um fundo fixo.",
+      localFallback: "Sou o assistente Khadamati. Pergunte sobre registro, reservas, preços, países ou um problema positivo.",
+      micUnsupported: "O microfone não é compatível com este navegador. Escreva sua pergunta.",
+      micError: "Não ouvi bem. Tente novamente ou escreva sua pergunta.",
+      thinking: "Pensando…",
+    },
+  };
+
+  const state = {
+    messages: [],
+    history: [],
+    busy: false,
+    lastSpoken: "",
+    recognition: null,
+    lastPath: location.pathname,
+  };
+
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+  const shell = () => window.KhadamatiShell;
+
+  function lang() {
+    const value = String(document.documentElement.lang || "").toLowerCase();
+    for (const code of ["fr", "en", "es", "de", "it", "tr", "pt"]) {
+      if (value.startsWith(code)) return code;
+    }
+    if (value.startsWith("ar")) return "ar";
+    try {
+      const region = JSON.parse(localStorage.getItem("khadamati.region-settings") || "{}");
+      const code = String(region.languageCode || "").toLowerCase();
+      if (code.startsWith("fr")) return "fr";
+      if (code.startsWith("eng") || code.startsWith("en")) return "en";
+      if (code.startsWith("spa") || code.startsWith("es")) return "es";
+      if (code.startsWith("deu") || code.startsWith("de")) return "de";
+      if (code.startsWith("ita") || code.startsWith("it")) return "it";
+      if (code.startsWith("tur") || code.startsWith("tr")) return "tr";
+      if (code.startsWith("por") || code.startsWith("pt")) return "pt";
+    } catch (_error) { /* storage unavailable */ }
+    return "ar";
+  }
+
+  function copy() { return COPY[lang()] || COPY.ar; }
+  function isHome() { return location.pathname === "/" || location.pathname === ""; }
+  function normalizeLang(value) {
+    const code = String(value || "").toLowerCase();
+    for (const key of ["ar", "fr", "en", "es", "de", "it", "tr", "pt"]) {
+      if (code.startsWith(key)) return key;
+    }
+    return lang();
+  }
+  function currentBackground() { return document.body.dataset.khBg || "original"; }
+  function backgroundLabel(id) {
+    const api = shell();
+    if (api && typeof api.bgLabel === "function") return api.bgLabel(id);
+    return id;
+  }
+
+  /* --------------------------------------------------------------- speaking */
+  function speak(text, language) {
+    if (localStorage.getItem(MUTED_KEY) === "1") return;
+    const clean = String(text || "").replace(/[*_`#]/g, "").replace(/\s+/g, " ").trim();
+    if (!clean || clean === state.lastSpoken) return;
+    state.lastSpoken = clean;
+    const code = normalizeLang(language);
+    const api = shell();
+    if (api && typeof api.speak === "function") {
+      api.speak(clean, { lang: code, interrupt: true });
+      return;
+    }
+    try {
+      if (!("speechSynthesis" in window)) return;
+      const utterance = new SpeechSynthesisUtterance(clean);
+      utterance.lang = LOCALES[code] || LOCALES[lang()];
+      utterance.rate = 0.94;
+      utterance.pitch = 0.84;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utterance);
+    } catch (_error) { /* speech unavailable */ }
+  }
+
+  function stopSpeech() {
+    const api = shell();
+    if (api && typeof api.stopSpeech === "function") api.stopSpeech();
+    else {
+      try { window.speechSynthesis?.cancel(); } catch (_error) { /* ignore */ }
+    }
+  }
+
+  /* ------------------------------------------------------------------ sheet */
+  function ensureSheet() {
+    if (document.getElementById("kh-sheet-root")) return;
+    const c = copy();
+    const root = document.createElement("div");
+    root.id = "kh-sheet-root";
+    root.className = "kh-sheet-root";
+    root.setAttribute("aria-hidden", "true");
+    root.innerHTML = `
+      <div class="kh-sheet-backdrop" data-kh-sheet-close></div>
+      <section class="kh-sheet" role="dialog" aria-modal="true" aria-labelledby="kh-sheet-title">
+        <header class="kh-sheet-head">
+          <span class="kh-sheet-avatar" aria-hidden="true">${ICON.bot}</span>
+          <div class="kh-sheet-title">
+            <strong id="kh-sheet-title">${c.title}</strong>
+            <small id="kh-sheet-sub">${c.sub}</small>
+          </div>
+          <button type="button" class="kh-icon-btn" data-kh-stop aria-label="${c.stop}" title="${c.stop}">${ICON.stop}</button>
+          <button type="button" class="kh-icon-btn" data-kh-sheet-close aria-label="${c.close}" title="${c.close}">${ICON.close}</button>
+        </header>
+        <div class="kh-sheet-body" id="kh-sheet-messages" role="log" aria-live="polite"></div>
+        <div class="kh-quick" id="kh-sheet-quick"></div>
+        <form class="kh-compose" id="kh-sheet-form" autocomplete="off">
+          <button type="button" class="kh-mic" data-kh-mic aria-label="${c.mic}" title="${c.mic}">${ICON.mic}</button>
+          <input id="kh-sheet-input" type="text" inputmode="text" enterkeyhint="send" placeholder="${c.placeholder}" aria-label="${c.placeholder}" />
+          <button type="submit" class="kh-send" data-kh-send aria-label="${c.send}" title="${c.send}">${ICON.send}</button>
+        </form>
+        <p class="kh-sheet-note" id="kh-sheet-note">${c.note}</p>
+      </section>`;
+    document.body.appendChild(root);
+
+    root.addEventListener("click", (event) => {
+      if (event.target.closest("[data-kh-sheet-close]")) closeSheet();
+      if (event.target.closest("[data-kh-stop]")) stopSpeech();
+    });
+    const form = $("#kh-sheet-form", root);
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = $("#kh-sheet-input", root);
+      const value = input.value;
+      input.value = "";
+      send(value);
+    });
+    $("[data-kh-mic]", root).addEventListener("click", startListening);
+    $("#kh-sheet-quick", root).addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.hasAttribute("data-kh-bg-quick")) {
+        openBgPanel();
+        return;
+      }
+      const text = button.getAttribute("data-kh-quick-text") || button.textContent || "";
+      if (text) send(text);
+    });
+  }
+
+  function openSheet(prefill) {
+    ensureSheet();
+    const root = document.getElementById("kh-sheet-root");
+    if (!root) return;
+    root.classList.add("is-mounted");
+    void root.offsetWidth;
+    root.classList.add("is-open");
+    root.setAttribute("aria-hidden", "false");
+    syncScrollLock();
+    refreshSheetCopy();
+    if (!state.messages.length) addWelcome();
+    updateQuickVisibility();
+    const input = $("#kh-sheet-input", root);
+    if (prefill) {
+      setTimeout(() => send(prefill), 120);
+    } else {
+      setTimeout(() => {
+        try { input.focus({ preventScroll: true }); } catch (_error) { input.focus(); }
+      }, 340);
+    }
+  }
+
+  function closeSheet() {
+    const root = document.getElementById("kh-sheet-root");
+    if (!root) return;
+    root.classList.remove("is-open");
+    root.setAttribute("aria-hidden", "true");
+    const input = $("#kh-sheet-input", root);
+    if (input) input.blur();
+    syncScrollLock();
+    window.setTimeout(() => {
+      if (!root.classList.contains("is-open")) root.classList.remove("is-mounted");
+    }, 380);
+  }
+
+  function sheetOpen() {
+    return !!document.querySelector(".kh-sheet-root.is-open");
+  }
+
+  function syncScrollLock() {
+    const locked = sheetOpen();
+    document.documentElement.style.overflow = locked ? "hidden" : "";
+    document.body.classList.toggle("kh-sheet-open", locked);
+  }
+
+  function addWelcome() {
+    const c = copy();
+    addMessage("bot", c.welcome);
+    renderQuick();
+  }
+
+  function formatReply(text) {
+    return String(text || "")
+      .replace(/\s+(?=[٠-٩]+\))/g, "\n")
+      .replace(/\s+(?=\d+\))/g, "\n")
+      .replace(/\s+(?=•)/g, "\n")
+      .trim();
+  }
+
+  function addMessage(role, text) {
+    const body = $("#kh-sheet-messages");
+    if (!body) return null;
+    const node = document.createElement("div");
+    node.className = "kh-msg " + (role === "user" ? "user" : "bot");
+    const value = role === "user" ? String(text || "") : formatReply(text);
+    node.textContent = value;
+    body.appendChild(node);
+    state.messages.push({ role, text: value });
+    updateQuickVisibility();
+    requestAnimationFrame(() => {
+      const bodyRect = body.getBoundingClientRect();
+      const nodeRect = node.getBoundingClientRect();
+      if (nodeRect.height > bodyRect.height - 24) {
+        body.scrollTop = nodeRect.top - bodyRect.top + body.scrollTop - 8;
+      } else {
+        body.scrollTop = body.scrollHeight;
+      }
+    });
+    return node;
+  }
+
+  function showTyping() {
+    const body = $("#kh-sheet-messages");
+    if (!body) return null;
+    const node = document.createElement("div");
+    node.className = "kh-msg bot typing";
+    node.innerHTML = "<i></i><i></i><i></i>";
+    body.appendChild(node);
+    body.scrollTop = body.scrollHeight;
+    return node;
+  }
+
+  function updateQuickVisibility() {
+    const wrap = $("#kh-sheet-quick");
+    if (!wrap) return;
+    wrap.style.display = state.messages.some((message) => message.role === "user") ? "none" : "flex";
+  }
+
+  function setBusy(value) {
+    state.busy = value;
+    const sendButton = $("[data-kh-send]");
+    if (sendButton) sendButton.disabled = value;
+    const body = $("#kh-sheet-messages");
+    if (body) body.setAttribute("aria-busy", value ? "true" : "false");
+  }
+
+  function renderQuick() {
+    const wrap = $("#kh-sheet-quick");
+    if (!wrap) return;
+    const c = copy();
+    wrap.replaceChildren();
+    (c.quick || []).forEach((item) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = item.label;
+      button.setAttribute("data-kh-quick-text", item.text);
+      wrap.appendChild(button);
+    });
+    const bg = document.createElement("button");
+    bg.type = "button";
+    bg.textContent = c.bgQuick;
+    bg.setAttribute("data-kh-bg-quick", "1");
+    wrap.appendChild(bg);
+  }
+
+  function refreshSheetCopy() {
+    const root = document.getElementById("kh-sheet-root");
+    if (!root) return;
+    const c = copy();
+    const title = $("#kh-sheet-title", root);
+    const sub = $("#kh-sheet-sub", root);
+    const input = $("#kh-sheet-input", root);
+    const note = $("#kh-sheet-note", root);
+    const stop = $("[data-kh-stop]", root);
+    const close = $("[data-kh-sheet-close]", root);
+    const mic = $("[data-kh-mic]", root);
+    const send = $("[data-kh-send]", root);
+    if (title) title.textContent = c.title;
+    if (sub) sub.textContent = c.sub;
+    if (input) { input.placeholder = c.placeholder; input.setAttribute("aria-label", c.placeholder); }
+    if (note) note.textContent = c.note;
+    if (stop) { stop.setAttribute("aria-label", c.stop); stop.title = c.stop; }
+    if (close) { close.setAttribute("aria-label", c.close); close.title = c.close; }
+    if (mic) { mic.setAttribute("aria-label", c.mic); mic.title = c.mic; }
+    if (send) { send.setAttribute("aria-label", c.send); send.title = c.send; }
+    renderQuick();
+  }
+
+  async function askApi() {
+    const response = await fetch("/api/assistant/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: state.history.slice(-16), language: lang() }),
+    });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    return response.json();
+  }
+
+  async function send(text) {
+    const value = String(text || "").trim();
+    if (!value || state.busy) return;
+    ensureSheet();
+    setBusy(true);
+    addMessage("user", value);
+    state.history.push({ role: "user", content: value });
+    if (state.history.length > 16) state.history = state.history.slice(-16);
+    const wantsStopBg = /(خلفية|خلفيات|background|fond|fondo|sfondo|hintergrund|fundo)/i.test(value)
+      && /(أوقف|اوقف|وقف|كتم|stop|arrêter|arreter|parar|ferma|stoppen|durdur|mute)/i.test(value);
+    if (wantsStopBg) {
+      const api = shell();
+      if (api && typeof api.stopAutoBackground === "function") api.stopAutoBackground();
+      const stopReply = copy().localBgStop;
+      addMessage("bot", stopReply);
+      state.history.push({ role: "assistant", content: stopReply });
+      speak(stopReply, lang());
+      setBusy(false);
+      return;
+    }
+    const typing = showTyping();
+    let reply = "";
+    let language = lang();
+    try {
+      const data = await askApi();
+      if (typing) typing.remove();
+      reply = String(data.reply || "").trim() || localAnswer(value);
+      language = data.language || language;
+      if (data.background) {
+        const api = shell();
+        const requested = data.background === "next" ? "next" : data.background;
+        if (api && typeof api.applyBackground === "function") api.applyBackground(requested, { persist: true });
+        reply = copy().bgChanged.replace("{name}", backgroundLabel(currentBackground()));
+        updateBgUI();
+      }
+    } catch (_error) {
+      if (typing) typing.remove();
+      reply = localAnswer(value);
+    }
+    addMessage("bot", reply);
+    state.history.push({ role: "assistant", content: reply });
+    speak(reply, language);
+    setBusy(false);
+  }
+
+  function localAnswer(text) {
+    const q = String(text || "").toLowerCase();
+    const c = copy();
+    if (/(خلفية|خلفيات|background|fond|fondo|sfondo|hintergrund|fundo)/i.test(q)) {
+      if (/(أوقف|اوقف|وقف|stop|arrêter|arreter|parar|ferma|stoppen|durdur)/i.test(q)) {
+        const api = shell();
+        if (api && typeof api.stopAutoBackground === "function") api.stopAutoBackground();
+        return c.localBgStop;
+      }
+      const api = shell();
+      if (api && typeof api.applyBackground === "function") api.applyBackground("next", { persist: true });
+      updateBgUI();
+      return c.localBg;
+    }
+    if (/(نسجل|تسجيل|سجّل|register|inscri|registr|kayıt|kayit)/i.test(q)
+      && /(حرفي|artisan|craftsman|worker|usta|profissional|handwerker|artigiano)/i.test(q)) return c.localRegister;
+    if (/(حجز|احجز|booking|book|réserver|reserver|reserva|prenota|buchen|rezerv)/i.test(q)) return c.localBooking;
+    if (/(سعر|أسعار|بقداش|شحال|ثمن|prix|price|precio|preço|preco|preis|fiyat|cost)/i.test(q)) return c.localPrice;
+    if (/(دولة|دول|بلد|country|pays|país|pais|paese|land|ülke|ulke)/i.test(q)) return c.localCountry;
+    if (/(مشكل|مشكلة|problem|problème|probleme|problema|sorun)/i.test(q)) return c.localProblem;
+    if (/(صوت|voice|voix|voz|voce|stimme|ses)/i.test(q)) return c.localVoice;
+    return c.localFallback;
+  }
+
+  function startListening() {
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const button = $("[data-kh-mic]");
+    if (!Recognition) {
+      addMessage("bot", copy().micUnsupported);
+      return;
+    }
+    if (state.recognition) {
+      try { state.recognition.stop(); } catch (_error) { /* ignore */ }
+      return;
+    }
+    const recognition = new Recognition();
+    state.recognition = recognition;
+    recognition.lang = LOCALES[lang()] || "ar-DZ";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    button?.classList.add("is-listening");
+    recognition.onresult = (event) => {
+      const text = event.results?.[0]?.[0]?.transcript || "";
+      if (text) send(text);
+    };
+    recognition.onerror = () => addMessage("bot", copy().micError);
+    recognition.onend = () => {
+      button?.classList.remove("is-listening");
+      state.recognition = null;
+    };
+    try {
+      recognition.start();
+    } catch (_error) {
+      button?.classList.remove("is-listening");
+      state.recognition = null;
+      addMessage("bot", copy().micUnsupported);
+    }
+  }
+
+  /* ------------------------------------------------------- background sheet */
+  function ensureBgSheet() {
+    if (document.getElementById("kh-bg-root")) return;
+    const c = copy();
+    const api = shell();
+    const order = (api && Array.isArray(api.bgOrder) && api.bgOrder.length)
+      ? api.bgOrder
+      : ["original", "algeria", "desert", "sea", "mountains", "night", "islamic", "gradient", "morocco", "tunisia", "egypt", "saudi", "turkey", "france", "usa", "qatar", "uae"];
+    const emoji = (api && api.bgEmoji) || {};
+    const root = document.createElement("div");
+    root.id = "kh-bg-root";
+    root.className = "kh-sheet-root";
+    root.setAttribute("aria-hidden", "true");
+    root.innerHTML = `
+      <div class="kh-sheet-backdrop" data-kh-bg-close></div>
+      <section class="kh-sheet" role="dialog" aria-modal="true" aria-labelledby="kh-bg-title">
+        <header class="kh-sheet-head">
+          <span class="kh-sheet-avatar" aria-hidden="true">${ICON.palette}</span>
+          <div class="kh-sheet-title">
+            <strong id="kh-bg-title">${c.bgTitle}</strong>
+            <small>${c.bgSub}</small>
+          </div>
+          <button type="button" class="kh-icon-btn" data-kh-bg-close aria-label="${c.close}" title="${c.close}">${ICON.close}</button>
+        </header>
+        <div class="kh-bg-body">
+          <p class="kh-bg-note">${c.bgNote}</p>
+          <div class="kh-bg-actions">
+            <button type="button" class="kh-bg-auto" data-kh-bg-auto></button>
+            <button type="button" class="kh-bg-reset" data-kh-bg-reset>${c.bgReset}</button>
+          </div>
+          <p class="kh-bg-status" data-kh-bg-status></p>
+          <div class="kh-bg-grid">
+            ${order.map((id) => `<button type="button" class="kh-bg-choice" data-kh-bg-pick="${id}"><span class="kh-bg-emoji" aria-hidden="true">${emoji[id] || "🎨"}</span><span>${backgroundLabel(id)}</span></button>`).join("")}
+          </div>
+        </div>
+      </section>`;
+    document.body.appendChild(root);
+
+    root.addEventListener("click", (event) => {
+      if (event.target.closest("[data-kh-bg-close]")) { closeBgPanel(); return; }
+      const pick = event.target.closest("[data-kh-bg-pick]");
+      if (pick) {
+        const id = pick.getAttribute("data-kh-bg-pick");
+        const apiNow = shell();
+        if (apiNow && typeof apiNow.applyBackground === "function") apiNow.applyBackground(id, { persist: true });
+        updateBgUI();
+        const status = $("[data-kh-bg-status]", root);
+        if (status) status.textContent = copy().bgSaved;
+        return;
+      }
+      if (event.target.closest("[data-kh-bg-auto]")) { toggleAuto(); return; }
+      if (event.target.closest("[data-kh-bg-reset]")) {
+        const apiNow = shell();
+        if (apiNow && typeof apiNow.resetBackground === "function") apiNow.resetBackground();
+        updateBgUI();
+      }
+    });
+  }
+
+  function openBgPanel() {
+    closeSheet();
+    ensureBgSheet();
+    const root = document.getElementById("kh-bg-root");
+    if (!root) return;
+    root.classList.add("is-mounted");
+    void root.offsetWidth;
+    root.classList.add("is-open");
+    root.setAttribute("aria-hidden", "false");
+    syncScrollLock();
+    updateBgUI();
+  }
+
+  function closeBgPanel() {
+    const root = document.getElementById("kh-bg-root");
+    if (!root) return;
+    root.classList.remove("is-open");
+    root.setAttribute("aria-hidden", "true");
+    syncScrollLock();
+    window.setTimeout(() => {
+      if (!root.classList.contains("is-open")) root.classList.remove("is-mounted");
+    }, 380);
+  }
+
+  function toggleAuto() {
+    const api = shell();
+    if (!api) return;
+    if (typeof api.autoStopped === "function" && api.autoStopped()) {
+      if (typeof api.resumeAutoBackground === "function") api.resumeAutoBackground();
+    } else if (typeof api.stopAutoBackground === "function") {
+      api.stopAutoBackground();
+    }
+    updateBgUI();
+  }
+
+  function updateBgUI() {
+    const api = shell();
+    const current = currentBackground();
+    const stopped = api && typeof api.autoStopped === "function" ? api.autoStopped() : false;
+    const c = copy();
+    $$("[data-kh-bg-pick]").forEach((button) => {
+      button.classList.toggle("is-active", button.getAttribute("data-kh-bg-pick") === current);
+    });
+    const autoButton = $("[data-kh-bg-auto]");
+    if (autoButton) {
+      autoButton.textContent = stopped ? c.bgAutoStart : c.bgAutoStop;
+      autoButton.classList.toggle("kh-bg-auto-on", !stopped);
+    }
+    const status = $("[data-kh-bg-status]");
+    if (status) status.textContent = stopped ? c.bgOff : c.bgOn;
+    const pillName = $("[data-kh-bg-name]");
+    if (pillName) pillName.textContent = backgroundLabel(current);
+    const mini = $("[data-kh-bg-auto-mini]");
+    if (mini) {
+      mini.textContent = stopped ? "▶" : "⏸";
+      mini.setAttribute("aria-label", stopped ? c.bgAutoStart : c.bgAutoStop);
+      mini.title = stopped ? c.bgAutoStart : c.bgAutoStop;
+    }
+  }
+
+  /* --------------------------------------------------- first-screen ask bar */
+  function ensureAsk() {
+    let section = document.getElementById("khadamati-ask");
+    const main = $("main");
+    if (!isHome() || !main) {
+      if (section) section.remove();
+      return;
+    }
+    if (section && section.dataset.lang !== lang()) {
+      section.remove();
+      section = null;
+    }
+    if (!section) {
+      const c = copy();
+      section = document.createElement("section");
+      section.id = "khadamati-ask";
+      section.dataset.lang = lang();
+      section.setAttribute("aria-label", c.askTitle);
+      section.innerHTML = `
+        <button type="button" class="kh-ask" data-kh-open-assistant>
+          <span class="kh-ask-icon" aria-hidden="true">${ICON.chat}</span>
+          <span class="kh-ask-copy"><strong>${c.askTitle}</strong><small>${c.askSub}</small></span>
+          <span class="kh-ask-cta">${c.askCta}</span>
+        </button>
+        <div class="kh-ask-foot">
+          <button type="button" class="kh-bg-pill" data-kh-bg-open><span aria-hidden="true">🎨</span><span>${c.bgPill}</span><strong data-kh-bg-name>${backgroundLabel(currentBackground())}</strong></button>
+          <button type="button" class="kh-bg-auto-mini" data-kh-bg-auto-mini aria-label="${c.bgAutoStop}">⏸</button>
+        </div>`;
+    }
+    if (section.parentElement !== main) {
+      const target = document.getElementById("khadamati-home-assistants");
+      if (target && target.parentElement === main) main.insertBefore(section, target);
+      else main.prepend(section);
+    }
+    updateBgUI();
+  }
+
+  /* ------------------------------------------------------------- interaction */
+  function onClick(event) {
+    const open = event.target.closest("[data-kh-open-assistant]");
+    if (open) {
+      event.preventDefault();
+      event.stopPropagation();
+      openSheet();
+      return;
+    }
+    const service = event.target.closest("#khadamati-home-assistants a.k-service");
+    if (service && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      event.stopPropagation();
+      openSheet();
+      return;
+    }
+    const bgOpen = event.target.closest("[data-kh-bg-open]");
+    if (bgOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      openBgPanel();
+      return;
+    }
+    const bgMini = event.target.closest("[data-kh-bg-auto-mini]");
+    if (bgMini) {
+      event.preventDefault();
+      event.stopPropagation();
+      toggleAuto();
+    }
+  }
+
+  function routeTick() {
+    if (location.pathname !== state.lastPath) {
+      state.lastPath = location.pathname;
+      closeSheet();
+      closeBgPanel();
+      if (isHome()) window.scrollTo(0, 0);
+    }
+    ensureAsk();
+  }
+
+  function boot() {
+    ensureAsk();
+    document.addEventListener("click", onClick, true);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeSheet();
+        closeBgPanel();
+      }
+    });
+    document.addEventListener("khadamati:backgroundchange", updateBgUI);
+
+    new MutationObserver(() => {
+      refreshSheetCopy();
+      ensureAsk();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "dir"] });
+
+    let scheduled = 0;
+    new MutationObserver(() => {
+      if (scheduled) return;
+      scheduled = window.setTimeout(() => {
+        scheduled = 0;
+        ensureAsk();
+      }, 120);
+    }).observe(document.body, { childList: true, subtree: true });
+
+    setInterval(routeTick, 700);
+
+    if (new URLSearchParams(location.search).get("assistant") === "1") {
+      setTimeout(() => openSheet(), 900);
+    }
+
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    if (isHome() && !sessionStorage.getItem(HOME_SCROLL_KEY)) {
+      try { sessionStorage.setItem(HOME_SCROLL_KEY, "1"); } catch (_error) { /* ignore */ }
+      window.scrollTo(0, 0);
+      setTimeout(() => window.scrollTo(0, 0), 350);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot, { once: true });
+  } else {
+    boot();
+  }
+})();

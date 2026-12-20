@@ -444,15 +444,28 @@
   function startAutoBackground() {
     clearInterval(autoBackgroundTimer);
     autoBackgroundTimer = null;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    if (hasManualBackground() || autoStopped()) return;
+    if (autoStopped()) return;
     setAutoStopped(false);
     autoBackgroundTimer = setInterval(() => {
       if (document.hidden || hasManualBackground() || autoStopped()) return;
       const current = document.body.dataset.khBg || "original";
       const index = Math.max(0, BG_ORDER.indexOf(current));
       applyBackground(BG_ORDER[(index + 1) % BG_ORDER.length], { persist: false });
-    }, 7000);
+    }, 5000);
+  }
+
+  function stopAutoBackground() {
+    clearInterval(autoBackgroundTimer);
+    autoBackgroundTimer = null;
+    setAutoStopped(true);
+    document.dispatchEvent(new CustomEvent("khadamati:backgroundchange", { detail: { id: document.body.dataset.khBg, auto: false } }));
+  }
+
+  function resumeAutoBackground() {
+    try { localStorage.removeItem(BG_MANUAL_KEY); } catch { /* storage unavailable */ }
+    setAutoStopped(false);
+    startAutoBackground();
+    document.dispatchEvent(new CustomEvent("khadamati:backgroundchange", { detail: { id: document.body.dataset.khBg, auto: true } }));
   }
 
   function injectHomeAssistants() {
@@ -530,15 +543,13 @@
       try {
         localStorage.setItem(BG_KEY, chosen);
         localStorage.setItem(BG_MANUAL_KEY, "1");
-        localStorage.setItem(BG_AUTO_KEY, "0");
       } catch { /* storage unavailable */ }
-      clearInterval(autoBackgroundTimer);
-      autoBackgroundTimer = null;
-      setAutoStopped(true);
+      if (!autoStopped()) startAutoBackground();
     }
     document.querySelectorAll("button[data-kh-bg]").forEach((button) => {
       button.classList.toggle("is-active", button.getAttribute("data-kh-bg") === chosen);
     });
+    document.dispatchEvent(new CustomEvent("khadamati:backgroundchange", { detail: { id: chosen, auto: !hasManualBackground() && !autoStopped() } }));
   }
 
   function resetBackground() {
@@ -560,6 +571,8 @@
     try { saved = localStorage.getItem(BG_KEY) || ""; } catch { /* storage unavailable */ }
     if (saved && BG_ORDER.includes(saved)) {
       applyBackground(saved, { persist: false });
+      if (!autoStopped()) startAutoBackground();
+      setAutoStopped(autoStopped());
       return;
     }
     const country = readRegion().countryCode || "DZ";
@@ -779,6 +792,23 @@
     };
   }
 
+  window.KhadamatiShell = {
+    applyBackground,
+    resetBackground,
+    startAutoBackground,
+    stopAutoBackground,
+    resumeAutoBackground,
+    autoStopped,
+    hasManualBackground,
+    speak,
+    stopSpeech,
+    lang,
+    bgLabel,
+    bgOrder: BG_ORDER.slice(),
+    bgLabels: BG_LABELS,
+    bgEmoji: BG_EMOJI,
+  };
+
   function init() {
     const redirects = {
       "/workers": "/services",
@@ -795,7 +825,6 @@
     armVoiceLoading();
     armSpeechCancelGuard();
     armGreeting();
-    speakGreeting();
     initBackground();
     armBackgroundResponses();
     if (new URLSearchParams(location.search).get("assistant") === "1") {
