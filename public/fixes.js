@@ -70,6 +70,19 @@
   let greeted = false;
   let currentSpeech = null;
   let lastCountry = "";
+  let voiceCache = [];
+  let voicesBound = false;
+  let nativeCancel = null;
+  let greetingGuardUntil = 0;
+
+  const NAV_ITEMS = [
+    { href: "/", label: "الرئيسية", icon: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/>' },
+    { href: "/services", label: "الحرفيين", icon: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.7-2.7 2.3-2.3Z"/>' },
+    { href: "/profile", label: "حسابي", icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>' },
+    { href: "/time-organizer", label: "نظم وقتي", icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' },
+    { href: "/ai-helper", label: "الذكاء الاصطناعي", icon: '<path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7Z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8Z"/>' },
+    { href: "/police-ai", label: "نظام الحماية", icon: '<path d="M12 3 4 6v5c0 5 3.4 8.4 8 10 4.6-1.6 8-5 8-10V6Z"/><path d="m9 12 2 2 4-4"/>' },
+  ];
 
   function lang() {
     const value = (document.documentElement.lang || "ar").toLowerCase();
@@ -116,44 +129,82 @@
     return lang();
   }
 
+  function loadVoices() {
+    const synth = window.speechSynthesis;
+    if (!synth || typeof synth.getVoices !== "function") return;
+    try {
+      const list = synth.getVoices() || [];
+      if (list.length) voiceCache = list;
+    } catch { /* browser refused voices */ }
+  }
+
+  function armVoiceLoading() {
+    if (voicesBound) return;
+    voicesBound = true;
+    loadVoices();
+    const synth = window.speechSynthesis;
+    if (!synth) return;
+    try { synth.addEventListener("voiceschanged", loadVoices); } catch { synth.onvoiceschanged = loadVoices; }
+    setTimeout(loadVoices, 200);
+    setTimeout(loadVoices, 900);
+    setTimeout(loadVoices, 2000);
+  }
+
   function pickVoice(code) {
     const synth = window.speechSynthesis;
-    if (!synth || !synth.getVoices) return null;
+    if (!synth || typeof synth.getVoices !== "function") return null;
+    const all = voiceCache.length ? voiceCache : (synth.getVoices() || []);
+    if (!all.length) return null;
     const prefix = (LOCALES[code] || code).slice(0, 2).toLowerCase();
-    const voices = synth.getVoices() || [];
-    const matching = voices.filter((voice) => String(voice.lang || "").toLowerCase().startsWith(prefix));
-    const male = matching.find((voice) => /male|maged|tarik|tariq|mounir|hamza|youssef|ahmed|hassan|david|daniel|thomas|paul|mark|george|james|nicolas|michael/i.test(voice.name));
-    return male || matching[0] || voices.find((voice) => /male/i.test(voice.name)) || voices[0] || null;
+    const matching = all.filter((voice) => String(voice.lang || "").toLowerCase().replace("_", "-").startsWith(prefix));
+    const malePattern = /male|maged|majed|tarik|tariq|mounir|hamza|youssef|ahmed|hassan|naayf|hamed|shakir|david|daniel|thomas|paul|mark|george|james|nicolas|michael|alex|adam/i;
+    const male = matching.find((voice) => malePattern.test(voice.name || ""));
+    if (male) return male;
+    if (matching.length) return matching[0];
+    const anyArabic = all.find((voice) => String(voice.lang || "").toLowerCase().startsWith("ar"));
+    return anyArabic || all.find((voice) => malePattern.test(voice.name || "")) || all[0] || null;
   }
 
   function stopSpeech() {
-    try { window.speechSynthesis?.cancel(); } catch { /* browser refused cancel */ }
+    greetingGuardUntil = 0;
+    const synth = window.speechSynthesis;
+    if (!synth) return;
+    try { (nativeCancel || synth.cancel).call(synth); } catch { /* browser refused cancel */ }
     currentSpeech = null;
   }
 
   function speak(text, options = {}) {
     const clean = String(text || "").replace(/\s+/g, " ").trim();
-    if (!clean) return;
-    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
+    if (!clean) return false;
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return false;
     const synth = window.speechSynthesis;
-    try { synth.cancel(); } catch { /* browser refused cancel */ }
+    if (options.interrupt !== false && Date.now() >= greetingGuardUntil) {
+      try { (nativeCancel || synth.cancel).call(synth); } catch { /* browser refused cancel */ }
+    }
     const code = normalizeSpeechCode(options.lang) || detectSpeechLang(clean);
     const utterance = new SpeechSynthesisUtterance(clean);
     utterance.lang = LOCALES[code] || LOCALES[lang()];
-    utterance.rate = 0.95;
-    utterance.pitch = 0.86;
+    utterance.rate = 0.94;
+    utterance.pitch = 0.84;
     utterance.volume = 1;
     const voice = pickVoice(code);
     if (voice) utterance.voice = voice;
     currentSpeech = utterance;
-    try { synth.resume?.(); synth.speak(utterance); } catch { currentSpeech = null; }
-    if (options.onEnd) utterance.onend = options.onEnd;
+    try {
+      if (synth.paused) synth.resume();
+      synth.speak(utterance);
+      return true;
+    } catch {
+      currentSpeech = null;
+      return false;
+    }
   }
 
   function speakGreeting(force = false) {
     if (greeted && !force) return;
     greeted = true;
-    speak(GREETINGS[lang()] || GREETINGS.ar);
+    greetingGuardUntil = Date.now() + 8000;
+    speak(GREETINGS[lang()] || GREETINGS.ar, { interrupt: false, lang: lang() });
   }
 
   function armGreeting() {
@@ -161,7 +212,6 @@
     const cleanup = () => {
       document.removeEventListener("click", fire, true);
       document.removeEventListener("keydown", fire, true);
-      document.removeEventListener("touchstart", fire, true);
     };
     const fire = () => {
       cleanup();
@@ -169,7 +219,47 @@
     };
     document.addEventListener("click", fire, true);
     document.addEventListener("keydown", fire, true);
-    document.addEventListener("touchstart", fire, true);
+  }
+
+  function armSpeechCancelGuard() {
+    const synth = window.speechSynthesis;
+    if (!synth || synth.__khadamatiCancelGuard) return;
+    try {
+      nativeCancel = synth.cancel.bind(synth);
+      synth.cancel = function guardedCancel() {
+        if (Date.now() < greetingGuardUntil) return;
+        return nativeCancel();
+      };
+      synth.__khadamatiCancelGuard = true;
+    } catch { /* browser refused patch */ }
+  }
+
+  function injectBottomNav() {
+    if (location.pathname.startsWith("/admin")) {
+      document.getElementById("khadamati-bottom-nav")?.remove();
+      return;
+    }
+    let nav = document.getElementById("khadamati-bottom-nav");
+    if (!nav) {
+      nav = document.createElement("nav");
+      nav.id = "khadamati-bottom-nav";
+      nav.className = "khadamati-bottom-nav";
+      nav.setAttribute("aria-label", "القائمة الرئيسية");
+      nav.innerHTML = NAV_ITEMS.map((item) => `
+        <a href="${item.href}" data-kh-nav="${item.href}">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${item.icon}</svg>
+          <span>${item.label}</span>
+        </a>`).join("");
+      document.body.appendChild(nav);
+    }
+    const current = location.pathname.replace(/\/+$/, "") || "/";
+    nav.querySelectorAll("a[data-kh-nav]").forEach((link) => {
+      const href = link.getAttribute("data-kh-nav");
+      const active = href === "/" ? current === "/" : current === href || current.startsWith(href + "/");
+      link.classList.toggle("is-active", active);
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
   }
 
   function readRegion() {
@@ -263,6 +353,16 @@
     }
 
     const copy = ui();
+    const assistantCopy = {
+      ar: { title: "مساعد خدماتي", sub: "اسأل عن حرفي، حجز، تسجيل، أو أي خدمة." },
+      fr: { title: "Assistant Khadamati", sub: "Posez une question sur un artisan, une réservation ou l’inscription." },
+      en: { title: "Khadamati assistant", sub: "Ask about a craftsman, booking, registration or any service." },
+      es: { title: "Asistente Khadamati", sub: "Pregunta por un profesional, reserva, registro o servicio." },
+      de: { title: "Khadamati-Assistent", sub: "Fragen Sie nach Handwerker, Buchung, Registrierung oder Service." },
+      it: { title: "Assistente Khadamati", sub: "Chiedi di un artigiano, prenotazione, registrazione o servizio." },
+      tr: { title: "Khadamati asistanı", sub: "Usta, rezervasyon, kayıt veya hizmet hakkında sorun." },
+      pt: { title: "Assistente Khadamati", sub: "Pergunte sobre profissional, reserva, registro ou serviço." },
+    }[lang()] || { title: "مساعد خدماتي", sub: "اسأل عن حرفي، حجز، تسجيل، أو أي خدمة." };
     const section = document.createElement("section");
     section.id = "khadamati-account-tools";
     section.dataset.lang = lang();
@@ -273,6 +373,7 @@
       <div class="k-grid">
         <a class="k-card" href="/time-organizer"><strong>${copy.time}</strong><span>${copy.timeSub}</span></a>
         <a class="k-card" href="/ai-helper"><strong>${copy.ai}</strong><span>${copy.aiSub}</span></a>
+        <button type="button" class="k-card k-assistant" data-kh-open-assistant><strong>${assistantCopy.title}</strong><span>${assistantCopy.sub}</span></button>
         <a class="k-card" href="/police-ai"><strong>${copy.police}</strong><span>${copy.policeSub}</span></a>
         <a class="k-card k-admin" href="/admin/"><strong>${copy.admin}</strong><span>${copy.adminSub}</span></a>
       </div>
@@ -302,6 +403,10 @@
         speakGreeting(true);
       } else if (button.hasAttribute("data-kh-voice-stop")) {
         stopSpeech();
+      } else if (button.hasAttribute("data-kh-open-assistant")) {
+        const toggle = document.querySelector('[data-testid="button-assistant-toggle"]');
+        if (toggle) toggle.click();
+        else location.assign("/?assistant=1");
       } else if (button.hasAttribute("data-kh-bg-toggle")) {
         const panel = section.querySelector("[data-kh-bg-panel]");
         if (panel) panel.hidden = !panel.hidden;
@@ -347,6 +452,7 @@
   function refreshInjected() {
     injectAccountTools();
     injectAssistantVoiceControls();
+    injectBottomNav();
   }
 
   function armAccountTools() {
@@ -371,9 +477,9 @@
     return /\/api\/(assistant\/chat|time-organizer\/ask|police-ai\/chat)/.test(url);
   }
 
-  function armSpeechResponses() {
-    if (typeof window.fetch !== "function" || window.__khadamatiSpeechFetch) return;
-    window.__khadamatiSpeechFetch = true;
+  function armBackgroundResponses() {
+    if (typeof window.fetch !== "function" || window.__khadamatiBackgroundFetch) return;
+    window.__khadamatiBackgroundFetch = true;
     const nativeFetch = window.fetch.bind(window);
     window.fetch = async function (input, init) {
       const response = await nativeFetch(input, init);
@@ -381,7 +487,6 @@
         try {
           const data = await response.clone().json();
           if (data?.background) applyBackground(data.background, { persist: true });
-          if (data?.reply) speak(data.reply, { lang: data.language || data.detectedLanguage });
         } catch { /* non-JSON response */ }
       }
       return response;
@@ -400,11 +505,27 @@
       location.replace(redirects[location.pathname] + location.search);
       return;
     }
+    armVoiceLoading();
+    armSpeechCancelGuard();
     armGreeting();
-    armSpeechResponses();
     initBackground();
+    armBackgroundResponses();
+    if (new URLSearchParams(location.search).get("assistant") === "1") {
+      let attempts = 0;
+      const openTimer = setInterval(() => {
+        const toggle = document.querySelector('[data-testid="button-assistant-toggle"]');
+        attempts += 1;
+        if (toggle) {
+          clearInterval(openTimer);
+          toggle.click();
+        } else if (attempts > 30) {
+          clearInterval(openTimer);
+        }
+      }, 250);
+    }
     armAccountTools();
     armAdminShortcut();
+    injectBottomNav();
     syncRegionButton();
     setInterval(() => { syncCountryBackground(); syncRegionButton(); refreshInjected(); }, 1200);
   }
