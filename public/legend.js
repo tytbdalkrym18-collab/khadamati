@@ -54,7 +54,19 @@
       localVoice: "باش توقف الصوت: اضغط «⏹ أوقف الصوت» في «حسابي» أو داخل مساعد خدماتي. الترحيب يتكلم مرة واحدة على أول ضغطة.",
       localBg: "باش تبدّل الخلفية: اضغط «🎨 بدل الخلفية» في الرئيسية واختار من الخلفيات. التبديل التلقائي كل 5 ثواني، وتقدر توقّفه وترجع للأصلية.",
       localBgStop: "تم إيقاف التبديل التلقائي ✅ تقدر تشغّله من جديد من «حسابي» ← «تغيير الخلفية»، أو تختار خلفية ثابتة.",
+      localBgStopAgain: "التبديل التلقائي متوقف أصلاً ✅ تقدر تشغّله من «حسابي» ← «تغيير الخلفية»، أو تختار خلفية ثابتة.",
       localFallback: "أنا مساعد خدماتي. اسألني عن التسجيل، الحجز، الأسعار، الدول، أو أي مشكل إيجابي، ونعاونك خطوة بخطوة.",
+      localRegisterSteps: "باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «حسابي» في الشريط السفلي، ولا «سجّل كمهني» في الرئيسية/الخدمات. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب»، واكتب اسمك الكامل، بريدك، وكلمة مرور. ٣) بعد الدخول اختار «حساب حرفي» أو «التسجيل كحرفي». ٤) في «ملفي المهني» اكتب الاسم الكامل ورقم الهاتف. ٥) اختار الدولة (الجزائر أو غيرها) والمدينة/المنطقة (أدرار داخل الجزائر فقط). ٦) اختار المهنة/الخدمة (سبّاك، كهربائي، تكييف...) واكتب السعر الابتدائي بالدينار ورقم واتساب. ٧) اكتب تعريفاً قصيراً، وزيد صورة إذا كان زر الصورة متاح (اختياري). ٨) وافق على الشروط واضغط «تسجيل خدمتي». الزبائن مجانيون 100%. الحرفي يدفع مبلغاً صغيراً عند أول دخول فقط إذا فعّل المسؤول الدفع؛ وإذا ما دفعش يبقى مخفي وما يستعملش الذكاء الاصطناعي.",
+      localRegisterAgain: "نكمل من نفس النقطة: افتح «حسابي» ← «ملفي المهني»، وكمّل الاسم، الهاتف، الدولة، المدينة، المهنة، السعر، وواتساب، ثم «تسجيل خدمتي». أي خطوة حبستك؟ قوليها ونركز عليها.",
+      localCustomerSteps: "باش تسجّل كزبون (مجاني 100%): ١) اضغط «حسابي» في الشريط السفلي. ٢) اضغط «تسجيل الدخول» ثم «إنشاء حساب». ٣) اكتب اسمك الكامل، بريدك الإلكتروني، وكلمة مرور. ٤) أكّد الحساب، وولّي تقدر تحجز. ما تدفعش أي حاجة للتسجيل.",
+      localCustomerAgain: "التسجيل كزبون مجاني: «حسابي» ← «إنشاء حساب» ← الاسم والبريد وكلمة المرور. واش تحب نعاونك في أي خانة؟",
+      localBookingAgain: "نكمل الحجز: «الحرفيين» ← الخدمة والمدينة ← «احجز الآن» ← الاسم والهاتف والعنوان والتاريخ والوقت ← «تأكيد الحجز». وين وقفت؟",
+      localPriceAgain: "السعر يختلف حسب الخدمة والمدينة. قولي الخدمة والمدينة (مثلاً كهربائي في وهران) ونعطيك السعر بالضبط.",
+      localCountryAgain: "اختار الدولة من الزر فوق (علم الدولة/العملة)، وتتبدّل العملة واللغة. أي دولة تحب؟",
+      localProblemAgain: "نكمل المشكل: قولي وين وصلت وواش حبسك، ونقسمه خطوة صغيرة واحدة.",
+      localVoiceAgain: "الصوت يشتغل مع كل جواب. إذا حبست، اضغط «⏹ أوقف الصوت» أو أعد فتح المساعد.",
+      localBgAgain: "الخلفية تتبدّل كل 5 ثواني. اضغط «🎨 بدل الخلفية» لاختيار خلفية، أو «⏸» لإيقاف التبديل.",
+      localFallbackAgain: "نكمل من وين وقفت. قولي الخطوة اللي حبستك بالضبط ونعاونك فيها.",
       micUnsupported: "الميكروفون غير مدعوم في هذا المتصفح. اكتب سؤالك ونعاونك.",
       micError: "ما سمعتش مليح. عاود المحاولة ولا اكتب سؤالك.",
       thinking: "نفكر…",
@@ -88,7 +100,19 @@
       localVoice: "Pour arrêter la voix : appuyez sur «⏹ أوقف الصوت» dans «حسابي» ou dans l’assistant. L’accueil parle une seule fois au premier appui.",
       localBg: "Pour changer le fond : appuyez sur «🎨 بدل الخلفية» à l’accueil et choisissez. Le changement est automatique toutes les 5 secondes ; vous pouvez l’arrêter et revenir à l’original.",
       localBgStop: "Changement automatique arrêté ✅ Vous pouvez le relancer depuis «حسابي» ← «تغيير الخلفية», ou choisir un fond fixe.",
+      localBgStopAgain: "Le changement automatique est déjà arrêté ✅ Relancez-le depuis «حسابي» ← «تغيير الخلفية», ou choisissez un fond fixe.",
       localFallback: "Je suis l’assistant Khadamati. Posez-moi une question sur l’inscription, la réservation, les prix, les pays ou un problème positif.",
+      localRegisterSteps: "Pour devenir artisan, étape par étape : 1) Appuyez sur «حسابي» en bas, ou «سجّل كمهني» à l’accueil/services. 2) Sans compte, «تسجيل الدخول» puis «إنشاء حساب» : nom complet, e-mail et mot de passe. 3) Choisissez «Compte artisan» / «التسجيل كحرفي». 4) Dans «ملفي المهني», entrez le nom complet et le téléphone. 5) Choisissez le pays (Algérie ou autre) et la ville/zone (Adrar uniquement en Algérie). 6) Choisissez le métier/service (plombier, électricien, climatisation...) et entrez le prix de départ en dinars et WhatsApp. 7) Écrivez une description, ajoutez une photo si disponible (facultatif). 8) Acceptez les conditions et appuyez sur «تسجيل خدمتي». Clients gratuits à 100 %. L’artisan paie un petit montant à la première connexion seulement si l’admin active le paiement ; sinon il reste masqué et n’utilise pas l’IA.",
+      localRegisterAgain: "On continue : «حسابي» ← «ملفي المهني», complétez nom, téléphone, pays, ville, métier, prix et WhatsApp, puis «تسجيل خدمتي». Quelle étape vous bloque ?",
+      localCustomerSteps: "Inscription client (gratuite à 100 %) : 1) «حسابي» en bas. 2) «تسجيل الدخول» puis «إنشاء حساب». 3) Nom complet, e-mail et mot de passe. 4) Confirmez : vous pouvez réserver. Aucun paiement pour l’inscription.",
+      localCustomerAgain: "Inscription client gratuite : «حسابي» ← «إنشاء حساب» ← nom, e-mail et mot de passe. Quelle étape vous bloque ?",
+      localBookingAgain: "On continue la réservation : «الحرفيين» ← service et ville ← «احجز الآن» ← nom, téléphone, adresse, date et heure ← «تأكيد الحجز». Où êtes-vous bloqué ?",
+      localPriceAgain: "Le prix dépend du service et de la ville. Donnez-moi le service et la ville et je vous donne le prix exact.",
+      localCountryAgain: "Choisissez le pays via le bouton en haut (drapeau/devise) ; devise et langue changent. Quel pays ?",
+      localProblemAgain: "On continue : dites-moi où vous êtes bloqué et je découpe le problème en une petite étape.",
+      localVoiceAgain: "La voix accompagne chaque réponse. Si elle s’arrête, appuyez sur «⏹ أوقف الصوت» ou rouvrez l’assistant.",
+      localBgAgain: "Le fond change toutes les 5 secondes. Appuyez sur «🎨 بدل الخلفية» pour choisir, ou «⏸» pour arrêter.",
+      localFallbackAgain: "On reprend où vous êtes bloqué. Dites-moi l’étape exacte.",
       micUnsupported: "Le micro n’est pas pris en charge dans ce navigateur. Écrivez votre question.",
       micError: "Je n’ai pas bien entendu. Réessayez ou écrivez votre question.",
       thinking: "Je réfléchis…",
@@ -122,7 +146,19 @@
       localVoice: "To stop the voice: tap «⏹ أوقف الصوت» in «حسابي» or inside the assistant. The greeting speaks once on the first tap.",
       localBg: "To change the background: tap «🎨 بدل الخلفية» on Home and choose. It changes automatically every 5 seconds; you can stop it and restore the original.",
       localBgStop: "Automatic background change stopped ✅ You can restart it from «حسابي» ← «تغيير الخلفية», or pick a fixed background.",
+      localBgStopAgain: "Automatic background change is already stopped ✅ Restart it from «حسابي» ← «تغيير الخلفية», or pick a fixed background.",
       localFallback: "I am the Khadamati assistant. Ask me about registration, booking, prices, countries, or a positive problem.",
+      localRegisterSteps: "To register as a craftsman, step by step: 1) Tap «حسابي» in the bottom bar, or «سجّل كمهني» on Home/Services. 2) If you have no account, tap «تسجيل الدخول» then «إنشاء حساب», and enter your full name, email and password. 3) Choose «Craftsman account» / «التسجيل كحرفي». 4) In «ملفي المهني», enter your full name and phone. 5) Choose the country (Algeria or another) and the city/area (Adrar inside Algeria only). 6) Choose the profession/service (plumber, electrician, air conditioning...) and enter the starting price in dinars and WhatsApp. 7) Write a short description, add a photo if available (optional). 8) Accept the terms and tap «تسجيل خدمتي». Customers are 100% free. A craftsman pays one small amount at first entry only if the admin enables payment; otherwise he stays hidden and does not use AI.",
+      localRegisterAgain: "Let us continue: «حسابي» ← «ملفي المهني», complete name, phone, country, city, profession, price and WhatsApp, then «تسجيل خدمتي». Which step is blocking you?",
+      localCustomerSteps: "Customer registration (100% free): 1) «حسابي» in the bottom bar. 2) «تسجيل الدخول» then «إنشاء حساب». 3) Full name, email and password. 4) Confirm: you can now book. No payment for registration.",
+      localCustomerAgain: "Customer registration is free: «حسابي» ← «إنشاء حساب» ← name, email and password. Which step is blocking you?",
+      localBookingAgain: "Let us continue the booking: «الحرفيين» ← service and city ← «احجز الآن» ← name, phone, address, date and time ← «تأكيد الحجز». Where are you stuck?",
+      localPriceAgain: "The price depends on the service and city. Tell me the service and city and I will give you the exact price.",
+      localCountryAgain: "Choose the country from the button at the top (flag/currency); currency and language change. Which country?",
+      localProblemAgain: "Let us continue: tell me where you are stuck and we will split it into one small step.",
+      localVoiceAgain: "Voice plays with every answer. If it stops, tap «⏹ أوقف الصوت» or reopen the assistant.",
+      localBgAgain: "The background changes every 5 seconds. Tap «🎨 بدل الخلفية» to choose, or «⏸» to stop.",
+      localFallbackAgain: "Let us resume where you stopped. Tell me the exact step that is blocking you.",
       micUnsupported: "The microphone is not supported in this browser. Please type your question.",
       micError: "I did not hear you well. Try again or type your question.",
       thinking: "Thinking…",
@@ -304,6 +340,8 @@
     history: [],
     busy: false,
     lastSpoken: "",
+    lastQuestion: "",
+    lastAnswer: "",
     recognition: null,
     lastPath: location.pathname,
   };
@@ -333,6 +371,22 @@
   }
 
   function copy() { return COPY[lang()] || COPY.ar; }
+  function localText(key) {
+    const c = copy();
+    return c[key] || COPY.en[key] || COPY.ar[key] || "";
+  }
+  function normQuestion(text) {
+    return String(text || "").toLowerCase()
+      .replace(/[\u064B-\u0652\u0640]/g, "")
+      .replace(/[إأآٱ]/g, "ا")
+      .replace(/ى/g, "ي")
+      .replace(/ة/g, "ه")
+      .replace(/[^\w\u0600-\u06FF]+/g, " ")
+      .trim();
+  }
+  function isServiceQuestion(text) {
+    return /(خدماتي|حرفي|حرفيين|مهني|سباك|سبّاك|كهرب|تكييف|حلاق|نجار|غسيل|تصليح|توصيل|حجز|احجز|سعر|أسعار|بقداش|شحال|دولة|دول|بلد|حساب|تسجيل|نسجل|سجّل|دفع|فلوس|واتساب|تواصل|وقت|مواعيد|خلفية|صوت|لغة|khadamati|worker|craftsman|artisan|plumber|electrician|booking|book|price|country|account|register|sign|payment|contact|time|background|voice|language|service|prestataire|devis|prix|réserver|inscription|compte|pays|paiement|temps|fond|voix|langue)/i.test(text);
+  }
   function isHome() { return location.pathname === "/" || location.pathname === ""; }
   function normalizeLang(value) {
     const code = String(value || "").toLowerCase();
@@ -601,6 +655,20 @@
     addMessage("user", value);
     state.history.push({ role: "user", content: value });
     if (state.history.length > 16) state.history = state.history.slice(-16);
+    const repeated = !!state.lastQuestion && normQuestion(state.lastQuestion) === normQuestion(value);
+    if (repeated) {
+      const typing = showTyping();
+      await new Promise((resolve) => setTimeout(resolve, 320));
+      if (typing) typing.remove();
+      const shortReply = localAnswer(value, true);
+      addMessage("bot", shortReply);
+      state.history.push({ role: "assistant", content: shortReply });
+      speak(shortReply, lang());
+      state.lastQuestion = value;
+      state.lastAnswer = shortReply;
+      setBusy(false);
+      return;
+    }
     const wantsStopBg = /(خلفية|خلفيات|background|fond|fondo|sfondo|hintergrund|fundo)/i.test(value)
       && /(أوقف|اوقف|وقف|كتم|stop|arrêter|arreter|parar|ferma|stoppen|durdur|mute)/i.test(value);
     if (wantsStopBg) {
@@ -610,6 +678,8 @@
       addMessage("bot", stopReply);
       state.history.push({ role: "assistant", content: stopReply });
       speak(stopReply, lang());
+      state.lastQuestion = value;
+      state.lastAnswer = stopReply;
       setBusy(false);
       return;
     }
@@ -630,36 +700,43 @@
       }
     } catch (_error) {
       if (typing) typing.remove();
-      reply = localAnswer(value);
+      reply = localAnswer(value, false);
+    }
+    if (isServiceQuestion(value) && /(نعاونك غير في خدماتي|scope|outside|hors de|fuera de|außerhalb|fuori)/i.test(reply)) {
+      reply = localAnswer(value, false);
     }
     addMessage("bot", reply);
     state.history.push({ role: "assistant", content: reply });
+    state.lastQuestion = value;
+    state.lastAnswer = reply;
     speak(reply, language);
     setBusy(false);
   }
 
-  function localAnswer(text) {
+  function localAnswer(text, repeated = false) {
     const q = String(text || "").toLowerCase();
-    const c = copy();
+    const isWorker = /(حرفي|حرفيين|مهني|صانع|مزود\s*خدمة|artisan|craftsman|worker|handwerker|artigiano|usta|prestataire|profissional|profesional|provider)/i.test(q);
+    const isRegister = /(نسجل|نسجّل|تسجيل|سجّل|سجل|سجلني|إنشاء\s*حساب|انشاء\s*حساب|حساب\s*جديد|افتح\s*حساب|أفتح\s*حساب|نفتح\s*حساب|عمل\s*حساب|register|sign\s*up|signup|join|inscription|inscrire|s['’]?inscrire|registr|registro|registrar|registrarse|inscrição|inscricao|cadastr|anmeld|konto|iscriv|kayıt|kayit|kaydol|devenir|werden|diventare|tornar|olmak|hacerse|creer\s*un\s*compte|créer\s*un\s*compte|create\s*account|open\s*account|ouvrir\s*un\s*compte|abrir\s*conta|abrir\s*cuenta|hesap\s*aç|hesap\s*ac)/i.test(q);
     if (/(خلفية|خلفيات|background|fond|fondo|sfondo|hintergrund|fundo)/i.test(q)) {
-      if (/(أوقف|اوقف|وقف|stop|arrêter|arreter|parar|ferma|stoppen|durdur)/i.test(q)) {
+      if (/(أوقف|اوقف|وقف|كتم|stop|arrêter|arreter|parar|ferma|stoppen|durdur|mute)/i.test(q)) {
         const api = shell();
         if (api && typeof api.stopAutoBackground === "function") api.stopAutoBackground();
-        return c.localBgStop;
+        return repeated ? localText("localBgStopAgain") : localText("localBgStop");
       }
       const api = shell();
       if (api && typeof api.applyBackground === "function") api.applyBackground("next", { persist: true });
       updateBgUI();
-      return c.localBg;
+      return repeated ? localText("localBgAgain") : localText("localBg");
     }
-    if (/(نسجل|تسجيل|سجّل|register|inscri|registr|kayıt|kayit)/i.test(q)
-      && /(حرفي|artisan|craftsman|worker|usta|profissional|handwerker|artigiano)/i.test(q)) return c.localRegister;
-    if (/(حجز|احجز|booking|book|réserver|reserver|reserva|prenota|buchen|rezerv)/i.test(q)) return c.localBooking;
-    if (/(سعر|أسعار|بقداش|شحال|ثمن|prix|price|precio|preço|preco|preis|fiyat|cost)/i.test(q)) return c.localPrice;
-    if (/(دولة|دول|بلد|country|pays|país|pais|paese|land|ülke|ulke)/i.test(q)) return c.localCountry;
-    if (/(مشكل|مشكلة|problem|problème|probleme|problema|sorun)/i.test(q)) return c.localProblem;
-    if (/(صوت|voice|voix|voz|voce|stimme|ses)/i.test(q)) return c.localVoice;
-    return c.localFallback;
+    if (isRegister && isWorker) return repeated ? localText("localRegisterAgain") : localText("localRegisterSteps");
+    if (isRegister) return repeated ? localText("localCustomerAgain") : localText("localCustomerSteps");
+    if (/(حجز|احجز|أحجز|booking|book|réserver|reserver|reserva|prenot|buchen|rezerv)/i.test(q)) return repeated ? localText("localBookingAgain") : localText("localBooking");
+    if (/(سعر|أسعار|بقداش|بشحال|شحال|ثمن|prix|price|precio|preço|preco|preis|fiyat|cost|combien)/i.test(q)) return repeated ? localText("localPriceAgain") : localText("localPrice");
+    if (/(دولة|دول|بلد|country|pays|país|pais|paese|land|ülke|ulke)/i.test(q)) return repeated ? localText("localCountryAgain") : localText("localCountry");
+    if (/(مشكل|مشكلة|problem|problème|probleme|problema|sorun)/i.test(q)) return repeated ? localText("localProblemAgain") : localText("localProblem");
+    if (/(صوت|voice|voix|voz|voce|stimme|ses)/i.test(q)) return repeated ? localText("localVoiceAgain") : localText("localVoice");
+    if (/(حسابي|account|profile|profil|perfil|konto|conta)/i.test(q)) return repeated ? localText("localFallbackAgain") : localText("localFallback");
+    return repeated ? localText("localFallbackAgain") : localText("localFallback");
   }
 
   function startListening() {
