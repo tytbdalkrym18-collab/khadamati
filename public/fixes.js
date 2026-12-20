@@ -15,6 +15,7 @@
   };
   const BG_KEY = "khadamati.khBackground";
   const BG_MANUAL_KEY = "khadamati.khBackgroundManual";
+  const BG_AUTO_KEY = "khadamati.khBackgroundAuto";
   const BG_ORDER = [
     "original", "algeria", "desert", "sea", "mountains", "night",
     "islamic", "gradient", "morocco", "tunisia", "egypt", "saudi",
@@ -54,6 +55,21 @@
     MX: "gradient", CL: "mountains", CO: "gradient", PE: "mountains",
     LB: "islamic", JO: "desert", IQ: "desert", KW: "desert", OM: "desert",
     BH: "desert", YE: "desert", PS: "islamic", SY: "desert",
+  };
+  const PAGE_BG = {
+    "/": "algeria", "/services": "desert", "/time-organizer": "mountains",
+    "/ai-helper": "islamic", "/police-ai": "night", "/profile": "gradient",
+    "/support": "sea", "/countries": "gradient", "/bookings": "algeria",
+  };
+  const BG_AUTO_COPY = {
+    ar: { stop: "⏸ إيقاف التبديل التلقائي", start: "▶ تشغيل التبديل التلقائي", on: "التبديل التلقائي شغّال", off: "التبديل التلقائي متوقف" },
+    fr: { stop: "⏸ Arrêter le changement auto", start: "▶ Activer le changement auto", on: "Changement auto activé", off: "Changement auto arrêté" },
+    en: { stop: "⏸ Stop automatic change", start: "▶ Start automatic change", on: "Automatic change is on", off: "Automatic change is off" },
+    es: { stop: "⏸ Detener cambio automático", start: "▶ Activar cambio automático", on: "Cambio automático activo", off: "Cambio automático detenido" },
+    de: { stop: "⏸ Automatischen Wechsel stoppen", start: "▶ Automatischen Wechsel starten", on: "Automatischer Wechsel aktiv", off: "Automatischer Wechsel gestoppt" },
+    it: { stop: "⏸ Ferma cambio automatico", start: "▶ Avvia cambio automatico", on: "Cambio automatico attivo", off: "Cambio automatico fermo" },
+    tr: { stop: "⏸ Otomatik değişimi durdur", start: "▶ Otomatik değişimi başlat", on: "Otomatik değişim açık", off: "Otomatik değişim kapalı" },
+    pt: { stop: "⏸ Parar mudança automática", start: "▶ Iniciar mudança automática", on: "Mudança automática ativa", off: "Mudança automática parada" },
   };
   const UI = {
     ar: { tools: "أدوات حسابي", note: "كل ما تحتاجه في مكان واحد: وقتك، المساعدات، والحماية.", time: "نظم وقتك", timeSub: "رتّب يومك ومواعيدك بالصوت.", ai: "الذكاء الاصطناعي", aiSub: "حل الدروس والمشاكل الإيجابية فقط.", police: "الحماية / Police AI", policeSub: "تحقق من الحرفيين، نصائح الأمان، والإبلاغ.", admin: "دخول المسؤول 🔐", adminSub: "لوحة المسؤول فقط: الحساب، الوقت، الذكاء الاصطناعي، الأمان، والدفع.", voice: "الصوت", replay: "🔊 إعادة الترحيب", stop: "⏹ أوقف الصوت", voiceNote: "اسمع الترحيب والردود بصوت راجل مجاني. تقدر توقف الصوت في أي وقت.", bg: "تغيير الخلفية", bgNote: "خلفيات مجانية مدمجة. اختَر خلفية وتُحفظ على جهازك.", bgButton: "🎨 تغيير الخلفية", reset: "↩ العودة للخلفية الأصلية" },
@@ -408,17 +424,35 @@
     try { return localStorage.getItem(BG_MANUAL_KEY) === "1"; } catch { return false; }
   }
 
+  function autoStopped() {
+    try { return localStorage.getItem(BG_AUTO_KEY) === "0"; } catch { return false; }
+  }
+
+  function setAutoStopped(stopped) {
+    try { localStorage.setItem(BG_AUTO_KEY, stopped ? "0" : "1"); } catch { /* storage unavailable */ }
+    const copy = BG_AUTO_COPY[lang()] || BG_AUTO_COPY.en;
+    document.querySelectorAll("[data-kh-bg-auto]").forEach((button) => {
+      button.textContent = stopped ? copy.start : copy.stop;
+      button.dataset.state = stopped ? "off" : "on";
+      button.setAttribute("aria-pressed", String(!stopped));
+    });
+    document.querySelectorAll("[data-kh-bg-status]").forEach((node) => {
+      node.textContent = stopped ? copy.off : copy.on;
+    });
+  }
+
   function startAutoBackground() {
     clearInterval(autoBackgroundTimer);
     autoBackgroundTimer = null;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    if (hasManualBackground()) return;
+    if (hasManualBackground() || autoStopped()) return;
+    setAutoStopped(false);
     autoBackgroundTimer = setInterval(() => {
-      if (document.hidden || hasManualBackground()) return;
+      if (document.hidden || hasManualBackground() || autoStopped()) return;
       const current = document.body.dataset.khBg || "original";
       const index = Math.max(0, BG_ORDER.indexOf(current));
       applyBackground(BG_ORDER[(index + 1) % BG_ORDER.length], { persist: false });
-    }, 14000);
+    }, 7000);
   }
 
   function injectHomeAssistants() {
@@ -448,9 +482,7 @@
           <span><strong>${copy.lessons}</strong><small>${copy.lessonsSub}</small></span>
         </a>
       </div>`;
-    const hero = main.querySelector(".hero");
-    if (hero) hero.insertAdjacentElement("afterend", section);
-    else main.prepend(section);
+    main.prepend(section);
   }
 
   function injectSignupHeading() {
@@ -498,9 +530,11 @@
       try {
         localStorage.setItem(BG_KEY, chosen);
         localStorage.setItem(BG_MANUAL_KEY, "1");
+        localStorage.setItem(BG_AUTO_KEY, "0");
       } catch { /* storage unavailable */ }
       clearInterval(autoBackgroundTimer);
       autoBackgroundTimer = null;
+      setAutoStopped(true);
     }
     document.querySelectorAll("button[data-kh-bg]").forEach((button) => {
       button.classList.toggle("is-active", button.getAttribute("data-kh-bg") === chosen);
@@ -511,12 +545,17 @@
     try {
       localStorage.removeItem(BG_KEY);
       localStorage.removeItem(BG_MANUAL_KEY);
+      localStorage.setItem(BG_AUTO_KEY, "1");
     } catch { /* storage unavailable */ }
     applyBackground("original", { persist: false });
     startAutoBackground();
+    setAutoStopped(false);
   }
 
+  let lastPath = location.pathname;
+
   function initBackground() {
+    lastPath = location.pathname;
     let saved = "";
     try { saved = localStorage.getItem(BG_KEY) || ""; } catch { /* storage unavailable */ }
     if (saved && BG_ORDER.includes(saved)) {
@@ -525,8 +564,10 @@
     }
     const country = readRegion().countryCode || "DZ";
     lastCountry = country;
-    applyBackground(COUNTRY_BG[country] || "original", { persist: false });
+    const pageBg = location.pathname === "/" ? "" : PAGE_BG[location.pathname];
+    applyBackground(pageBg || COUNTRY_BG[country] || "original", { persist: false });
     startAutoBackground();
+    setAutoStopped(autoStopped());
   }
 
   function syncCountryBackground() {
@@ -535,6 +576,17 @@
     lastCountry = country;
     if (hasManualBackground()) return;
     applyBackground(COUNTRY_BG[country] || "original", { persist: false });
+    startAutoBackground();
+  }
+
+  function syncPageBackground() {
+    const path = location.pathname;
+    if (path === lastPath) return;
+    lastPath = path;
+    if (hasManualBackground() || autoStopped()) return;
+    const country = readRegion().countryCode || "DZ";
+    const pageBg = path === "/" ? "" : PAGE_BG[path];
+    applyBackground(pageBg || COUNTRY_BG[country] || "original", { persist: false });
     startAutoBackground();
   }
 
@@ -598,6 +650,8 @@
         <button type="button" class="k-action k-bg-toggle" data-kh-bg-toggle>${copy.bgButton}</button>
         <div class="k-bg-panel" data-kh-bg-panel hidden>
           <div class="k-bg-grid">${backgroundButtons()}</div>
+          <button type="button" class="k-action k-bg-auto" data-kh-bg-auto aria-pressed="${!autoStopped()}">${(BG_AUTO_COPY[lang()] || BG_AUTO_COPY.en)[autoStopped() ? "start" : "stop"]}</button>
+          <p class="k-note" data-kh-bg-status>${(BG_AUTO_COPY[lang()] || BG_AUTO_COPY.en)[autoStopped() ? "off" : "on"]}</p>
           <button type="button" class="k-action k-reset" data-kh-bg-reset>${copy.reset}</button>
         </div>
       </div>`;
@@ -618,6 +672,16 @@
       } else if (button.hasAttribute("data-kh-bg-toggle")) {
         const panel = section.querySelector("[data-kh-bg-panel]");
         if (panel) panel.hidden = !panel.hidden;
+      } else if (button.hasAttribute("data-kh-bg-auto")) {
+        if (autoStopped()) {
+          try { localStorage.removeItem(BG_MANUAL_KEY); } catch { /* storage unavailable */ }
+          setAutoStopped(false);
+          startAutoBackground();
+        } else {
+          setAutoStopped(true);
+          clearInterval(autoBackgroundTimer);
+          autoBackgroundTimer = null;
+        }
       } else if (button.hasAttribute("data-kh-bg-reset")) {
         resetBackground();
       } else if (button.hasAttribute("data-kh-bg")) {
@@ -666,6 +730,7 @@
     injectSignupHeading();
     syncRegionSummary();
     syncProfileBrand();
+    syncPageBackground();
   }
 
   function armAccountTools() {
@@ -700,6 +765,13 @@
         try {
           const data = await response.clone().json();
           if (data?.background) applyBackground(data.background, { persist: true });
+        } catch { /* non-JSON response */ }
+      }
+      const requestUrl = typeof input === "string" ? input : input?.url || "";
+      if (/\/api\/support\/chat/.test(requestUrl) && response?.ok) {
+        try {
+          const data = await response.clone().json();
+          if (data?.reply) speak(data.reply, { lang: data.language || lang(), interrupt: true });
         } catch { /* non-JSON response */ }
       }
       return response;

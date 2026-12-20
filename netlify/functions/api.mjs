@@ -283,7 +283,7 @@ function detectLanguage(text, fallback = 'ar') {
   const score = (list) => list.reduce((n, w) => n + (new RegExp(`(^|[^a-z])${w}([^a-z]|$)`, 'i').test(s) ? 1 : 0), 0);
   const scores = {
     fr: score(['bonjour','salut','merci','besoin','plombier','electricien','réservation','reservation','prix','ville','cours','problème','probleme','je','vous','pour','avec','oui','non','explique','expliquer','théorème','theoreme','pythagore','simplement','résoudre','resoudre','calcule','leçon','lecon','exercice','devoir','maths','mathématiques','mathematiques','français','francais','comment','inscrire','artisan','quel','quelle','est','le','la','les','mot','passe','admin','mot de passe']),
-    en: score(['hello','hi','thanks','need','plumber','electrician','booking','price','city','lesson','problem','please','with','yes','no','can','help','worker','service','explain','solve','step','theorem','homework','exercise','equation','math','science','register','craftsman','what','is','the','admin','password','how','do','i','my','me']),
+    en: score(['hello','hi','thanks','need','plumber','electrician','booking','price','city','lesson','problem','please','with','yes','no','can','help','worker','service','explain','solve','step','theorem','homework','exercise','equation','math','science','register','craftsman','what','is','the','admin','password','how','do','i','my','me','change','background','night','country','price','worker','booking']),
     es: score(['hola','gracias','necesito','plomero','electricista','reserva','precio','ciudad','lección','leccion','problema','para','sí','si','no','explica','resolver','paso','teorema','tarea','ecuación','ecuacion','matemáticas','matematicas','artesano']),
     de: score(['hallo','danke','brauche','klempner','elektriker','buchung','preis','stadt','lektion','problem','bitte','mit','ja','nein','erkläre','erklaere','lösen','loesen','schritt','satz','theorem','hausaufgabe','gleichung','handwerker']),
     it: score(['ciao','grazie','bisogno','idraulico','elettricista','prenotazione','prezzo','città','citta','lezione','problema','per','con','sì','si','no','spiega','risolvi','passo','teorema','compito','equazione','artigiano']),
@@ -1124,10 +1124,25 @@ export async function handler(event) {
     const lastUserMsg = [...messages].reverse().find((m) => m && m.role === 'user') || {};
     const lastUser = String(lastUserMsg.content || lastUserMsg.text || body.message || body.question || '');
     const selected = normalizeLanguage(body.language, 'ar');
-    const language = detectLanguage(lastUser, selected);
+    const detected = detectLanguage(lastUser, selected);
+    const language = /[\u0600-\u06FF]/.test(lastUser) ? 'ar' : (selected && selected !== 'ar' ? selected : detected);
+    if (hasSecretRequest(lastUser)) {
+      return json(200, { reply: copyFor(language).secret, language, background: null, refused: true });
+    }
     const background = backgroundFor(lastUser);
     const appReply = answerAppQuestion(lastUser, language);
-    const reply = appReply || (background ? backgroundReply(language, background) : supportFallback(language));
+    if (!appReply && background) {
+      return json(200, { reply: backgroundReply(language, background), language, background, refused: false });
+    }
+    if (!appReply && isOutOfScope(lastUser, 'service')) {
+      return json(200, { reply: copyFor(language).scopeService, language, background: null, refused: true });
+    }
+    const previousUser = [...messages].reverse().slice(1).find((m) => m && m.role === 'user') || {};
+    const previous = String(previousUser.content || previousUser.text || '');
+    const repeated = previous && normKey(previous) === normKey(lastUser) && REGISTER_RE.test(lastUser) && WORKER_RE.test(lastUser);
+    const reply = repeated
+      ? appHelpFor(language).registerAgain
+      : appReply || (background ? backgroundReply(language, background) : supportFallback(language));
     return json(200, { reply, language, background, refused: false });
   }
 
@@ -1242,7 +1257,7 @@ APP_HELP.it.registerCustomer = 'Per registrarti come cliente: 1) Tocca «حسا�
 APP_HELP.tr.registerCustomer = 'Müşteri olarak kaydolmak için: 1) Alttaki «حسابي» düğmesine dokunun. 2) Hesabınız yoksa «تسجيل الدخول» sonra «إنشاء حساب» düğmesine dokunun. 3) Ad soyad, e-posta ve şifre girin. 4) Müşteri kaydı ücretsizdir, ödeme yok. 5) Girişten sonra «الحرفيين» veya «العملاء» üzerinden usta seçin.';
 APP_HELP.pt.registerCustomer = 'Para se registrar como cliente: 1) Toque em «حسابي» na barra inferior. 2) Sem conta, toque em «تسجيل الدخول» e depois «إنشاء حساب». 3) Digite nome completo, e-mail e senha. 4) O registro de cliente é grátis, sem pagamento. 5) Após entrar, reserve um profissional em «الحرفيين» ou «العملاء».';
 
-const REGISTER_RE = /(تسجيل|نسجل|نسجّل|سجّل|سجل|إنشاء\s*حساب|انشاء\s*حساب|register|sign\s*up|inscription|inscrire|s['’]?inscrire|registr|registro|registrar|inscrição|inscricao|anmeld|iscriv|kayıt|kayit)/i;
+const REGISTER_RE = /(تسجيل|نسجل|نسجّل|سجّل|سجل|إنشاء\s*حساب|انشاء\s*حساب|register|sign\s*up|inscription|inscrire|s['’]?inscrire|registr|registro|registrar|inscrição|inscricao|anmeld|iscriv|kayıt|kayit|devenir|werden|werde|diventare|tornar|olmak|hacerse|ser\s+profesional)/i;
 const WORKER_RE = /(حرفي|حرفيين|مهني|artisan|artesano|artesana|worker|craftsman|handyman|prestataire|profissional|profesional|handwerker|artigiano|usta)/i;
 const CUSTOMER_RE = /(زبون|عميل|عملاء|client|customer|cliente|kunde|cliente|müşteri|musteri)/i;
 const BOOKING_RE = /(حجز|احجز|أحجز|booking|book|réserver|reserver|reserva|prenot|buchen|rezerv)/i;
@@ -1273,13 +1288,132 @@ const SUPPORT_FALLBACK = {
   pt: 'Sou o assistente Khadamati. Pergunte sobre registro, reserva, pagamento ou qualquer serviço local ou global.',
 };
 function supportFallback(lang) { return SUPPORT_FALLBACK[normalizeLanguage(lang, 'ar')] || SUPPORT_FALLBACK.en; }
+
+const SUPPORT_EXTRA = {
+  ar: {
+    country: `خدماتي يدعم ${COUNTRIES.length} دولة و${new Set(COUNTRIES.map((c) => c.currency)).size} عملة. اضغط زر الدولة فوق (علم الدولة / العملة) واختار دولتك، وتتبدّل العملة واللغة تلقائياً. تقدر تبدّل للعربية أو الفرنسية أو الإنجليزية من نفس القائمة.`,
+    workerIntro: "هاذو الحرفيين المتوفرين حالياً:",
+    priceIntro: "الأسعار تبدأ من {min} دج، وتختلف حسب الخدمة والمدينة. الحجز مجاني للعميل، وتدفع للحرفي مباشرة بعد الاتفاق.",
+    problem: "نشكرك على ثقتك 🌟 كل مشكل له حل: ١) قسّم المشكل لأجزاء صغيرة. ٢) ابدأ بالجزء اللي تقدر عليه اليوم. ٣) اطلب المساعدة من شخص تثق فيه. ٤) خُد نفس وقدّم خطوة صغيرة كل يوم. انت أقوى مما تظن 👏",
+    lesson: "الدروس والتمارين والمسائل عند «مساعد الدروس» 📚 — اضغط على بطاقته في الرئيسية أو صفحة الذكاء الاصطناعي، واكتب التمرين بالأرقام وهو يحلّه معاك خطوة بخطوة.",
+  },
+  fr: {
+    country: `Khadamati prend en charge ${COUNTRIES.length} pays et ${new Set(COUNTRIES.map((c) => c.currency)).size} devises. Appuyez sur le bouton pays en haut (drapeau / devise), choisissez votre pays : la devise et la langue se mettent à jour.`,
+    workerIntro: "Voici les artisans disponibles :",
+    priceIntro: "Les prix démarrent à {min} DA, selon le service et la ville. La réservation est gratuite pour le client ; vous payez l’artisan après accord.",
+    problem: "Merci pour votre confiance 🌟 chaque problème a une solution : 1) découpez-le en petites parties. 2) commencez par ce que vous pouvez faire aujourd’hui. 3) demandez de l’aide à une personne de confiance. 4) respirez et avancez d’un petit pas chaque jour.",
+    lesson: "Les leçons, exercices et problèmes scolaires sont pour « l’assistant devoirs » 📚 : ouvrez sa carte sur l’accueil ou la page IA, écrivez l’exercice avec des chiffres et il le résout pas à pas.",
+  },
+  en: {
+    country: `Khadamati supports ${COUNTRIES.length} countries and ${new Set(COUNTRIES.map((c) => c.currency)).size} currencies. Tap the country button at the top (flag / currency), choose your country, and the currency and language update automatically.`,
+    workerIntro: "Here are the available craftsmen:",
+    priceIntro: "Prices start from {min} DZD and vary by service and city. Booking is free for the customer; you pay the craftsman directly after you agree.",
+    problem: "Thank you for trusting me 🌟 every problem has a solution: 1) break it into small parts. 2) start with the part you can do today. 3) ask someone you trust for help. 4) breathe and take one small step every day.",
+    lesson: "Lessons, exercises and school problems belong to the “Lessons assistant” 📚: open its card on home or the AI page, write the exercise with numbers, and it solves it step by step.",
+  },
+  es: {
+    country: `Khadamati admite ${COUNTRIES.length} países y ${new Set(COUNTRIES.map((c) => c.currency)).size} monedas. Toca el botón de país arriba, elige tu país y se actualizan la moneda y el idioma.`,
+    workerIntro: "Estos son los profesionales disponibles:",
+    priceIntro: "Los precios empiezan en {min} DZD y varían según el servicio y la ciudad. La reserva es gratis para el cliente; pagas al profesional tras acordar.",
+    problem: "Gracias por confiar 🌟 todo problema tiene solución: 1) divídelo en partes pequeñas. 2) empieza por lo que puedes hoy. 3) pide ayuda a alguien de confianza. 4) respira y da un pequeño paso cada día.",
+    lesson: "Las lecciones y ejercicios son para el «asistente de deberes» 📚: abre su tarjeta y escribe el ejercicio con números.",
+  },
+  de: {
+    country: `Khadamati unterstützt ${COUNTRIES.length} Länder und ${new Set(COUNTRIES.map((c) => c.currency)).size} Währungen. Tippen Sie oben auf die Länder-Schaltfläche und wählen Sie Ihr Land; Währung und Sprache werden aktualisiert.`,
+    workerIntro: "Diese Handwerker sind verfügbar:",
+    priceIntro: "Die Preise beginnen bei {min} DZD und hängen von Service und Stadt ab. Die Buchung ist für Kunden kostenlos; Sie zahlen den Handwerker nach der Einigung.",
+    problem: "Danke für Ihr Vertrauen 🌟 jedes Problem hat eine Lösung: 1) teilen Sie es in kleine Teile. 2) beginnen Sie mit dem, was heute geht. 3) bitten Sie eine vertraute Person um Hilfe. 4) atmen Sie und machen Sie täglich einen kleinen Schritt.",
+    lesson: "Lektionen und Übungen gehören zum «Hausaufgaben-Assistenten» 📚: Öffnen Sie seine Karte und schreiben Sie die Übung mit Zahlen.",
+  },
+  it: {
+    country: `Khadamati supporta ${COUNTRIES.length} paesi e ${new Set(COUNTRIES.map((c) => c.currency)).size} valute. Tocca il pulsante paese in alto, scegli il paese e valuta e lingua si aggiornano.`,
+    workerIntro: "Questi sono gli artigiani disponibili:",
+    priceIntro: "I prezzi partono da {min} DZD e variano per servizio e città. La prenotazione è gratuita per il cliente; paghi l’artigiano dopo l’accordo.",
+    problem: "Grazie per la fiducia 🌟 ogni problema ha una soluzione: 1) dividilo in piccole parti. 2) inizia da ciò che puoi fare oggi. 3) chiedi aiuto a una persona fidata. 4) respira e fai un piccolo passo ogni giorno.",
+    lesson: "Lezioni ed esercizi sono per l’«assistente compiti» 📚: apri la sua scheda e scrivi l’esercizio con i numeri.",
+  },
+  tr: {
+    country: `Khadamati ${COUNTRIES.length} ülkeyi ve ${new Set(COUNTRIES.map((c) => c.currency)).size} para birimini destekler. Üstteki ülke düğmesine dokunun, ülkenizi seçin; para birimi ve dil güncellenir.`,
+    workerIntro: "Şu anda uygun ustalar:",
+    priceIntro: "Fiyatlar {min} DZD’den başlar; hizmete ve şehre göre değişir. Müşteri için rezervasyon ücretsizdir; ustaya anlaştıktan sonra ödersiniz.",
+    problem: "Güveniniz için teşekkürler 🌟 her problemin bir çözümü var: 1) küçük parçalara bölün. 2) bugün yapabileceğinizle başlayın. 3) güvendiğiniz birinden yardım isteyin. 4) nefes alın ve her gün küçük bir adım atın.",
+    lesson: "Dersler ve alıştırmalar «ders asistanı» 📚 içindir: kartını açın ve alıştırmayı sayılarla yazın.",
+  },
+  pt: {
+    country: `Khadamati suporta ${COUNTRIES.length} países e ${new Set(COUNTRIES.map((c) => c.currency)).size} moedas. Toque no botão de país no topo, escolha seu país e a moeda e o idioma são atualizados.`,
+    workerIntro: "Estes são os profissionais disponíveis:",
+    priceIntro: "Os preços começam em {min} DZD e variam por serviço e cidade. A reserva é grátis para o cliente; paga ao profissional após combinar.",
+    problem: "Obrigado pela confiança 🌟 todo problema tem solução: 1) divida em partes pequenas. 2) comece pelo que pode fazer hoje. 3) peça ajuda a alguém de confiança. 4) respire e dê um pequeno passo por dia.",
+    lesson: "Lições e exercícios são do «assistente de estudos» 📚: abra o cartão e escreva o exercício com números.",
+  },
+};
+const COUNTRY_RE = /(دولة|دول|بلد|بلدان|country|countries|pays|país|pais|paese|land|ülke|ulke)/i;
+const SUPPORT_PRICE_RE = /(بكم|بقداش|بشحال|شحال|سعر|الثمن|تمن|prix|combien|price|how much|cost|precio|preço|preco|preis|fiyat)/i;
+const SUPPORT_WORKER_RE = /(حرفي|حرفيين|مهني|سباك|سبّاك|كهربائي|تكييف|حلاق|نجار|غسيل|تصليح|توصيل|worker|craftsman|artisan|plombier|electricien|climatisation|coiffeur|menuisier|plumber|electrician|carpenter|fontanero|artesano|handwerker|artigiano|usta|profissional)/i;
+const SUPPORT_PROBLEM_RE = /(عندي مشكل|عندي مشكلة|مشكل|مشكلة|ما نعرفش|مانقدرش|محتار|قلقان|حزين|نحتاج نصيحة|problem|probl[eè]me|difficile|i can't|i cannot|stressed|anxious|sad|conseil|ayuda|problem|sorun|problema)/i;
+const SUPPORT_LESSON_RE = /(درس|دروس|معادلة|تمرين|تمارين|احسب|حل|lesson|exercise|equation|solve|résoudre|resoudre|devoir|lección|leccion|lezione|ders|lição|licao)/i;
+const SUPPORT_CAT_LABELS = {
+  ar: { Plombier: 'سباك', Electricien: 'كهربائي', Climatisation: 'تكييف', Coiffeur: 'حلاق', Lavage: 'غسيل السيارات', Dépannage: 'تصليح', Livraison: 'توصيل', Menuisier: 'نجار' },
+  fr: { Plombier: 'Plombier', Electricien: 'Électricien', Climatisation: 'Climatisation', Coiffeur: 'Coiffeur', Lavage: 'Lavage auto', Dépannage: 'Dépannage', Livraison: 'Livraison', Menuisier: 'Menuisier' },
+  en: { Plombier: 'Plumber', Electricien: 'Electrician', Climatisation: 'Air conditioning', Coiffeur: 'Barber', Lavage: 'Car wash', Dépannage: 'Repairs', Livraison: 'Delivery', Menuisier: 'Carpenter' },
+};
+function supportCategory(question) {
+  const q = String(question || '');
+  if (/سباك|سبّاك|plomb|plumber|fontan|ماء|تسرب/i.test(q)) return 'Plombier';
+  if (/كهرب|electr|ضو/i.test(q)) return 'Electricien';
+  if (/مكيف|تكييف|clim|كليم|aire/i.test(q)) return 'Climatisation';
+  if (/حلاق|coiff|barber|hair/i.test(q)) return 'Coiffeur';
+  if (/غسيل|lavag|wash/i.test(q)) return 'Lavage';
+  if (/نجار|menuis|carpenter|wood/i.test(q)) return 'Menuisier';
+  if (/توصيل|livraison|delivery/i.test(q)) return 'Livraison';
+  if (/تصليح|ديباناج|depannage|dépannage|repair/i.test(q)) return 'Dépannage';
+  return '';
+}
+function supportCity(question) {
+  const q = String(question || '');
+  if (/وهران|oran/i.test(q)) return 'وهران';
+  if (/أدرار|ادرار|adrar/i.test(q)) return 'أدرار';
+  if (/الجزائر|الجزاير|العاصمة|alger|algiers/i.test(q)) return 'الجزائر';
+  return '';
+}
+function supportWorkerReply(question, lang) {
+  const cat = supportCategory(question);
+  const city = supportCity(question);
+  const pool = workers.filter((w) => !blockedWorkerIds.has(w.id)
+    && (!cat || w.category === cat)
+    && (!city || String(w.city || '').includes(city)));
+  const extra = SUPPORT_EXTRA[normalizeLanguage(lang, 'ar')] || SUPPORT_EXTRA.en;
+  if (!pool.length) return copyFor(lang).noWorkers;
+  const labels = SUPPORT_CAT_LABELS[normalizeLanguage(lang, 'ar')] || {};
+  const lines = pool.slice(0, 3).map((w) => `• ${w.name} — ${labels[w.category] || w.category} · ${w.city} · ⭐${w.rating} · ${w.priceDzd} DZD`);
+  return [extra.workerIntro, ...lines, copyFor(lang).found.replace('{n}', String(Math.min(pool.length, 3)))].join(' ');
+}
+function supportPriceReply(question, lang) {
+  const cat = supportCategory(question);
+  const pool = workers.filter((w) => !blockedWorkerIds.has(w.id) && (!cat || w.category === cat));
+  const extra = SUPPORT_EXTRA[normalizeLanguage(lang, 'ar')] || SUPPORT_EXTRA.en;
+  if (!pool.length) return copyFor(lang).noWorkers;
+  const min = Math.min(...pool.map((w) => Number(w.priceDzd) || 0));
+  const lines = [extra.priceIntro.replace('{min}', String(min))];
+  if (cat) {
+    const labels = SUPPORT_CAT_LABELS[normalizeLanguage(lang, 'ar')] || {};
+    lines.unshift(`${labels[cat] || cat}:`);
+  }
+  return lines.join(' ');
+}
 function answerAppQuestion(question, lang) {
   const q = String(question || '');
   if (!q.trim()) return null;
   const help = appHelpFor(lang);
+  const extra = SUPPORT_EXTRA[normalizeLanguage(lang, 'ar')] || SUPPORT_EXTRA.en;
   if (REGISTER_RE.test(q) && WORKER_RE.test(q)) return help.register;
   if (REGISTER_RE.test(q) && CUSTOMER_RE.test(q)) return help.registerCustomer || help.register;
   if (BOOKING_RE.test(q) && /(كيف|كيفاش|واش|how|comment|como|come|wie|nasıl|حجز|احجز)/i.test(q)) return help.booking;
+  if (COUNTRY_RE.test(q)) return extra.country;
+  if (SUPPORT_PRICE_RE.test(q)) return supportPriceReply(q, lang);
+  if (SUPPORT_WORKER_RE.test(q)) return supportWorkerReply(q, lang);
+  if (SUPPORT_PROBLEM_RE.test(q)) return extra.problem;
+  if (SUPPORT_LESSON_RE.test(q)) return extra.lesson;
   if (PAYMENT_RE.test(q) && /(كيف|كيفاش|واش|هل|how|comment|is|are|دفع|سعر|prix|payment|pay)/i.test(q)) return help.payment;
   if (CONTACT_RE.test(q)) return help.contact;
   if (TIME_RE.test(q)) return help.time;
