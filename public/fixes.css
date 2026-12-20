@@ -377,3 +377,88 @@ body[data-kh-bg="uae"] {
 @media (max-width: 767px) {
   [data-testid="bubble-assistant-greeting"] { display: none !important; }
 }
+
+/* Clear six-item mobile menu requested by the owner. */
+@media (max-width: 767px) {
+  .bottom-nav {
+    display: none !important;
+  }
+  .khadamati-bottom-nav {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 60;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    align-items: stretch;
+    min-height: 64px;
+    padding: 6px 2px calc(6px + env(safe-area-inset-bottom));
+    border-top: 1px solid #E2E8F0;
+    background: rgba(255, 255, 255, .98);
+    box-shadow: 0 -6px 20px rgba(15, 23, 42, .07);
+    direction: rtl;
+  }
+  .khadamati-bottom-nav a {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 2px 1px;
+    color: #64748B;
+    text-decoration: none;
+    font-size: 8.5px;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+    overflow: visible;
+  }
+  .khadamati-bottom-nav a svg {
+    width: 19px;
+    height: 19px;
+    flex: 0 0 auto;
+  }
+  .khadamati-bottom-nav a span {
+    display: block;
+    max-width: 100%;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    word-break: normal;
+  }
+  .khadamati-bottom-nav a.is-active {
+    color: #EA580C;
+  }
+  .khadamati-bottom-nav a.is-active svg {
+    stroke-width: 2.4;
+  }
+  body {
+    padding-bottom: calc(78px + env(safe-area-inset-bottom)) !important;
+  }
+  .has-bottom-nav {
+    padding-bottom: calc(126px + env(safe-area-inset-bottom)) !important;
+  }
+  .assistant-launcher {
+    bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+#khadamati-account-tools button.k-card {
+  width: 100%;
+  text-align: right;
+  font-family: inherit;
+  cursor: pointer;
+}
+#khadamati-account-tools button.k-card:hover {
+  border-color: #FDBA74;
+  background: #FFF7ED;
+}
+
+/* The floating dock covered cards on phones; the account card opens the same assistant. */
+@media (max-width: 767px) {
+  .assistant-launcher {
+    display: none !important;
+  }
+}

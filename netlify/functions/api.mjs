@@ -1153,7 +1153,7 @@ export async function handler(event) {
 // Shared app-help answers and free built-in background commands.
 const APP_HELP = {
   ar: {
-    register: 'كيفاش تسجل كحرفي؟ تبع هذي الخطوات: ١) اضغط «حسابي» في الشريط السفلي. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب». ٣) بعد الدخول اختار «التسجيل كحرفي» أو «سجّل كمهني». ٤) اكتب اسمك الكامل ورقم هاتفك. ٥) اختار الدولة والمدينة والمهنة. ٦) أكمل التسجيل، وسيظهر ملفك للعملاء. العملاء مجانيون، والحرفي يدفع مبلغاً صغيراً عند أول دخول فقط.',
+    register: 'تبع هذي الخطوات: ١) اضغط «حسابي» في الشريط السفلي. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب». ٣) بعد الدخول اختار «التسجيل كحرفي» أو «سجّل كمهني». ٤) اكتب اسمك الكامل ورقم هاتفك. ٥) اختار الدولة والمدينة والمهنة. ٦) أكمل التسجيل، وسيظهر ملفك للعملاء. العملاء مجانيون، والحرفي يدفع مبلغاً صغيراً عند أول دخول فقط.',
     registerAgain: 'نكمل من نفس النقطة: افتح «حسابي» في الشريط السفلي، وبعدها «التسجيل كحرفي». أكمل الاسم والهاتف والدولة والمدينة والمهنة. واش تحب نركز على أي خطوة؟',
     booking: 'لتحجز حرفياً: افتح «الحرفيين»، اختار الخدمة والمدينة، اضغط «احجز الآن»، اكتب اسمك ورقمك والعنوان والتاريخ، ثم أكد. الحجز مجاني للعميل.',
     payment: 'العملاء مجانيون. الحرفي يدفع مبلغاً صغيراً عند أول دخول فقط إذا فعّل المسؤول الدفع. الحرفي غير المدفوع يبقى مخفياً ولا يستعمل الذكاء الاصطناعي.',
@@ -1225,7 +1225,7 @@ const APP_HELP = {
     app: 'Khadamati é um app argelino de serviços locais: encontre profissionais próximos, veja avaliações e reserve facilmente. Clientes são grátis; o profissional paga um pequeno valor apenas no primeiro acesso.',
   },
 };
-APP_HELP.ar.registerCustomer = 'كيفاش تسجل كزبون؟ ١) اضغط «حسابي» في الشريط السفلي. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب». ٣) اكتب اسمك الكامل، بريدك الإلكتروني، وكلمة مرور. ٤) التسجيل كزبون مجاني، وما تحتاجش تدفع. ٥) بعد الدخول تقدر تحجز حرفي من «الحرفيين» أو «العملاء».';
+APP_HELP.ar.registerCustomer = '١) اضغط «حسابي» في الشريط السفلي. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب». ٣) اكتب اسمك الكامل، بريدك الإلكتروني، وكلمة مرور. ٤) التسجيل كزبون مجاني، وما تحتاجش تدفع. ٥) بعد الدخول تقدر تحجز حرفي من «الحرفيين» أو «العملاء».';
 APP_HELP.fr.registerCustomer = 'Pour vous inscrire comme client : 1) Appuyez sur «حسابي» en bas. 2) Sans compte, appuyez sur «تسجيل الدخول» puis «إنشاء حساب». 3) Entrez votre nom complet, votre e-mail et un mot de passe. 4) L’inscription client est gratuite, aucun paiement. 5) Après connexion, réservez un artisan depuis «الحرفيين» ou «العملاء».';
 APP_HELP.en.registerCustomer = 'To register as a customer: 1) Tap «حسابي» in the bottom bar. 2) If you do not have an account, tap «تسجيل الدخول» then «إنشاء حساب». 3) Enter your full name, email and password. 4) Customer registration is free; no payment. 5) After signing in, book a craftsman from «الحرفيين» or «العملاء».';
 APP_HELP.es.registerCustomer = 'Para registrarte como cliente: 1) Toca «حسابي» abajo. 2) Sin cuenta, toca «تسجيل الدخول» y luego «إنشاء حساب». 3) Escribe tu nombre completo, correo y contraseña. 4) El registro de cliente es gratis, sin pago. 5) Después de entrar, reserva un profesional desde «الحرفيين» o «العملاء».';
