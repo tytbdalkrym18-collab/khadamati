@@ -961,6 +961,54 @@
     }
   }
 
+  function extractApiQuestion(init) {
+    try {
+      let body = init && init.body;
+      if (typeof body === "string") body = JSON.parse(body);
+      if (!body || typeof body !== "object") return "";
+      if (Array.isArray(body.messages)) {
+        const last = [...body.messages].reverse().find((m) => m && m.role === "user");
+        return String(last?.content || last?.text || "");
+      }
+      return String(body.message || body.question || body.prompt || body.q || "");
+    } catch (_error) {
+      return "";
+    }
+  }
+
+  function installFetchGuard() {
+    if (window.__khFetchGuard || typeof window.fetch !== "function") return;
+    window.__khFetchGuard = true;
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = async function (input, init) {
+      const response = await nativeFetch(input, init);
+      try {
+        const url = typeof input === "string" ? input : (input && input.url) || "";
+        if (!/\/api\/(assistant\/chat|support\/chat|ai\/ask|police-ai\/chat)/.test(url)) return response;
+        const question = extractApiQuestion(init);
+        if (!question || !isServiceQuestion(question)) return response;
+        const clone = response.clone();
+        const data = await clone.json();
+        if (!data || typeof data.reply !== "string") return response;
+        const repeated = normQuestion(question) === normQuestion(window.__khGuardQuestion || "");
+        const scope = /(نعاونك غير في خدماتي|scopeService|outside|hors de|fuera de|außerhalb|fuori)/i.test(data.reply);
+        if (!scope && !repeated) {
+          window.__khGuardQuestion = question;
+          return response;
+        }
+        const fixed = localAnswer(question, repeated);
+        window.__khGuardQuestion = question;
+        return new Response(JSON.stringify({ ...data, reply: fixed, refused: false }), {
+          status: response.status,
+          statusText: response.statusText,
+          headers: { "content-type": "application/json" },
+        });
+      } catch (_error) {
+        return response;
+      }
+    };
+  }
+
   function routeTick() {
     if (location.pathname !== state.lastPath) {
       state.lastPath = location.pathname;
@@ -972,6 +1020,7 @@
   }
 
   function boot() {
+    installFetchGuard();
     ensureAsk();
     document.addEventListener("click", onClick, true);
     document.addEventListener("keydown", (event) => {
@@ -1009,6 +1058,8 @@
       setTimeout(() => window.scrollTo(0, 0), 350);
     }
   }
+
+  installFetchGuard();
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot, { once: true });

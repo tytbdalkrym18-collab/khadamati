@@ -1152,18 +1152,22 @@ export async function handler(event) {
     }
     const background = backgroundFor(lastUser);
     const appReply = answerAppQuestion(lastUser, language);
+    const previousUser = [...messages].reverse().slice(1).find((m) => m && m.role === 'user') || {};
+    const previous = String(previousUser.content || previousUser.text || '');
+    const repeated = previous && normKey(previous) === normKey(lastUser);
+    if (repeated && SERVICE_INTENT_RE.test(lastUser)) {
+      return json(200, { reply: repeatReplyFor(lastUser, language), language, background: null, refused: false });
+    }
     if (!appReply && background) {
       return json(200, { reply: backgroundReply(language, background), language, background, refused: false });
+    }
+    if (!appReply && SERVICE_INTENT_RE.test(lastUser)) {
+      return json(200, { reply: supportFallback(language), language, background: null, refused: false });
     }
     if (!appReply && isOutOfScope(lastUser, 'service')) {
       return json(200, { reply: copyFor(language).scopeService, language, background: null, refused: true });
     }
-    const previousUser = [...messages].reverse().slice(1).find((m) => m && m.role === 'user') || {};
-    const previous = String(previousUser.content || previousUser.text || '');
-    const repeated = previous && normKey(previous) === normKey(lastUser) && REGISTER_RE.test(lastUser) && WORKER_RE.test(lastUser);
-    const reply = repeated
-      ? appHelpFor(language).registerAgain
-      : appReply || (background ? backgroundReply(language, background) : supportFallback(language));
+    const reply = appReply || (background ? backgroundReply(language, background) : supportFallback(language));
     return json(200, { reply, language, background, refused: false });
   }
 
