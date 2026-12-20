@@ -12,15 +12,53 @@
   "dir": "rtl",
   "icons": [
     {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
       "src": "/logo.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    }
+  ],
+  "id": "/",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "shortcuts": [
+    {
+      "name": "مساعد خدماتي",
+      "short_name": "خدماتي",
+      "url": "/support",
+      "description": "حجز، تسجيل، أسعار وخدمات"
     },
     {
-      "src": "/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
+      "name": "مساعد الدروس",
+      "short_name": "الدروس",
+      "url": "/ai-helper",
+      "description": "دروس وتمارين خطوة بخطوة"
+    },
+    {
+      "name": "نظم وقتك",
+      "short_name": "وقتي",
+      "url": "/time-organizer",
+      "description": "نظم يومك ومواعيدك بالصوت"
     }
   ]
 }

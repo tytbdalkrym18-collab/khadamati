@@ -90,7 +90,7 @@ iframe[src*="app.netlify.com/cdp"] {
   display: grid;
   gap: 8px;
 }
-#khadamati-account-tools a.k-card {
+#khadamati-account-tools .k-card {
   display: block;
   padding: 11px 12px;
   border: 1px solid #E2E8F0;
@@ -99,69 +99,83 @@ iframe[src*="app.netlify.com/cdp"] {
   text-decoration: none;
   color: #0F172A;
 }
-#khadamati-account-tools a.k-card strong {
+#khadamati-account-tools .k-card strong {
   display: block;
   font-size: 13px;
   font-weight: 800;
 }
-#khadamati-account-tools a.k-card span {
+#khadamati-account-tools .k-card span {
   display: block;
   margin-top: 2px;
   color: #64748B;
   font-size: 11px;
   line-height: 1.6;
 }
-#khadamati-account-tools a.k-card.k-admin {
+#khadamati-account-tools .k-card.k-admin {
   background: #0F172A;
   color: #fff;
   border-color: #0F172A;
 }
-#khadamati-account-tools a.k-card.k-admin span {
+#khadamati-account-tools .k-card.k-admin span {
   color: #CBD5E1;
 }
 
 /* Free built-in backgrounds. Light overlays keep text and buttons readable. */
-body[data-kh-bg] {
-  background-color: #F8FAFC !important;
-  background-attachment: fixed !important;
+#khadamati-bg-a,
+#khadamati-bg-b {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: #F8FAFC;
   background-size: cover !important;
+  background-position: center !important;
   background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+  opacity: 0;
+  transition: opacity 1.4s ease;
 }
-body[data-kh-bg="original"] {
+#khadamati-bg-a { opacity: 1; }
+html { background: #F8FAFC; }
+body[data-kh-bg] {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="original"] {
   background-image:
     radial-gradient(circle at 14% 8%, rgba(249, 115, 22, 0.10), transparent 42%),
     radial-gradient(circle at 86% 16%, rgba(14, 165, 233, 0.10), transparent 44%),
     linear-gradient(180deg, #FFF7ED 0%, #F8FAFC 100%) !important;
 }
-body[data-kh-bg="algeria"] {
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="algeria"] {
   background-image:
     linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
     radial-gradient(circle at 12% 10%, rgba(0, 122, 61, .30), transparent 45%),
     radial-gradient(circle at 88% 18%, rgba(210, 16, 52, .22), transparent 45%),
     linear-gradient(135deg, #F0FDF4 0%, #FFFFFF 48%, #F8FAFC 100%) !important;
 }
-body[data-kh-bg="desert"] {
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="desert"] {
   background-image:
     linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
     radial-gradient(circle at 18% 12%, rgba(217, 119, 6, .28), transparent 45%),
     radial-gradient(circle at 82% 22%, rgba(245, 158, 11, .24), transparent 46%),
     linear-gradient(180deg, #FFFBEB 0%, #FEF3C7 48%, #F8FAFC 100%) !important;
 }
-body[data-kh-bg="sea"] {
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="sea"] {
   background-image:
     linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
     radial-gradient(circle at 16% 10%, rgba(14, 165, 233, .28), transparent 44%),
     radial-gradient(circle at 84% 22%, rgba(6, 182, 212, .22), transparent 46%),
     linear-gradient(180deg, #F0F9FF 0%, #ECFEFF 48%, #F8FAFC 100%) !important;
 }
-body[data-kh-bg="mountains"] {
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="mountains"] {
   background-image:
     linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
     radial-gradient(circle at 14% 10%, rgba(22, 101, 52, .24), transparent 44%),
     radial-gradient(circle at 86% 18%, rgba(71, 85, 105, .20), transparent 46%),
     linear-gradient(180deg, #F0FDF4 0%, #F1F5F9 50%, #F8FAFC 100%) !important;
 }
-body[data-kh-bg="night"] {
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="night"] {
   background-image:
     linear-gradient(180deg, rgba(255,255,255,.88), rgba(255,255,255,.80)),
     radial-gradient(circle at 12% 10%, rgba(30, 64, 175, .28), transparent 42%),
@@ -169,7 +183,7 @@ body[data-kh-bg="night"] {
     radial-gradient(circle at 50% 72%, rgba(250, 204, 21, .14), transparent 38%),
     linear-gradient(180deg, #EEF2FF 0%, #E0E7FF 52%, #F8FAFC 100%) !important;
 }
-body[data-kh-bg="islamic"] {
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="islamic"] {
   background-image:
     linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.76)),
     repeating-linear-gradient(45deg, rgba(13, 148, 136, .12) 0 2px, transparent 2px 22px),
@@ -177,7 +191,7 @@ body[data-kh-bg="islamic"] {
     radial-gradient(circle at 50% 18%, rgba(20, 184, 166, .18), transparent 48%),
     linear-gradient(180deg, #F0FDFA 0%, #F8FAFC 100%) !important;
 }
-body[data-kh-bg="gradient"] {
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="gradient"] {
   background-image:
     linear-gradient(180deg, rgba(255,255,255,.82), rgba(255,255,255,.70)),
     radial-gradient(circle at 12% 12%, rgba(249, 115, 22, .28), transparent 45%),
@@ -185,63 +199,63 @@ body[data-kh-bg="gradient"] {
     radial-gradient(circle at 52% 86%, rgba(14, 165, 233, .20), transparent 48%),
     linear-gradient(135deg, #FFF7ED 0%, #FDF2F8 45%, #EFF6FF 100%) !important;
 }
-body[data-kh-bg="morocco"] {
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="morocco"] {
   background-image:
     linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
     radial-gradient(circle at 12% 12%, rgba(190, 24, 93, .24), transparent 44%),
     radial-gradient(circle at 86% 18%, rgba(22, 101, 52, .22), transparent 45%),
     linear-gradient(180deg, #FDF2F8 0%, #F0FDF4 55%, #F8FAFC 100%) !important;
 }
-body[data-kh-bg="tunisia"] {
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="tunisia"] {
   background-image:
     linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
     radial-gradient(circle at 14% 12%, rgba(220, 38, 38, .22), transparent 44%),
     radial-gradient(circle at 86% 20%, rgba(15, 118, 110, .20), transparent 45%),
     linear-gradient(180deg, #FEF2F2 0%, #F0FDFA 55%, #F8FAFC 100%) !important;
 }
-body[data-kh-bg="egypt"] {
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="egypt"] {
   background-image:
     linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
     radial-gradient(circle at 14% 12%, rgba(202, 138, 4, .26), transparent 44%),
     radial-gradient(circle at 86% 20%, rgba(185, 28, 28, .20), transparent 45%),
     linear-gradient(180deg, #FEFCE8 0%, #FEF2F2 55%, #F8FAFC 100%) !important;
 }
-body[data-kh-bg="saudi"] {
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="saudi"] {
   background-image:
     linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
     radial-gradient(circle at 14% 12%, rgba(21, 128, 61, .26), transparent 44%),
     radial-gradient(circle at 86% 20%, rgba(15, 118, 110, .20), transparent 45%),
     linear-gradient(180deg, #F0FDF4 0%, #F0FDFA 55%, #F8FAFC 100%) !important;
 }
-body[data-kh-bg="turkey"] {
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="turkey"] {
   background-image:
     linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
     radial-gradient(circle at 14% 12%, rgba(220, 38, 38, .24), transparent 44%),
     radial-gradient(circle at 86% 20%, rgba(15, 118, 110, .20), transparent 45%),
     linear-gradient(180deg, #FEF2F2 0%, #F0FDFA 55%, #F8FAFC 100%) !important;
 }
-body[data-kh-bg="france"] {
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="france"] {
   background-image:
     linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
     radial-gradient(circle at 12% 12%, rgba(37, 99, 235, .24), transparent 44%),
     radial-gradient(circle at 88% 18%, rgba(225, 29, 72, .20), transparent 45%),
     linear-gradient(180deg, #EFF6FF 0%, #FDF2F8 55%, #F8FAFC 100%) !important;
 }
-body[data-kh-bg="usa"] {
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="usa"] {
   background-image:
     linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
     radial-gradient(circle at 12% 12%, rgba(37, 99, 235, .24), transparent 44%),
     radial-gradient(circle at 88% 18%, rgba(220, 38, 38, .20), transparent 45%),
     linear-gradient(180deg, #EFF6FF 0%, #FEF2F2 55%, #F8FAFC 100%) !important;
 }
-body[data-kh-bg="qatar"] {
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="qatar"] {
   background-image:
     linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
     radial-gradient(circle at 14% 12%, rgba(88, 28, 135, .24), transparent 44%),
     radial-gradient(circle at 86% 20%, rgba(190, 24, 93, .18), transparent 45%),
     linear-gradient(180deg, #FAF5FF 0%, #FDF2F8 55%, #F8FAFC 100%) !important;
 }
-body[data-kh-bg="uae"] {
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="uae"] {
   background-image:
     linear-gradient(180deg, rgba(255,255,255,.84), rgba(255,255,255,.72)),
     radial-gradient(circle at 14% 12%, rgba(21, 128, 61, .24), transparent 44%),
@@ -394,7 +408,7 @@ body[data-kh-bg="uae"] {
     min-height: 64px;
     padding: 6px 2px calc(6px + env(safe-area-inset-bottom));
     border-top: 1px solid #E2E8F0;
-    background: rgba(255, 255, 255, .98);
+    background: #FFFFFF;
     box-shadow: 0 -6px 20px rgba(15, 23, 42, .07);
     direction: rtl;
   }
@@ -461,4 +475,227 @@ body[data-kh-bg="uae"] {
   .assistant-launcher {
     display: none !important;
   }
+}
+
+
+/* ---- Legendary mobile polish: assistants, nav, spacing, signup ---- */
+@media (max-width: 767px) {
+  html { scroll-behavior: smooth; }
+  .hero > .container {
+    padding-top: 16px !important;
+    padding-bottom: 22px !important;
+  }
+  .hero h1 {
+    line-height: 1.3 !important;
+  }
+  .hero p {
+    line-height: 1.7 !important;
+  }
+  .khadamati-bottom-nav {
+    min-height: 68px;
+    padding: 7px 2px calc(7px + env(safe-area-inset-bottom));
+  }
+  .khadamati-bottom-nav a {
+    font-size: 9.5px;
+    line-height: 1.18;
+    gap: 2px;
+    border-radius: 10px;
+    padding: 2px 1px;
+    transition: background-color .2s ease, color .2s ease;
+  }
+  .khadamati-bottom-nav a.is-active {
+    background: #FFF7ED;
+  }
+  .khadamati-bottom-nav a svg {
+    width: 20px;
+    height: 20px;
+  }
+  body {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important;
+  }
+  .has-bottom-nav {
+    padding-bottom: calc(132px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@media (max-width: 359px) {
+  .khadamati-bottom-nav a { font-size: 8.5px; }
+  .khadamati-bottom-nav a svg { width: 18px; height: 18px; }
+}
+
+#khadamati-account-tools .k-card {
+  display: block;
+  padding: 11px 12px;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  background: #F8FAFC;
+  text-decoration: none;
+  color: #0F172A;
+  width: 100%;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color .2s ease, border-color .2s ease, transform .2s ease;
+}
+#khadamati-account-tools .k-card:hover {
+  border-color: #FDBA74;
+  background: #FFF7ED;
+  transform: translateY(-1px);
+}
+#khadamati-account-tools .k-card.k-assistant {
+  border-color: #FDBA74;
+  background: linear-gradient(135deg, #FFF7ED, #FFEDD5);
+}
+#khadamati-account-tools .k-card.k-assistant strong { color: #9A3412; }
+
+/* Two visible assistants on the home page: in flow, never over cards. */
+#khadamati-home-assistants {
+  margin: 14px 16px 0;
+  padding: 14px;
+  border: 1px solid #E2E8F0;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .92);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .05);
+  backdrop-filter: blur(8px);
+}
+#khadamati-home-assistants .k-assist-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+#khadamati-home-assistants h2 {
+  margin: 0;
+  color: #0F172A;
+  font-size: 15px;
+  font-weight: 900;
+}
+#khadamati-home-assistants .k-assist-note {
+  color: #64748B;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+#khadamati-home-assistants .k-assist-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+#khadamati-home-assistants a.k-assistant-card {
+  display: flex;
+  min-width: 0;
+  min-height: 92px;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 11px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  text-decoration: none;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+#khadamati-home-assistants a.k-assistant-card:active { transform: scale(.98); }
+#khadamati-home-assistants .k-assistant-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 10px;
+  font-size: 16px;
+}
+#khadamati-home-assistants strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 900;
+  line-height: 1.3;
+}
+#khadamati-home-assistants small {
+  display: block;
+  margin-top: 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+#khadamati-home-assistants .k-service {
+  color: #fff;
+  background: linear-gradient(145deg, #0F172A, #1E293B);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, .18);
+}
+#khadamati-home-assistants .k-service .k-assistant-icon {
+  background: rgba(255, 255, 255, .12);
+}
+#khadamati-home-assistants .k-service small { color: #CBD5E1; }
+#khadamati-home-assistants .k-lessons {
+  color: #9A3412;
+  background: linear-gradient(145deg, #FFF7ED, #FFEDD5);
+  border-color: #FDBA74;
+}
+#khadamati-home-assistants .k-lessons .k-assistant-icon {
+  background: rgba(249, 115, 22, .14);
+}
+#khadamati-home-assistants .k-lessons small { color: #9A3412; opacity: .82; }
+
+/* Sign-up starts with a clear title instead of a blank screen. */
+#khadamati-signup-heading {
+  margin: 0 0 14px;
+  text-align: center;
+}
+#khadamati-signup-heading .k-kicker {
+  margin: 0 0 5px;
+  color: #C2410C;
+  font-size: 11px;
+  font-weight: 900;
+}
+#khadamati-signup-heading h1 {
+  margin: 0;
+  color: #0F172A;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.3;
+}
+#khadamati-signup-heading p {
+  margin: 6px auto 0;
+  max-width: 300px;
+  color: #64748B;
+  font-size: 12px;
+  line-height: 1.7;
+}
+#khadamati-signup-heading .k-steps {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 9px;
+  color: #9A3412;
+  font-size: 10px;
+  font-weight: 800;
+}
+#khadamati-signup-heading .k-steps span {
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #FFF7ED;
+  border: 1px solid #FDBA74;
+}
+
+/* Arabic labels need slightly more room in the region summary. */
+[data-testid="region-summary"] {
+  direction: rtl;
+  max-width: 100%;
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #khadamati-bg-a, #khadamati-bg-b { transition: none !important; }
+  #khadamati-home-assistants a.k-assistant-card,
+  #khadamati-account-tools .k-card { transition: none !important; }
+}
+
+/* Sign-up gate is a flex row in the app shell; stack the heading above it. */
+main:has(#khadamati-signup-heading) {
+  flex-direction: column !important;
+  gap: 14px;
+}
+#khadamati-signup-heading {
+  width: 100%;
+  max-width: 28rem;
+  flex: 0 0 auto;
 }
