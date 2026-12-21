@@ -1221,6 +1221,14 @@
     }), { status: 200, headers: { "content-type": "application/json" } });
   }
 
+  function localSupportResponse(question, repeated = false) {
+    return new Response(JSON.stringify({
+      reply: localAnswer(question, repeated),
+      language: lang(),
+      refused: false,
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  }
+
   function installFetchGuard() {
     if (window.__khFetchGuard || typeof window.fetch !== "function") return;
     window.__khFetchGuard = true;
@@ -1232,16 +1240,25 @@
         response = await nativeFetch(input, init);
       } catch (error) {
         if (/\/api\/(ai\/ask|time-organizer\/ask)/.test(url)) return localLessonResponse();
+        const question = extractApiQuestion(init);
+        if (question && /\/api\/(assistant\/chat|support\/chat|police-ai\/chat)/.test(url)) return localSupportResponse(question);
         throw error;
       }
       try {
         if (/\/api\/(ai\/ask|time-organizer\/ask)/.test(url) && !response.ok) return localLessonResponse();
-        if (!/\/api\/(assistant\/chat|support\/chat|ai\/ask|time-organizer\/ask|police-ai\/chat)/.test(url)) return response;
         const question = extractApiQuestion(init);
+        if (question && !response.ok && /\/api\/(assistant\/chat|support\/chat|police-ai\/chat)/.test(url)) {
+          return localSupportResponse(question);
+        }
+        if (!/\/api\/(assistant\/chat|support\/chat|ai\/ask|time-organizer\/ask|police-ai\/chat)/.test(url)) return response;
         if (!question || !isServiceQuestion(question)) return response;
         const clone = response.clone();
         const data = await clone.json();
-        if (!data || typeof data.reply !== "string") return response;
+        if (!data || typeof data.reply !== "string") {
+          return /\/api\/(assistant\/chat|support\/chat|police-ai\/chat)/.test(url)
+            ? localSupportResponse(question)
+            : response;
+        }
         const repeated = normQuestion(question) === normQuestion(window.__khGuardQuestion || "");
         const scope = /(نعاونك غير في خدماتي|scopeService|outside|hors de|fuera de|außerhalb|fuori)/i.test(data.reply);
         if (!scope && !repeated) {
