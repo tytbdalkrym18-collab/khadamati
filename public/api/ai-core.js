@@ -825,15 +825,14 @@ async function callDarkC0de(messages, timeoutMs) {
    not require a card or an API key. Requests are asynchronous, so the
    function polls briefly while the mobile connection stays alive. */
 const HORDE_MODELS = {
-  quality: "MiMo-V2.6-Distill-Qwen-9B",
-  arabic: "MiMo-V2.6-Distill-Qwen-9B",
+  quality: "koboldcpp/RPBizkit-Gemma4-v2-26B-A4B",
+  arabic: "koboldcpp/RPBizkit-Gemma4-v2-26B-A4B",
   fast: "koboldcpp/Llama-3.2-3B-Instruct",
   alt: "koboldcpp/Llama-3.2-3B-Instruct",
 };
 const HORDE_POOL = [
-  "MiMo-V2.6-Distill-Qwen-9B",
-  "koboldcpp/Llama-3.2-3B-Instruct",
   "koboldcpp/RPBizkit-Gemma4-v2-26B-A4B",
+  "koboldcpp/Llama-3.2-3B-Instruct",
   "koboldcpp/Gemma-4-E4B-it",
 ];
 
