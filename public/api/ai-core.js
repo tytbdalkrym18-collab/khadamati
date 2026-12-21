@@ -984,6 +984,7 @@ async function callHordeBest(messages, timeoutMs, context) {
     return { text: fallback.result.text, provider: fallback.provider, model: fallback.result.model };
   }
   const error = new Error("AI Horde returned no acceptable answer");
+  error.noRetry = true;
   throw error;
 }
 
@@ -999,7 +1000,7 @@ function freeProviderPlan() {
   return [
     { id: "ai-horde-pool", model: HORDE_MODELS.quality, call: callHordeBest, timeout: 18000 },
     { id: "ai-horde-fast", model: HORDE_MODELS.fast, call: callHordeFast, timeout: 8000 },
-    { id: "darkc0de", model: "xortron-free", call: callDarkC0de, timeout: 24000 },
+    { id: "darkc0de", model: "xortron-free", call: callDarkC0de, timeout: 28000 },
     { id: "pollinations", model: "openai-fast", call: callPollinations, timeout: 6000 },
     { id: "llm7", model: "mistral-Nemo-Instruct-2407", call: callLlm7, timeout: 5000 },
     { id: "opencode-zen", model: "deepseek-v4.1-flash-free", call: callOpenCodeZen, timeout: 4000 },
@@ -1043,7 +1044,7 @@ function cleanModelReply(raw) {
 
 function acceptableAnswer(text, language, previousAnswers) {
   const value = normalize(text);
-  if (value.length < 20 || isUnsafe(value) || isDuplicate(value, previousAnswers)) return false;
+  if (value.length < 160 || isUnsafe(value) || isDuplicate(value, previousAnswers)) return false;
   if (String(language || "ar").startsWith("ar") && arabicRatio(value) < 0.22) return false;
   return true;
 }
@@ -1327,6 +1328,35 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+const POSITIVE_GUIDE = [
+  {
+    re: /(?:سماء|سما|sky).*(?:زرق|blue)|(?:زرق|blue).*(?:سماء|سما|sky)/i,
+    ar: "السماء تبدو زرقاء بسبب «تشتت رايلي»: ضوء الشمس أبيض ويحتوي على كل الألوان، وعندما يدخل الغلاف الجوي يتشتت على جزيئات الهواء. اللون الأزرق موجاته قصيرة، لذلك يتشتت أكثر من الأحمر وينتشر في كل الاتجاهات ويصل إلى عينك. عند الغروب تقطع أشعة الشمس مسافة أطول، فيتشتت الأزرق بعيداً وتبقى ألوان الأحمر والبرتقالي هي التي نراها.",
+  },
+  {
+    re: /(?:نوض|نفيق|نستيقظ|فجر|fajr).*(?:صلاة|صلي|salah|prayer|فجر)|(?:صلاة|صلي).*(?:فجر|fajr)|فجر/i,
+    ar: "باش تنوض لصلاة الفجر: ١) ارقد بكري وابعد على السهر. ٢) حط المنبه بعيد على السرير باش تضطر تنوض تطفيه. ٣) انوِ في قلبك قبل النوم أنك حاب تنوض تصلي. ٤) اقرأ أذكار النوم واشرب كاس ماء. ٥) استعمل «نظم وقتي» في خدماتي باش يذكّرك بالصوت. ٦) اطلب من واحد في الدار يعاونك، وأكثر من الدعاء. ربي يوفقك.",
+  },
+  {
+    re: /(?:كيف|كيفاش|how).*(?:نصلي|اصلي|أصلي|صلاة|pray|salah)|(?:صلاة|salah).*(?:خطوات|steps|كيف)/i,
+    ar: "باش تصلي: ١) توضأ واستقبل القبلة. ٢) انوِ الصلاة في قلبك وكبّر «الله أكبر». ٣) اقرأ الفاتحة وما تيسر من القرآن. ٤) اركع وقل «سبحان ربي العظيم» ٣ مرات. ٥) ارفع وقل «سمع الله لمن حمده، ربنا ولك الحمد». ٦) اسجد مرتين وقل «سبحان ربي الأعلى» ٣ مرات. ٧) اجلس للتشهد والصلاة الإبراهيمية. ٨) سلّم عن يمينك وعن يسارك. ربي يتقبل منك.",
+  },
+  {
+    re: /(?:قلق|توتر|خوف|ضغط|امتحان|دراسة|study|exam|stress|anxious)/i,
+    ar: "خذ نفساً عميقاً، وابدأ بخطوة صغيرة واحدة: اكتب المهمة في ورقة، وقسّمها إلى ثلاث خطوات، وابدأ أول خطوة لمدة ١٥ دقيقة. خفّف التطبيقات والضجيج، واشرب ماء، وخذ راحة قصيرة بعد كل جلسة. إذا كان القلق شديداً أو مستمراً، احكي مع شخص تثق به أو مختص. ما تقارنش روحك بالآخرين؛ تقدمك الصغير كل يوم يكفي.",
+  },
+  {
+    re: /(?:نرقد|النوم|نوم|sleep|insomnia)/i,
+    ar: "باش ترقد مليح: ١) حدد وقت نوم ثابت. ٢) ابعد الهاتف والشاشات قبل النوم بساعة. ٣) خفّف القهوة في المساء. ٤) ارقد في غرفة هادئة ومظلمة. ٥) اقرأ أذكار النوم واشرب ماء. ٦) إذا ما نمتش بعد ٢٠ دقيقة، اخرج واقعد بهدوء ثم ارجع. وإذا كان الأرق مستمراً، استشر مختصاً.",
+  },
+];
+function positiveGuideAnswer(question, language) {
+  if (!String(language || "ar").startsWith("ar")) return "";
+  const q = String(question || "");
+  const hit = POSITIVE_GUIDE.find((item) => item.re.test(q));
+  return hit ? hit.ar : "";
+}
+
 async function runAIUncached({ question, messages = [], language = "ar", previousAnswers = [], image = "", mode = "" }, attempts = []) {
   const startedAt = Date.now();
   const q = normalize(question);
@@ -1404,6 +1434,10 @@ async function runAIUncached({ question, messages = [], language = "ar", previou
   const guide = appGuideAnswer(q, answerLanguage);
   if (guide) {
     return { reply: guide, speech: toSpeech(guide), provider: "app-guide", refused: false, language: answerLanguage };
+  }
+  const positive = positiveGuideAnswer(q, answerLanguage);
+  if (positive) {
+    return { reply: positive, speech: toSpeech(positive), provider: "positive-guide", refused: false, language: answerLanguage };
   }
 
   return busyAnswer(answerLanguage);
