@@ -176,6 +176,15 @@
     });
   }
 
+  function fileDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("read failed"));
+      reader.readAsDataURL(file);
+    });
+  }
+
   async function compressImage(file) {
     const img = await loadImage(file);
     const maxSide = 1400;
@@ -196,6 +205,11 @@
     while (dataUrl.length > 1_700_000 && quality > 0.42) {
       quality -= 0.08;
       dataUrl = canvas.toDataURL("image/jpeg", quality);
+    }
+    let originalDataUrl = "";
+    try { originalDataUrl = await fileDataUrl(file); } catch (_error) { originalDataUrl = ""; }
+    if (originalDataUrl && originalDataUrl.length < dataUrl.length && file.size < 1_700_000) {
+      dataUrl = originalDataUrl;
     }
     return {
       dataUrl,
@@ -237,7 +251,12 @@
       if (image) image.src = result.dataUrl;
       if (preview) preview.hidden = false;
       const note = preview?.querySelector("[data-kh-lesson-preview-note]");
-      if (note) note.textContent = `الصورة جاهزة (${result.width}×${result.height}) — ضغطناها من ${sizeLabel(result.originalSize)} إلى ${sizeLabel(result.compressedSize)}. راجعها قبل ما تحل.`;
+      if (note) {
+        const sizeLine = result.compressedSize < result.originalSize
+          ? `ضغطناها من ${sizeLabel(result.originalSize)} إلى ${sizeLabel(result.compressedSize)}`
+          : `حجمها ${sizeLabel(result.compressedSize)}`;
+        note.textContent = `الصورة جاهزة (${result.width}×${result.height}) — ${sizeLine}. راجعها قبل ما تحل.`;
+      }
       setStatus("الصورة جاهزة. اضغط «حل التمرين» باش نقراوها ونحلوها.");
       const resultBox = document.querySelector("[data-kh-lesson-result]");
       if (resultBox) { resultBox.innerHTML = ""; resultBox.hidden = true; }
