@@ -10,14 +10,14 @@
     pt: "Olá! Precisa de um profissional perto? Estou aqui, sem pressão.",
   };
   const HOME_GREETINGS = {
-    ar: "مرحبا بيك في خدماتي، أنا مساعدك، كيفاش نقدر نعاونك اليوم؟",
-    fr: "Bienvenue sur Khadamati, je suis votre assistant. Comment puis-je vous aider aujourd’hui ?",
-    en: "Welcome to Khadamati, I am your assistant. How can I help you today?",
-    es: "Bienvenido a Khadamati, soy tu asistente. ¿Cómo puedo ayudarte hoy?",
-    de: "Willkommen bei Khadamati, ich bin Ihr Assistent. Wie kann ich Ihnen heute helfen?",
-    it: "Benvenuto in Khadamati, sono il tuo assistente. Come posso aiutarti oggi?",
-    tr: "Khadamati’ye hoş geldiniz, ben asistanınızım. Bugün size nasıl yardımcı olabilirim?",
-    pt: "Bem-vindo à Khadamati, sou o seu assistente. Como posso ajudar hoje?",
+    ar: "مرحبا بيك في خدماتي أنا مساعدك، كيفاش نقدر نعاونك اليوم؟",
+    fr: "Bienvenue sur Khadamati je suis votre assistant. Comment puis-je vous aider aujourd’hui ?",
+    en: "Welcome to Khadamati I am your assistant. How can I help you today?",
+    es: "Bienvenido a Khadamati soy tu asistente. ¿Cómo puedo ayudarte hoy?",
+    de: "Willkommen bei Khadamati ich bin Ihr Assistent. Wie kann ich Ihnen heute helfen?",
+    it: "Benvenuto in Khadamati sono il tuo assistente. Come posso aiutarti oggi?",
+    tr: "Khadamati’ye hoş geldiniz ben asistanınızım. Bugün size nasıl yardımcı olabilirim?",
+    pt: "Bem-vindo à Khadamati sou o seu assistente. Como posso ajudar hoje?",
   };
   const LOCALES = {
     ar: "ar-DZ", fr: "fr-FR", en: "en-US", es: "es-ES",
@@ -120,6 +120,8 @@
   };
   let greeted = false;
   let currentSpeech = null;
+  let lastSpeechText = "";
+  let lastSpeechAt = 0;
   let lastCountry = "";
   let voiceCache = [];
   let voicesBound = false;
@@ -226,9 +228,12 @@
     if (!all.length) return null;
     const prefix = (LOCALES[code] || code).slice(0, 2).toLowerCase();
     const matching = all.filter((voice) => String(voice.lang || "").toLowerCase().replace("_", "-").startsWith(prefix));
-    const malePattern = /male|maged|majed|tarik|tariq|mounir|hamza|youssef|ahmed|hassan|naayf|hamed|shakir|david|daniel|thomas|paul|mark|george|james|nicolas|michael|alex|adam/i;
-    const male = matching.find((voice) => malePattern.test(voice.name || ""));
+    const femalePattern = /female|hala|zariyah|sana|salma|layla|leila|maryam|mariam|noura|amira|fatima|aisha|huda|rana|dalia|yasmin|zeina|sara|nora|laila|zahra|sakura|kyoko|mei|xiaoxiao|tingting|sinji|samantha|victoria|karen|moira|tessa|fiona|serena|allison|susan|zoe|ava|emma|olivia|sophie|chloe|julie|amelie|lea|anna|maria|elena|giulia|sofia|ines|joana|helena/i;
+    const malePattern = /male|maged|majed|tarik|tariq|mounir|hamza|youssef|yusuf|ahmed|ahmet|hassan|hussein|naayf|hamed|shakir|khalid|saad|faisal|mohamed|muhammad|abdullah|ali|omar|anas|ayman|bassel|ziad|david|daniel|thomas|paul|mark|george|james|nicolas|michael|alex|adam|jorge|diego|juan|carlos|pablo|pedro|marco|luca|matteo|alessandro|hans|klaus|stefan|yannick|tolga|cem|mehmet|felipe|ricardo|joao|joão|thiago|marcos|bruno|eduardo|francisco|javier|miguel|antonio|luis|ravi|arjun|rishi|karan/i;
+    const candidates = matching.filter((voice) => !femalePattern.test(voice.name || ""));
+    const male = candidates.find((voice) => malePattern.test(voice.name || ""));
     if (male) return male;
+    if (candidates.length) return candidates[0];
     if (matching.length) return matching[0];
     const anyArabic = all.find((voice) => String(voice.lang || "").toLowerCase().startsWith("ar"));
     return anyArabic || all.find((voice) => malePattern.test(voice.name || "")) || all[0] || null;
@@ -246,6 +251,9 @@
     const clean = String(text || "").replace(/\s+/g, " ").trim();
     if (!clean) return false;
     if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return false;
+    if (!options.force && clean === lastSpeechText && Date.now() - lastSpeechAt < 900) return false;
+    lastSpeechText = clean;
+    lastSpeechAt = Date.now();
     const synth = window.speechSynthesis;
     if (options.interrupt !== false && Date.now() >= greetingGuardUntil) {
       try { (nativeCancel || synth.cancel).call(synth); } catch { /* browser refused cancel */ }
@@ -253,8 +261,8 @@
     const code = normalizeSpeechCode(options.lang) || detectSpeechLang(clean);
     const utterance = new SpeechSynthesisUtterance(clean);
     utterance.lang = LOCALES[code] || LOCALES[lang()];
-    utterance.rate = 0.94;
-    utterance.pitch = 0.84;
+    utterance.rate = 0.92;
+    utterance.pitch = 0.78;
     utterance.volume = 1;
     const voice = pickVoice(code);
     if (voice) utterance.voice = voice;
@@ -279,9 +287,10 @@
       const user = JSON.parse(localStorage.getItem("khadamati.user") || "null");
       name = String(user?.fullName || user?.name || "").trim();
     } catch { /* storage unavailable */ }
-    const source = location.pathname === "/" ? HOME_GREETINGS : GREETINGS;
+    const source = HOME_GREETINGS;
     const text = (source[lang()] || source.ar).replace("{name}", name ? ` ${name}` : "");
     const ok = speak(text, { interrupt: false, lang: lang() });
+    if (ok) window.__khadamatiGreetingAt = Date.now();
     if (ok && currentSpeech) {
       const previous = currentSpeech.onstart;
       currentSpeech.onstart = (event) => {

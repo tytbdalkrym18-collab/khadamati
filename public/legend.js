@@ -36,6 +36,7 @@
       welcome: "مرحبا بيك في خدماتي أنا مساعدك، كيفاش نقدر نعاونك اليوم؟ نجاوبك بالصوت وبكل اللغات، والعربية الأولى. اسألني على التسجيل، الحجز، الأسعار، الدول، ولا أي مشكل إيجابي.",
       welcomeShort: "مرحبا بيك في خدماتي أنا مساعدك، كيفاش نقدر نعاونك اليوم؟",
       voice: "اسمع الرسالة",
+      startChat: "بدء محادثة",
       quick: [
         { label: "كيفاش نسجل كحرفي؟", text: "كيفاش نسجل كحرفي؟" },
         { label: "كيفاش نحجز؟", text: "كيفاش نحجز حرفي؟" },
@@ -84,6 +85,7 @@
       welcome: "Bonjour je suis l’assistant Khadamati. Demandez-moi comment devenir artisan, réserver, les prix, les pays ou un problème positif. Je réponds à voix haute, dans toutes les langues, l’arabe en premier.",
       welcomeShort: "Bienvenue sur Khadamati je suis votre assistant. Comment puis-je vous aider aujourd’hui ?",
       voice: "Écouter",
+      startChat: "Démarrer la conversation",
       quick: [
         { label: "Devenir artisan ?", text: "Comment s’inscrire comme artisan ?" },
         { label: "Réserver ?", text: "Comment réserver un artisan ?" },
@@ -132,6 +134,7 @@
       welcome: "Hello I am the Khadamati assistant. Ask me how to register as a craftsman, how to book, prices, countries, or any positive problem. I answer out loud in all languages, Arabic first.",
       welcomeShort: "Welcome to Khadamati I am your assistant. How can I help you today?",
       voice: "Listen",
+      startChat: "Start chat",
       quick: [
         { label: "Register as craftsman", text: "How do I register as a craftsman?" },
         { label: "How to book", text: "How do I book a craftsman?" },
@@ -180,6 +183,7 @@
       welcome: "Hola soy el asistente Khadamati. Pregúntame cómo registrarte como profesional, cómo reservar, precios, países o un problema positivo. Respondo en voz alta en todos los idiomas, el árabe primero.",
       welcomeShort: "Bienvenido a Khadamati soy tu asistente. ¿Cómo puedo ayudarte hoy?",
       voice: "Escuchar",
+      startChat: "Iniciar chat",
       quick: [
         { label: "Registro profesional", text: "¿Cómo me registro como profesional?" },
         { label: "Cómo reservar", text: "¿Cómo reservo un profesional?" },
@@ -216,6 +220,7 @@
       welcome: "Hallo ich bin der Khadamati-Assistent. Fragen Sie mich zur Handwerker-Registrierung, Buchung, Preisen, Ländern oder einem positiven Problem. Ich antworte laut in allen Sprachen, Arabisch zuerst.",
       welcomeShort: "Willkommen bei Khadamati ich bin Ihr Assistent. Wie kann ich Ihnen heute helfen?",
       voice: "Anhören",
+      startChat: "Chat starten",
       quick: [
         { label: "Handwerker werden", text: "Wie registriere ich mich als Handwerker?" },
         { label: "Buchen", text: "Wie buche ich einen Handwerker?" },
@@ -252,6 +257,7 @@
       welcome: "Ciao sono l’assistente Khadamati. Chiedimi come registrarti come artigiano, come prenotare, i prezzi, i paesi o un problema positivo. Rispondo a voce in tutte le lingue, l’arabo per primo.",
       welcomeShort: "Benvenuto in Khadamati sono il tuo assistente. Come posso aiutarti oggi?",
       voice: "Ascolta",
+      startChat: "Avvia chat",
       quick: [
         { label: "Diventa artigiano", text: "Come mi registro come artigiano?" },
         { label: "Come prenotare", text: "Come prenoto un artigiano?" },
@@ -288,6 +294,7 @@
       welcome: "Merhaba ben Khadamati asistanıyım. Usta kaydı, rezervasyon, fiyatlar, ülkeler veya olumlu bir problem hakkında sorun. Tüm dillerde sesli yanıtlarım, önce Arapça.",
       welcomeShort: "Khadamati’ye hoş geldiniz ben asistanınızım. Bugün size nasıl yardımcı olabilirim?",
       voice: "Dinle",
+      startChat: "Sohbeti başlat",
       quick: [
         { label: "Usta olmak", text: "Usta olarak nasıl kaydolurum?" },
         { label: "Nasıl rezervasyon", text: "Nasıl usta rezervasyonu yaparım?" },
@@ -324,6 +331,7 @@
       welcome: "Olá sou o assistente Khadamati. Pergunte como se registrar como profissional, como reservar, preços, países ou um problema positivo. Respondo em voz alta em todos os idiomas, árabe primeiro.",
       welcomeShort: "Bem-vindo à Khadamati sou o seu assistente. Como posso ajudar hoje?",
       voice: "Ouvir",
+      startChat: "Iniciar conversa",
       quick: [
         { label: "Ser profissional", text: "Como me registro como profissional?" },
         { label: "Como reservar", text: "Como reservo um profissional?" },
@@ -512,7 +520,7 @@
     });
   }
 
-  function openSheet(prefill) {
+  function openSheet(prefill, options = {}) {
     ensureSheet();
     const root = document.getElementById("kh-sheet-root");
     if (!root) return;
@@ -522,7 +530,9 @@
     root.setAttribute("aria-hidden", "false");
     syncScrollLock();
     refreshSheetCopy();
-    if (!state.messages.length) addWelcome();
+    const firstOpen = !state.messages.length;
+    if (firstOpen) addWelcome();
+    if (options.speakWelcome !== false && (firstOpen || options.forceWelcome)) speakWelcome(Boolean(options.forceWelcome));
     updateQuickVisibility();
     const input = $("#kh-sheet-input", root);
     if (prefill) {
@@ -555,6 +565,20 @@
     const locked = sheetOpen();
     document.documentElement.style.overflow = locked ? "hidden" : "";
     document.body.classList.toggle("kh-sheet-open", locked);
+  }
+
+  function speakWelcome(force = false) {
+    if (localStorage.getItem(MUTED_KEY) === "1") return;
+    const c = copy();
+    const text = c.welcomeShort || c.welcome;
+    const threshold = force ? 500 : 1500;
+    if (Date.now() - Number(window.__khadamatiGreetingAt || 0) < threshold) return;
+    const api = shell();
+    if (api && typeof api.speak === "function") {
+      api.speak(text, { lang: lang(), interrupt: true, force });
+      return;
+    }
+    speak(text, lang());
   }
 
   function addWelcome() {
@@ -962,7 +986,10 @@
         </button>
         <div class="kh-welcome" data-kh-welcome>
           <span class="kh-welcome-avatar" aria-hidden="true">${ICON.bot}</span>
-          <p class="kh-welcome-text">${c.welcomeShort || c.welcome}</p>
+          <div class="kh-welcome-body">
+            <p class="kh-welcome-text">${c.welcomeShort || c.welcome}</p>
+            <button type="button" class="kh-welcome-start" data-kh-open-assistant data-kh-start-chat>${c.startChat || "بدء محادثة"}</button>
+          </div>
         </div>
         <div class="kh-ask-foot">
           <button type="button" class="kh-bg-pill" data-kh-bg-open><span aria-hidden="true">🎨</span><span>${c.bgPill}</span><strong data-kh-bg-name>${backgroundLabel(currentBackground())}</strong></button>
@@ -983,7 +1010,7 @@
     if (open) {
       event.preventDefault();
       event.stopPropagation();
-      openSheet();
+      openSheet(undefined, { speakWelcome: true, forceWelcome: open.hasAttribute("data-kh-start-chat") });
       return;
     }
     const service = event.target.closest("#khadamati-home-assistants a.k-service");

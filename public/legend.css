@@ -661,15 +661,41 @@
   color: #fff;
 }
 .kh-welcome-avatar svg { width: 16px; height: 16px; }
+.kh-welcome-body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
 .kh-welcome-text {
   min-width: 0;
-  flex: 1;
+  width: 100%;
   margin: 0;
   color: var(--kh-navy);
   font-size: 12px;
   font-weight: 700;
   line-height: 1.65;
 }
+.kh-welcome-start {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #16A34A, #15803D);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, .24);
+  -webkit-tap-highlight-color: transparent;
+}
+.kh-welcome-start:active { transform: translateY(1px); }
 
 
 /* ---- full-app ambient scene -------------------------------------------- */
@@ -685,9 +711,10 @@ header.topbar {
   -webkit-backdrop-filter: blur(18px) saturate(150%);
 }
 #khadamati-bottom-nav {
-  background: rgba(255, 255, 255, .82) !important;
+  background: #FFFFFF !important;
   backdrop-filter: blur(18px) saturate(150%);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: 0 -8px 24px rgba(15, 23, 42, .06);
 }
 footer {
   background: rgba(248, 250, 252, .62) !important;
@@ -727,4 +754,25 @@ header.topbar [class*="bg-white"] {
   background-color: rgba(255, 255, 255, .86) !important;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+}
+
+/* ---- compact first screen for 320–355 px phones ------------------------- */
+@media (max-width: 355px) {
+  .kh-ask { min-height: 58px !important; padding: 8px 10px !important; gap: 8px !important; }
+  .kh-ask-icon { display: none !important; }
+  .kh-ask-cta { display: inline-flex !important; align-items: center; padding: 6px 9px !important; font-size: 10.5px !important; }
+  .kh-ask small { font-size: 10px !important; line-height: 1.35 !important; }
+  .kh-welcome { padding: 7px 8px !important; }
+  .kh-welcome-text { font-size: 11px !important; line-height: 1.5 !important; }
+  .kh-welcome-body { gap: 5px !important; }
+  .kh-welcome-start { min-height: 40px !important; padding: 0 12px !important; font-size: 11px !important; }
+  .kh-bg-pill { min-height: 34px !important; padding: 5px 10px !important; font-size: 10.5px !important; }
+  #khadamati-home-assistants { margin-top: 8px !important; padding: 10px !important; }
+  .k-assist-head { margin-bottom: 6px !important; }
+  .k-assist-grid { gap: 8px !important; }
+  .k-assistant-card { min-height: 0 !important; padding: 8px !important; }
+  .k-assistant-icon { width: 26px !important; height: 26px !important; }
+  .k-assistant-card strong { font-size: 12.5px !important; }
+  .k-assistant-card small { font-size: 10px !important; line-height: 1.35 !important; }
+  .khadamati-bottom-nav { min-height: 68px !important; }
 }
