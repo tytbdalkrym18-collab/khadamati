@@ -34,7 +34,7 @@ iframe[src*="app.netlify.com/cdp"] {
     padding-bottom: calc(10px + env(safe-area-inset-bottom));
   }
   .bottom-nav > div {
-    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
     gap: 0 !important;
   }
   .bottom-nav a {
@@ -471,7 +471,7 @@ body[data-kh-bg] {
     bottom: 0;
     z-index: 60;
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     align-items: stretch;
     min-height: 64px;
     padding: 6px 2px calc(6px + env(safe-area-inset-bottom));

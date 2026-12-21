@@ -136,6 +136,7 @@
   const NAV_ITEMS = [
     { href: "/", label: "الرئيسية", icon: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/>' },
     { href: "/services", label: "الحرفيين", icon: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.7-2.7 2.3-2.3Z"/>' },
+    { href: "/shops", label: "الحوانيت", icon: '<path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M9 13h6"/>' },
     { href: "/profile", label: "حسابي", icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>' },
     { href: "/time-organizer", label: "نظم وقتي", icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' },
     { href: "/ai-helper", label: "الذكاء الاصطناعي", icon: '<path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7Z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8Z"/>' },
@@ -144,6 +145,7 @@
   const NAV_LABELS = {
     "/": { ar: "الرئيسية", fr: "Accueil", en: "Home", es: "Inicio", de: "Start", it: "Home", tr: "Ana sayfa", pt: "Início" },
     "/services": { ar: "الحرفيين", fr: "Artisans", en: "Craftsmen", es: "Profesionales", de: "Handwerker", it: "Artigiani", tr: "Ustalar", pt: "Profissionais" },
+    "/shops": { ar: "الحوانيت", fr: "Boutiques", en: "Shops", es: "Tiendas", de: "Läden", it: "Negozi", tr: "Dükkanlar", pt: "Lojas" },
     "/profile": { ar: "حسابي", fr: "Mon compte", en: "My account", es: "Mi cuenta", de: "Mein Konto", it: "Il mio account", tr: "Hesabım", pt: "Minha conta" },
     "/time-organizer": { ar: "نظم وقتي", fr: "Mon temps", en: "My time", es: "Mi tiempo", de: "Meine Zeit", it: "Il mio tempo", tr: "Zamanım", pt: "Meu tempo" },
     "/ai-helper": { ar: "الذكاء الاصطناعي", fr: "IA", en: "AI", es: "IA", de: "KI", it: "IA", tr: "AI", pt: "IA" },
@@ -359,7 +361,11 @@
     const current = location.pathname.replace(/\/+$/, "") || "/";
     nav.querySelectorAll("a[data-kh-nav]").forEach((link) => {
       const href = link.getAttribute("data-kh-nav");
-      const active = href === "/" ? current === "/" : current === href || current.startsWith(href + "/");
+      const active = href === "/"
+        ? current === "/"
+        : href === "/shops"
+          ? current === "/shops" || current.startsWith("/shops/") || current === "/my-shop"
+          : current === href || current.startsWith(href + "/");
       link.classList.toggle("is-active", active);
       if (active) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");

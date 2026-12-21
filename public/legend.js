@@ -360,6 +360,167 @@
     },
   };
 
+  const SHOP_HELP = {
+    ar: {
+      open: "باش تفتح حانوت في خدماتي: ١) اضغط «الحوانيت» في الشريط السفلي أو البطاقة الكبيرة في الرئيسية. ٢) اضغط «حانوتي» ثم «افتح حانوتك». ٣) اكتب اسم الحانوت، حمّل الشعار، اختار الولاية والبلدية، واكتب الهاتف والواتساب والوصف. ٤) اضغط «فتح حانوتي». ٥) من لوحة «حانوتي» اضغط «+ إضافة سلعة». التسجيل مجاني، وما تحتاجش تدفع باش تفتح حانوت.",
+      product: "باش تزيد سلعة: ١) افتح «الحوانيت» ← «حانوتي». ٢) اضغط «+ إضافة سلعة». ٣) حمّل صورة السلعة. ٤) اكتب الاسم والسعر بالدينار، والسعر القديم اختياري. ٥) اكتب الوصف، اختار الفئة، وحدد الكمية. ٦) اضغط «حفظ السلعة». من بعد تقدر تبدل السعر، تعدل، تحذف، ولا تخليها «كملت».",
+      browse: "«الحوانيت» هي سوق خدماتي: تلقى حوانيت الجزائر، تبحث على حانوت أو سلعة، تشوف واجهة الحانوت والمنتجات، وتطلب بالاسم والهاتف والولاية والكمية. تقدر تتصل ولا تراسل واتساب مباشرة.",
+    },
+    fr: {
+      open: "Pour ouvrir une boutique : 1) Touchez «الحوانيت» en bas ou la grande carte sur l’accueil. 2) Touchez «حانوتي» puis «افتح حانوتك». 3) Entrez le nom, ajoutez le logo, choisissez la wilaya et la commune, puis le téléphone, WhatsApp et la description. 4) Touchez «فتح حانوتي». 5) Depuis «حانوتي», touchez «+ إضافة سلعة». L’ouverture est gratuite.",
+      product: "Pour ajouter un produit : 1) Ouvrez «الحوانيت» ← «حانوتي». 2) Touchez «+ إضافة سلعة». 3) Ajoutez la photo. 4) Entrez le nom, le prix en DZD et l’ancien prix (facultatif). 5) Écrivez la description, choisissez la catégorie et la quantité. 6) Touchez «حفظ السلعة». Vous pourrez ensuite modifier, changer le prix, supprimer ou marquer «كملت».",
+      browse: "«الحوانيت» est le marché de Khadamati : trouvez les boutiques d’Algérie, cherchez une boutique ou un produit, ouvrez la vitrine, puis commandez avec nom, téléphone, wilaya et quantité. Appelez ou écrivez sur WhatsApp directement.",
+    },
+    en: {
+      open: "To open a shop: 1) Tap «الحوانيت» in the bottom bar or the big card on Home. 2) Tap «حانوتي» then «افتح حانوتك». 3) Enter the shop name, upload the logo, choose the wilaya and commune, then phone, WhatsApp and description. 4) Tap «فتح حانوتي». 5) From «حانوتي» tap «+ إضافة سلعة». Opening a shop is free.",
+      product: "To add a product: 1) Open «الحوانيت» ← «حانوتي». 2) Tap «+ إضافة سلعة». 3) Upload the product photo. 4) Enter the name, price in DZD and optional old price. 5) Write the description, choose the category and quantity. 6) Tap «حفظ السلعة». You can then edit, change the price, delete or mark it «كملت».",
+      browse: "«الحوانيت» is the Khadamati market: find Algerian shops, search a shop or product, open the shop window, then order with name, phone, wilaya and quantity. Call or message WhatsApp directly.",
+    },
+    es: {
+      open: "Para abrir una tienda: 1) Toca «الحوانيت» abajo o la tarjeta grande de Inicio. 2) Toca «حانوتي» y luego «افتح حانوتك». 3) Escribe el nombre, sube el logo, elige la wilaya y la comuna, y añade teléfono, WhatsApp y descripción. 4) Toca «فتح حانوتي». 5) Desde «حانوتي» toca «+ إضافة سلعة». Abrir la tienda es gratis.",
+      product: "Para añadir un producto: 1) Abre «الحوانيت» ← «حانوتي». 2) Toca «+ إضافة سلعة». 3) Sube la foto. 4) Escribe el nombre, el precio en DZD y el precio antiguo opcional. 5) Escribe la descripción, elige la categoría y la cantidad. 6) Toca «حفظ السلعة». Luego puedes editar, cambiar el precio, borrar o marcar «كملت».",
+      browse: "«الحوانيت» es el mercado de Khadamati: encuentra tiendas de Argelia, busca una tienda o un producto, abre el escaparate y pide con nombre, teléfono, wilaya y cantidad. Llama o escribe por WhatsApp.",
+    },
+    de: {
+      open: "So öffnen Sie einen Laden: 1) Tippen Sie unten auf «الحوانيت» oder auf die große Karte auf Start. 2) Tippen Sie auf «حانوتي» und dann auf «افتح حانوتك». 3) Namen eingeben, Logo hochladen, Wilaya und Gemeinde wählen, Telefon, WhatsApp und Beschreibung eintragen. 4) «فتح حانوتي» tippen. 5) In «حانوتي» auf «+ إضافة سلعة» tippen. Das Öffnen ist kostenlos.",
+      product: "So fügen Sie ein Produkt hinzu: 1) «الحوانيت» ← «حانوتي» öffnen. 2) «+ إضافة سلعة» tippen. 3) Foto hochladen. 4) Name, Preis in DZD und optional alten Preis eingeben. 5) Beschreibung, Kategorie und Menge eintragen. 6) «حفظ السلعة» tippen. Danach können Sie bearbeiten, den Preis ändern, löschen oder «كملت» markieren.",
+      browse: "«الحوانيت» ist der Khadamati-Markt: Finden Sie Läden in Algerien, suchen Sie einen Laden oder ein Produkt, öffnen Sie das Schaufenster und bestellen Sie mit Name, Telefon, Wilaya und Menge. Rufen Sie an oder schreiben Sie per WhatsApp.",
+    },
+    it: {
+      open: "Per aprire un negozio: 1) Tocca «الحوانيت» in basso o la card grande in Home. 2) Tocca «حانوتي» poi «افتح حانوتك». 3) Inserisci il nome, carica il logo, scegli wilaya e comune, poi telefono, WhatsApp e descrizione. 4) Tocca «فتح حانوتي». 5) Da «حانوتي» tocca «+ إضافة سلعة». L’apertura è gratuita.",
+      product: "Per aggiungere un prodotto: 1) Apri «الحوانيت» ← «حانوتي». 2) Tocca «+ إضافة سلعة». 3) Carica la foto. 4) Inserisci nome, prezzo in DZD e vecchio prezzo facoltativo. 5) Scrivi la descrizione, scegli la categoria e la quantità. 6) Tocca «حفظ السلعة». Poi puoi modificare, cambiare prezzo, eliminare o segnare «كملت».",
+      browse: "«الحوانيت» è il mercato Khadamati: trova negozi algerini, cerca un negozio o un prodotto, apri la vetrina e ordina con nome, telefono, wilaya e quantità. Chiama o scrivi su WhatsApp.",
+    },
+    tr: {
+      open: "Dükkan açmak için: 1) Alttaki «الحوانيت» veya ana sayfadaki büyük karta dokunun. 2) «حانوتي» sonra «افتح حانوتك» dokunun. 3) Dükkan adını yazın, logoyu yükleyin, vilayet ve belediyeyi seçin; telefon, WhatsApp ve açıklama girin. 4) «فتح حانوتي» dokunun. 5) «حانوتي» içinde «+ إضافة سلعة» dokunun. Açmak ücretsizdir.",
+      product: "Ürün eklemek için: 1) «الحوانيت» ← «حانوتي» açın. 2) «+ إضافة سلعة» dokunun. 3) Ürün fotoğrafını yükleyin. 4) Ad, DZD fiyat ve isteğe bağlı eski fiyat girin. 5) Açıklama yazın, kategori ve miktarı seçin. 6) «حفظ السلعة» dokunun. Sonra düzenleyebilir, fiyatı değiştirebilir, silebilir veya «كملت» işaretleyebilirsiniz.",
+      browse: "«الحوانيت» Khadamati pazarıdır: Cezayir dükkanlarını bulun, dükkan veya ürün arayın, vitrini açın; ad, telefon, vilayet ve miktarla sipariş verin. Doğrudan arayın veya WhatsApp’tan yazın.",
+    },
+    pt: {
+      open: "Para abrir uma loja: 1) Toque em «الحوانيت» embaixo ou no cartão grande do Início. 2) Toque em «حانوتي» e depois «افتح حانوتك». 3) Escreva o nome, carregue o logotipo, escolha a wilaya e a comuna, e informe telefone, WhatsApp e descrição. 4) Toque em «فتح حانوتي». 5) Em «حانوتي» toque em «+ إضافة سلعة». Abrir a loja é grátis.",
+      product: "Para adicionar um produto: 1) Abra «الحوانيت» ← «حانوتي». 2) Toque em «+ إضافة سلعة». 3) Carregue a foto. 4) Escreva o nome, o preço em DZD e o preço antigo opcional. 5) Escreva a descrição, escolha a categoria e a quantidade. 6) Toque em «حفظ السلعة». Depois pode editar, mudar o preço, apagar ou marcar «كملت».",
+      browse: "«الحوانيت» é o mercado Khadamati: encontre lojas da Argélia, pesquise uma loja ou produto, abra a vitrine e encomende com nome, telefone, wilaya e quantidade. Ligue ou envie WhatsApp.",
+    },
+  };
+  const SHOP_RE = /(حانوت|حوانيت|متجر|تاجر|تجار|سلعة|سلع|منتج|منتجات|بيع|shop|store|boutique|product|vendeur|tienda|negozio|mağaza|magaza|loja)/i;
+  const SHOP_PRODUCT_RE = /(سلعة|سلع|منتج|منتجات|product|article|produit|producto|prodotto|ürün|urun|produto)/i;
+  function shopReply(text) {
+    const c = SHOP_HELP[lang()] || SHOP_HELP.en;
+    return SHOP_PRODUCT_RE.test(String(text || "")) ? c.product : c.open;
+  }
+
+  const PERSONAL_HELP = {
+    ar: {
+      intro: "نسمعك، ونفهم أن الموضوع يهمّك. نهدّيو شوية ونحلّوه خطوة بخطوة.",
+      work: "الضغط في العمل يبان كبير كي نحبّو نحلّوه كامل مرة واحدة.",
+      money: "الفلوس والالتزامات تربك، لكن كل مشكل عندو أول خطوة صغيرة.",
+      family: "العلاقات تحتاج هدوء وسماع، ماشي لوم.",
+      study: "الدراسة تحتاج تقسيم صغير ومراجعة بلا ضغط.",
+      health: "صحتك أهم حاجة؛ إذا كان الألم أو الخطر كبير، شوف طبيب مختص بسرعة.",
+      general: "كل مشكل ينقسم لأجزاء صغيرة.",
+      steps: "١) احكِ لي بالضبط واش صار ومنين بدا. ٢) اختار أصغر جزء تقدر تتحكم فيه اليوم. ٣) دير خطوة واحدة صغيرة بلا ما تحمّل روحك. ٤) بعدها شوف واش تبدّل وكمّل من هناك.",
+      close: "راك ما راكش وحدك، وكل خطوة صغيرة تحسب.",
+      repeat: "نكمّلو من وين وقفنا. نبداو بالجزء اللي يقدر يتغيّر اليوم.",
+    },
+    fr: {
+      intro: "Je t’écoute et je comprends que ce sujet compte pour toi. Prenons un moment et avançons étape par étape.",
+      work: "La pression au travail paraît énorme quand on veut tout résoudre d’un coup.",
+      money: "L’argent et les obligations pèsent, mais chaque problème a un premier petit pas.",
+      family: "Les relations ont besoin de calme et d’écoute, pas de reproches.",
+      study: "Les études demandent de petits blocs et une révision sans pression.",
+      health: "Ta santé passe avant tout ; si la douleur ou le danger est important, consulte vite un médecin.",
+      general: "Chaque problème se découpe en petites parties.",
+      steps: "1) Dis-moi exactement ce qui s’est passé et où ça a commencé. 2) Choisis la plus petite partie que tu peux maîtriser aujourd’hui. 3) Fais un seul petit pas sans te surcharger. 4) Regarde ce qui change et continue.",
+      close: "Tu n’es pas seul, et chaque petit pas compte.",
+      repeat: "On reprend où on s’est arrêté. Commençons par la partie qui peut changer aujourd’hui.",
+    },
+    en: {
+      intro: "I hear you, and I understand this matters to you. Let us slow down and solve it step by step.",
+      work: "Work pressure feels huge when we try to solve everything at once.",
+      money: "Money and obligations are stressful, but every problem has a first small step.",
+      family: "Relationships need calm and listening, not blame.",
+      study: "Study needs small blocks and review without pressure.",
+      health: "Your health comes first; if the pain or danger is serious, see a doctor quickly.",
+      general: "Every problem can be split into smaller parts.",
+      steps: "1) Tell me exactly what happened and where it started. 2) Pick the smallest part you can control today. 3) Take one small step without overloading yourself. 4) Then see what changed and continue.",
+      close: "You are not alone, and every small step counts.",
+      repeat: "Let us continue where we stopped. Start with the part that can change today.",
+    },
+    es: {
+      intro: "Te escucho y entiendo que esto es importante para ti. Vamos a calmarnos y resolverlo paso a paso.",
+      work: "La presión del trabajo parece enorme cuando queremos resolverlo todo de una vez.",
+      money: "El dinero y las obligaciones agobian, pero cada problema tiene un primer paso pequeño.",
+      family: "Las relaciones necesitan calma y escucha, no culpa.",
+      study: "El estudio necesita bloques pequeños y repaso sin presión.",
+      health: "Tu salud es lo primero; si el dolor o el peligro es grave, consulta pronto a un médico.",
+      general: "Cada problema se divide en partes pequeñas.",
+      steps: "1) Cuéntame exactamente qué pasó y dónde empezó. 2) Elige la parte más pequeña que puedas controlar hoy. 3) Da un paso pequeño sin sobrecargarte. 4) Mira qué cambió y continúa.",
+      close: "No estás solo, y cada pequeño paso cuenta.",
+      repeat: "Seguimos donde lo dejamos. Empecemos por la parte que puede cambiar hoy.",
+    },
+    de: {
+      intro: "Ich höre dir zu und verstehe, dass dir das wichtig ist. Wir werden ruhig und Schritt für Schritt vorgehen.",
+      work: "Arbeitsdruck wirkt riesig, wenn wir alles auf einmal lösen wollen.",
+      money: "Geld und Verpflichtungen belasten, aber jedes Problem hat einen ersten kleinen Schritt.",
+      family: "Beziehungen brauchen Ruhe und Zuhören, keine Schuldzuweisungen.",
+      study: "Lernen braucht kleine Abschnitte und Wiederholung ohne Druck.",
+      health: "Deine Gesundheit steht an erster Stelle; bei starken Schmerzen oder Gefahr suche schnell einen Arzt auf.",
+      general: "Jedes Problem lässt sich in kleine Teile zerlegen.",
+      steps: "1) Erzähl mir genau, was passiert ist und wo es begann. 2) Wähle den kleinsten Teil, den du heute kontrollieren kannst. 3) Mache einen kleinen Schritt, ohne dich zu überlasten. 4) Schau, was sich verändert hat, und mache weiter.",
+      close: "Du bist nicht allein, und jeder kleine Schritt zählt.",
+      repeat: "Wir machen dort weiter, wo wir aufgehört haben. Beginne mit dem Teil, der sich heute ändern kann.",
+    },
+    it: {
+      intro: "Ti ascolto e capisco che questa cosa è importante per te. Calmiamoci e risolviamola passo dopo passo.",
+      work: "La pressione sul lavoro sembra enorme quando vogliamo risolvere tutto insieme.",
+      money: "I soldi e gli impegni pesano, ma ogni problema ha un primo piccolo passo.",
+      family: "Le relazioni hanno bisogno di calma e ascolto, non di colpe.",
+      study: "Lo studio richiede piccoli blocchi e ripasso senza pressione.",
+      health: "La salute viene prima; se il dolore o il pericolo è grave, consulta subito un medico.",
+      general: "Ogni problema si divide in piccole parti.",
+      steps: "1) Raccontami esattamente cosa è successo e da dove è iniziato. 2) Scegli la parte più piccola che puoi controllare oggi. 3) Fai un piccolo passo senza sovraccaricarti. 4) Guarda cosa è cambiato e continua.",
+      close: "Non sei solo, e ogni piccolo passo conta.",
+      repeat: "Riprendiamo da dove ci siamo fermati. Iniziamo dalla parte che può cambiare oggi.",
+    },
+    tr: {
+      intro: "Seni dinliyorum ve bunun senin için önemli olduğunu anlıyorum. Sakinleşip adım adım çözelim.",
+      work: "Her şeyi bir anda çözmeye çalışınca iş baskısı çok büyük görünür.",
+      money: "Para ve yükümlülükler zorlar, ama her sorunun küçük bir ilk adımı vardır.",
+      family: "İlişkiler sakinlik ve dinleme ister, suçlama değil.",
+      study: "Ders çalışmak küçük bölümler ve baskısız tekrar ister.",
+      health: "Sağlığın her şeyden önce gelir; ağrı veya tehlike ciddiyse hemen bir doktora görün.",
+      general: "Her sorun küçük parçalara ayrılabilir.",
+      steps: "1) Tam olarak ne olduğunu ve nerede başladığını anlat. 2) Bugün kontrol edebileceğin en küçük parçayı seç. 3) Kendini aşırı yüklemeden küçük bir adım at. 4) Ne değiştiğine bak ve devam et.",
+      close: "Yalnız değilsin ve her küçük adım önemlidir.",
+      repeat: "Kaldığımız yerden devam edelim. Bugün değişebilecek parçayla başla.",
+    },
+    pt: {
+      intro: "Estou a ouvir-te e entendo que isto é importante para ti. Vamos acalmar e resolver passo a passo.",
+      work: "A pressão no trabalho parece enorme quando queremos resolver tudo de uma vez.",
+      money: "O dinheiro e as obrigações pesam, mas cada problema tem um primeiro pequeno passo.",
+      family: "As relações precisam de calma e escuta, não de culpa.",
+      study: "O estudo precisa de pequenos blocos e revisão sem pressão.",
+      health: "A tua saúde vem primeiro; se a dor ou o perigo for grave, consulta rapidamente um médico.",
+      general: "Cada problema divide-se em partes pequenas.",
+      steps: "1) Diz-me exatamente o que aconteceu e onde começou. 2) Escolhe a parte mais pequena que podes controlar hoje. 3) Dá um pequeno passo sem te sobrecarregares. 4) Vê o que mudou e continua.",
+      close: "Não estás sozinho, e cada pequeno passo conta.",
+      repeat: "Continuamos de onde parámos. Começa pela parte que pode mudar hoje.",
+    },
+  };
+  const PERSONAL_APP_RE = /(خدماتي|تطبيق|حسابي|تسجيل|حجز|حرفي|حرفيين|حانوت|حوانيت|سلعة|منتج|درس|دروس|تمرين|معادلة|موقع|رابط|زر|صفحة|khadamati|app|account|register|booking|worker|shop|product|lesson|page|button)/i;
+  const PERSONAL_RE = /(مشكل|مشكلة|حزين|قلق|ضغط|تعب|مانقدرش|ما نقدرش|محتار|خايف|وحيد|زعلان|نفسي|عمل|خدمة|فلوس|دراسة|عائلة|صحة|problem|sad|anxious|stress|tired|can't|confused|lonely|work|job|money|family|study|health)/i;
+  function positiveProblemReply(text, repeated) {
+    const c = PERSONAL_HELP[lang()] || PERSONAL_HELP.en;
+    const q = String(text || "").toLowerCase();
+    let topic = c.general;
+    if (/(عمل|خدمة|وظيفة|job|work|travail|trabajo|arbeit|lavoro|iş|trabalho)/i.test(q)) topic = c.work;
+    else if (/(فلوس|مال|راتب|money|argent|dinero|geld|soldi|para|dinheiro)/i.test(q)) topic = c.money;
+    else if (/(عائلة|زوج|زوجة|صاحب|أصدقاء|family|relation|famille|familia|famiglia|aile|família)/i.test(q)) topic = c.family;
+    else if (/(دراسة|امتحان|study|exam|étude|estudio|studium|studio|ders|estudo)/i.test(q)) topic = c.study;
+    else if (/(صحة|مرض|ألم|health|pain|santé|salud|gesundheit|salute|sağlık|saúde)/i.test(q)) topic = c.health;
+    return (repeated ? c.repeat : c.intro) + " " + topic + " " + c.steps + " " + c.close;
+  }
+
   const state = {
     messages: [],
     history: [],
@@ -410,7 +571,7 @@
       .trim();
   }
   function isServiceQuestion(text) {
-    return /(خدماتي|حرفي|حرفيين|مهني|سباك|سبّاك|كهرب|تكييف|حلاق|نجار|غسيل|تصليح|توصيل|حجز|احجز|سعر|أسعار|بقداش|شحال|دولة|دول|بلد|حساب|تسجيل|نسجل|سجّل|دفع|فلوس|واتساب|تواصل|وقت|مواعيد|خلفية|صوت|لغة|khadamati|worker|craftsman|artisan|plumber|electrician|booking|book|price|country|account|register|sign|payment|contact|time|background|voice|language|service|prestataire|devis|prix|réserver|inscription|compte|pays|paiement|temps|fond|voix|langue)/i.test(text);
+    return /(خدماتي|حرفي|حرفيين|مهني|سباك|سبّاك|كهرب|تكييف|حلاق|نجار|غسيل|تصليح|توصيل|حجز|احجز|سعر|أسعار|بقداش|شحال|دولة|دول|بلد|حساب|تسجيل|نسجل|سجّل|دفع|فلوس|واتساب|تواصل|وقت|مواعيد|خلفية|صوت|لغة|حانوت|حوانيت|تاجر|سلعة|منتج|khadamati|worker|craftsman|artisan|plumber|electrician|booking|book|price|country|account|register|sign|payment|contact|time|background|voice|language|shop|store|boutique|product|service|prestataire|devis|prix|réserver|inscription|compte|pays|paiement|temps|fond|voix|langue)/i.test(text);
   }
   function isHome() { return location.pathname === "/" || location.pathname === ""; }
   function normalizeLang(value) {
@@ -795,6 +956,8 @@
       updateBgUI();
       return repeated ? localText("localBgAgain") : localText("localBg");
     }
+    if (SHOP_RE.test(q)) return shopReply(text);
+    if (PERSONAL_RE.test(q) && !PERSONAL_APP_RE.test(q)) return positiveProblemReply(text, repeated);
     if (isRegister && isWorker) return repeated ? localText("localRegisterAgain") : localText("localRegisterSteps");
     if (isRegister) return repeated ? localText("localCustomerAgain") : localText("localCustomerSteps");
     if (/(حجز|احجز|أحجز|booking|book|réserver|reserver|reserva|prenot|buchen|rezerv)/i.test(q)) return repeated ? localText("localBookingAgain") : localText("localBooking");

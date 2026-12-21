@@ -43,6 +43,12 @@
   ],
   "shortcuts": [
     {
+      "name": "الحوانيت",
+      "short_name": "الحوانيت",
+      "url": "/shops",
+      "description": "تسوق من حوانيت الجزائر أو افتح حانوتك"
+    },
+    {
       "name": "مساعد خدماتي",
       "short_name": "خدماتي",
       "url": "/support",

@@ -728,8 +728,12 @@ export function buildAssistantReply(text, ctx = {}) {
     return make("workers", lines, null, contextCategory);
   }
 
-  // 8.1) a positive life problem (not an app topic) -> this assistant is ONLY for the app; point to the Lessons Assistant.
-  if (!detectCategory(q) && isLifeProblem(q)) return make("point", K.pointLesson, null, contextCategory);
+  // 8.1) a positive life problem -> understand, then solve it step by step.
+  // This answer never mentions the app; app questions are handled above.
+  if (!detectCategory(q) && isLifeProblem(q)) {
+    const topic = detectLifeTopic(q);
+    return make("life", [...(K.life[topic] || K.life.generic), K.encourage], null, contextCategory);
+  }
 
   // 9) a lesson / exercise -> this assistant is ONLY for the app; point to the Lessons Assistant.
   if (solveLesson(text, lang) || isLesson(q)) return make("point", K.pointLesson, null, contextCategory);
