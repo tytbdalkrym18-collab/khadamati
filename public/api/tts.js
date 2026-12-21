@@ -41,8 +41,19 @@ function numbersToWords(value) {
   });
 }
 
+function dedupeWords(value) {
+  const out = [];
+  for (const word of String(value || "").split(/\s+/)) {
+    const key = word.replace(/[^\u0600-\u06FFA-Za-z0-9]+/g, "").toLowerCase();
+    const previous = out.length ? out[out.length - 1].replace(/[^\u0600-\u06FFA-Za-z0-9]+/g, "").toLowerCase() : "";
+    if (key && key === previous) continue;
+    out.push(word);
+  }
+  return out.join(" ");
+}
+
 function cleanSpeech(value) {
-  return numbersToWords(String(value || ""))
+  return dedupeWords(numbersToWords(String(value || "")))
     .replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/gu, " ")
     .replace(/[«»*_`#<>&]/g, " ")
     .replace(/\s+/g, " ")

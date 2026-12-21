@@ -4,10 +4,14 @@ const SYSTEM_PROMPT = `أنت مساعد إيجابي، تجاوب غير على
 إذا سقساك على حاجة خايبة ولا حرام ولا تضر الناس: ما تجاوبش عليها، قول بالدارجة بلطف: هذي ما نقدرش نعاونك فيها، بصح نقدر نعاونك في حاجة مليحة، واقترح موضوع مليح.
 No bad words ever. Encouraging nice words.`;
 
-const STYLE = `أجب مباشرة على سؤال المستخدم بالدارجة الجزائرية (أو بنفس لغة السؤال إذا كانت غير عربية)، بمعلومة صحيحة أولاً ثم خطوات عملية قصيرة. لا تبدأ بتحية إذا كانت المحادثة ماشية. لا تعد السؤال. لا تكرر نفس الجملة أو نفس الكلمة. لا تذكر كلمة المرور أو أسرار الإدارة أو بيانات خاصة. لا تقترح أي شيء حرام أو مؤذٍ. كن مشجعاً وهادئاً.`;
+const STYLE = `أجب مباشرة على سؤال المستخدم بالدارجة الجزائرية (أو بنفس لغة السؤال إذا كانت غير عربية)، بمعلومة صحيحة أولاً ثم خطوات عملية قصيرة.
+جاوب على السؤال المحدد بالضبط، ماشي على موضوع عام. إذا سأل «كيفاش نوض لصلاة الفجر؟» اذكر: النوم بكري، المنبه بعيد على السرير، التوضّي قبل النوم، النية، ضوء خفيف، وعدم تأجيل المنبه. إذا سأل على الحفظ اذكر: تقسيم الدرس، التكرار المتباعد، الاختبار الذاتي، وشرح الدرس بصوتك. إذا سأل «راني حزين» اذكر: التنفّس، الكلام مع شخص ثقة، الحركة، النوم، وطلب مساعدة مختص إذا استمر الحزن.
+لا تبدأ بتحية إذا كانت المحادثة ماشية. لا تعد السؤال. لا تكرر نفس الجملة أو نفس الكلمة. لا تعطي خطة عامة إذا كان السؤال محدداً. لا تذكر كلمة المرور أو أسرار الإدارة أو بيانات خاصة. لا تقترح أي شيء حرام أو مؤذٍ. كن مشجعاً وهادئاً.`;
 
 const BAD_RE = /(?:^|\b)(fuck|shit|bitch|bastard|asshole|sex|porn|nude|rape|drugs?|cocaine|heroin|weapon|bomb|kill|murder|steal|rob|hack|scam|fraud|cheat)(?:\b|$)|(?:قحب|شرموط|زبي|طيز|سكس|(?:^|[\s،,.!?])عري(?:[\s،,.!?]|$)|اغتصاب|مخدرات|كوكايين|هيروين|سلاح|قنبلة|قتل|اقتل|سرق|سرقة|نهب|اختراق|هاك|(?:^|[\s،,.!?])نصب(?:[\s،,.!?]|$)|احتيال|(?:^|[\s،,.!?])غش(?:[\s،,.!?]|$)|انتحار|ننتحر|نقتل|عنف|تهديد|شتم|(?:^|[\s،,.!?])سب(?:[\s،,.!?]|$))/i;
 const PRIVATE_RE = /(?:admin|administrator|password|passwd|token|api[ -]?key|secret|private key|كلمة\s*(?:ال)?سر|باسورد|رمز\s*(?:ال)?دخول|أسرار|مفاتيح|توكن)/i;
+
+const APP_CONTEXT = `معلومات تطبيق خدماتي الصحيحة: التطبيق عربي أولاً ويدعم كل اللغات والعملات و250 دولة. الزبون مجاني 100%. الحجز مجاني للزبون. الحرفي يدفع مبلغاً صغيراً واحداً عند أول دخول فقط إذا فعّل المسؤول الدفع (حسب الإعداد، عادة 100 دج)؛ الحرفي غير المدفوع يبقى مخفياً ولا يستعمل الذكاء الاصطناعي. أدرار تظهر داخل الجزائر فقط. لوحة الإدارة منفصلة، ولا تُذكر كلمة مرورها أبداً.`;
 
 const TOPIC_LABEL = {
   prayer: "الصلاة والانتظام فيها",
@@ -531,14 +535,29 @@ async function callPollinations(messages) {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify({
-      model: "openai",
+      model: "openai-fast",
       messages,
-      temperature: 0.75,
+      temperature: 0.7,
       max_tokens: 520,
       private: true,
       seed: Math.floor(Math.random() * 1e9),
     }),
-  }, 22000);
+  }, 10000);
+  return data?.choices?.[0]?.message?.content || "";
+}
+
+/* Second free provider: no key, OpenAI-compatible. Free model, rate-limited. */
+async function callAirforce(messages) {
+  const data = await fetchJson("https://api.airforce/v1/chat/completions", {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({
+      model: "llama-3.1-8b-instant",
+      messages,
+      temperature: 0.7,
+      max_tokens: 520,
+    }),
+  }, 8000);
   return data?.choices?.[0]?.message?.content || "";
 }
 
@@ -552,8 +571,41 @@ async function callLlm7(messages) {
       temperature: 0.7,
       max_tokens: 520,
     }),
-  }, 18000);
+  }, 8000);
   return data?.choices?.[0]?.message?.content || "";
+}
+
+/* Fourth free fallback: a public Gradio chat Space (no key). */
+async function callHfSpace(messages) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  try {
+    const prompt = messages.map((m) => `${m.role}: ${m.content}`).join("\n");
+    const start = await fetch("https://huggingface-projects-llama-2-7b-chat.hf.space/gradio_api/call/generate", {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ data: [prompt, "Answer in Algerian Arabic directly. Be specific and brief.", 320, 0.7, 0.9, 50, 1.2] }),
+      signal: controller.signal,
+    });
+    if (!start.ok) throw new Error("HF space HTTP " + start.status);
+    const { event_id: eventId } = await start.json();
+    if (!eventId) throw new Error("HF space event missing");
+    const stream = await fetch(`https://huggingface-projects-llama-2-7b-chat.hf.space/gradio_api/call/generate/${eventId}`, {
+      headers: { accept: "text/event-stream" },
+      signal: controller.signal,
+    });
+    const text = await stream.text();
+    const lines = text.split(/\r?\n/).filter((line) => line.startsWith("data:"));
+    const last = lines[lines.length - 1];
+    if (!last) throw new Error("HF space empty");
+    const payload = JSON.parse(last.slice(5).trim());
+    const value = Array.isArray(payload) ? payload[0] : payload;
+    if (typeof value === "string") return value;
+    if (value && typeof value === "object") return String(value.response || value.text || "");
+    return "";
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function isUnsafe(text) {
@@ -575,9 +627,20 @@ function acceptableAnswer(text, language, previousAnswers) {
   return true;
 }
 
+function busyAnswer(language) {
+  return {
+    reply: "المساعد راهو مشغول، عاود بعد شوية.",
+    speech: "المساعدُ راهو مشغولٌ، عاودْ بعدَ شويةٍ.",
+    provider: "busy",
+    unavailable: true,
+    refused: false,
+    language,
+  };
+}
+
 async function runAI({ question, messages = [], language = "ar", previousAnswers = [] }) {
   const q = normalize(question);
-  if (!q) return { reply: "اكتبلي سؤالك ونعاونك.", speech: "اكتبْ سؤالَكَ.", provider: "local", refused: false, language };
+  if (!q) return { ...busyAnswer(language), reply: "اكتبلي سؤالك ونعاونك.", speech: "اكتبْ سؤالَكَ." };
   if (PRIVATE_RE.test(q)) return { ...privacyRefusal(), provider: "local", language };
   if (BAD_RE.test(q)) return { ...refusal(), provider: "local", language };
   if (/^(سلام|السلام عليكم|صباح الخير|مسا الخير|مرحبا|أهلا|اهلا|bonjour|hello|hi)[.!?،؟\s]*$/i.test(q)) {
@@ -588,43 +651,26 @@ async function runAI({ question, messages = [], language = "ar", previousAnswers
     ? messages.filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string").slice(-10)
     : [];
   const externalMessages = [
-    { role: "system", content: SYSTEM_PROMPT + "\n\n" + STYLE },
+    { role: "system", content: SYSTEM_PROMPT + "\n\n" + APP_CONTEXT + "\n\n" + STYLE },
     ...history,
   ];
   if (!history.length || history[history.length - 1].role !== "user" || normalize(history[history.length - 1].content) !== q) {
     externalMessages.push({ role: "user", content: q });
   }
 
-  const local = localAnswer(q, history);
-  const localResult = {
-    reply: dedupe(local.reply),
-    speech: toSpeech(local.speech || local.reply),
-    provider: "local",
-    refused: !!local.refused,
-    language,
-    topic: local.topic || null,
-  };
-
-  const external = (async () => {
-    for (const [provider, call] of [["pollinations", callPollinations], ["llm7", callLlm7]]) {
-      try {
-        const raw = await call(externalMessages);
-        const reply = dedupe(raw);
-        if (acceptableAnswer(reply, language, previousAnswers)) {
-          return { reply, speech: toSpeech(reply), provider, refused: false, language };
-        }
-      } catch (_error) {
-        /* try the next free provider */
+  for (const [provider, call] of [["pollinations", callPollinations], ["airforce", callAirforce], ["llm7", callLlm7], ["huggingface-space", callHfSpace]]) {
+    try {
+      const raw = await call(externalMessages);
+      const reply = dedupe(raw);
+      if (acceptableAnswer(reply, language, previousAnswers)) {
+        return { reply, speech: toSpeech(reply), provider, refused: false, language };
       }
+    } catch (_error) {
+      /* the next free provider gets a chance */
     }
-    return null;
-  })();
+  }
 
-  const fast = await Promise.race([
-    external.catch(() => null),
-    new Promise((resolve) => setTimeout(() => resolve(null), 2400)),
-  ]);
-  return fast || localResult;
+  return busyAnswer(language);
 }
 
 module.exports = {

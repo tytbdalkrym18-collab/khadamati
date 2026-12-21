@@ -866,13 +866,20 @@
   }
 
   async function askApi() {
-    const response = await fetch("/api/assistant/chat", {
+    const lastUser = [...state.history].reverse().find((message) => message.role === "user");
+    const response = await fetch("/api/ai", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: state.history.slice(-16), language: lang() }),
+      body: JSON.stringify({
+        question: lastUser ? lastUser.content : "",
+        messages: state.history.slice(-12),
+        language: lang(),
+        previousAnswers: state.lastAnswer ? [state.lastAnswer] : [],
+      }),
     });
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    return response.json();
+    const data = await response.json().catch(() => null);
+    if (!response.ok && !(data && data.reply)) throw new Error("HTTP " + response.status);
+    return data || {};
   }
 
   async function send(text) {
@@ -883,22 +890,8 @@
     addMessage("user", value);
     state.history.push({ role: "user", content: value });
     if (state.history.length > 16) state.history = state.history.slice(-16);
-    const repeated = !!state.lastQuestion && normQuestion(state.lastQuestion) === normQuestion(value);
-    if (repeated) {
-      const typing = showTyping();
-      await new Promise((resolve) => setTimeout(resolve, 320));
-      if (typing) typing.remove();
-      const shortReply = localAnswer(value, true);
-      addMessage("bot", shortReply);
-      state.history.push({ role: "assistant", content: shortReply });
-      speak(shortReply, lang());
-      state.lastQuestion = value;
-      state.lastAnswer = shortReply;
-      setBusy(false);
-      return;
-    }
-    const wantsStopBg = /(خلفية|خلفيات|background|fond|fondo|sfondo|hintergrund|fundo)/i.test(value)
-      && /(أوقف|اوقف|وقف|كتم|stop|arrêter|arreter|parar|ferma|stoppen|durdur|mute)/i.test(value);
+    const bgIntent = /(خلفية|خلفيات|background|fond|fondo|sfondo|hintergrund|fundo)/i.test(value);
+    const wantsStopBg = bgIntent && /(أوقف|اوقف|وقف|كتم|stop|arrêter|arreter|parar|ferma|stoppen|durdur|mute)/i.test(value);
     if (wantsStopBg) {
       const api = shell();
       if (api && typeof api.stopAutoBackground === "function") api.stopAutoBackground();
@@ -911,13 +904,25 @@
       setBusy(false);
       return;
     }
+    if (bgIntent) {
+      const api = shell();
+      if (api && typeof api.applyBackground === "function") api.applyBackground("next", { persist: true });
+      const bgReply = copy().localBg;
+      addMessage("bot", bgReply);
+      state.history.push({ role: "assistant", content: bgReply });
+      speak(bgReply, lang());
+      state.lastQuestion = value;
+      state.lastAnswer = bgReply;
+      setBusy(false);
+      return;
+    }
     const typing = showTyping();
     let reply = "";
     let language = lang();
     try {
       const data = await askApi();
       if (typing) typing.remove();
-      reply = String(data.reply || "").trim() || localAnswer(value);
+      reply = String(data.reply || "").trim();
       language = data.language || language;
       if (data.background) {
         const api = shell();
@@ -926,12 +931,12 @@
         reply = copy().bgChanged.replace("{name}", backgroundLabel(currentBackground()));
         updateBgUI();
       }
+      if (!reply || data.unavailable || data.provider === "busy") {
+        reply = "المساعد راهو مشغول، عاود بعد شوية.";
+      }
     } catch (_error) {
       if (typing) typing.remove();
-      reply = localAnswer(value, false);
-    }
-    if (isServiceQuestion(value) && /(نعاونك غير في خدماتي|scope|outside|hors de|fuera de|außerhalb|fuori)/i.test(reply)) {
-      reply = localAnswer(value, false);
+      reply = "المساعد راهو مشغول، عاود بعد شوية.";
     }
     addMessage("bot", reply);
     state.history.push({ role: "assistant", content: reply });

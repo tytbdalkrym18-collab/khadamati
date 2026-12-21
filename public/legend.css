@@ -832,3 +832,35 @@ header.topbar [class*="bg-white"] {
     line-height: 1.5 !important;
   }
 }
+
+/* Final mobile pass: the first-screen service assistant stays large, readable and uncut. */
+@media (max-width: 767px) {
+  #khadamati-ask { margin: 10px 12px 0 !important; }
+  .kh-ask {
+    min-height: 70px !important;
+    padding: 10px 12px !important;
+    gap: 9px !important;
+  }
+  .kh-ask-copy strong {
+    font-size: 15px !important;
+    line-height: 1.35 !important;
+    overflow-wrap: anywhere;
+  }
+  .kh-ask-copy small {
+    font-size: 11.5px !important;
+    line-height: 1.5 !important;
+    overflow-wrap: anywhere;
+  }
+  .kh-ask-cta {
+    min-height: 36px;
+    font-size: 11px !important;
+    padding: 7px 10px !important;
+  }
+}
+@media (max-width: 359px) {
+  #khadamati-ask { margin: 8px 10px 0 !important; }
+  .kh-ask { min-height: 64px !important; padding: 8px 10px !important; }
+  .kh-ask-copy strong { font-size: 14.5px !important; }
+  .kh-ask-copy small { font-size: 11px !important; line-height: 1.45 !important; }
+  .kh-ask-cta { font-size: 10.5px !important; padding: 6px 8px !important; }
+}

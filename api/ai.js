@@ -17,9 +17,19 @@ module.exports = async (req, res) => {
       language: body.language,
       previousAnswers: body.previousAnswers,
     });
-    res.setHeader("X-Khadamati-AI", result.provider || "local");
-    return res.status(200).json(result);
+    res.setHeader("X-Khadamati-AI", result.provider || "unknown");
+    if (result.unavailable) res.setHeader("Retry-After", "20");
+    return res.status(result.unavailable ? 503 : 200).json(result);
   } catch (error) {
-    return res.status(500).json({ error: "AI unavailable", detail: String(error && error.message || error) });
+    return res.status(503).json({
+      reply: "المساعد راهو مشغول، عاود بعد شوية.",
+      speech: "المساعدُ راهو مشغولٌ، عاودْ بعدَ شويةٍ.",
+      provider: "busy",
+      unavailable: true,
+      error: "AI unavailable",
+      detail: String(error && error.message || error),
+    });
   }
 };
+
+module.exports.config = { maxDuration: 60 };

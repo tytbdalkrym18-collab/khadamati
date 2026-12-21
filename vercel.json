@@ -1,5 +1,9 @@
 {
   "outputDirectory": "public",
+  "functions": {
+    "api/ai.js": { "maxDuration": 60 },
+    "api/tts.js": { "maxDuration": 60 }
+  },
   "routes": [
     { "handle": "filesystem" },
     { "src": "/api/(.*)", "dest": "/api/$1" },

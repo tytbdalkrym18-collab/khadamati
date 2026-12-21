@@ -474,7 +474,7 @@
     if (autoStopped()) return;
     setAutoStopped(false);
     autoBackgroundTimer = setInterval(() => {
-      if (document.hidden || hasManualBackground() || autoStopped()) return;
+      if (document.hidden || autoStopped()) return;
       const current = document.body.dataset.khBg || "original";
       const index = Math.max(0, BG_ORDER.indexOf(current));
       applyBackground(BG_ORDER[(index + 1) % BG_ORDER.length], { persist: false });
@@ -837,6 +837,10 @@
   };
 
   function init() {
+    try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch { /* ignore */ }
+    if (location.pathname === "/" && !location.hash) {
+      requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, 0)));
+    }
     const redirects = {
       "/workers": "/services",
       "/customers": "/clients",
