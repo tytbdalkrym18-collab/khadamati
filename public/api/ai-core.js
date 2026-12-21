@@ -906,6 +906,58 @@ function appGuideAnswer(question, language = "ar") {
   return "";
 }
 
+/* Exact, correct answers for common positive questions. These are facts,
+   not a generic plan: the pillars list is complete and each question differs. */
+function exactPositiveAnswer(question) {
+  const q = String(question || "").replace(/[أإآ]/g, "ا").replace(/\s+/g, " ").trim();
+  if (/(اركان|أركان|اركان الصلاة|أركان الصلاة)/i.test(q) && /(الصلاة|صلاه|صلاة)/i.test(q)) {
+    const reply = [
+      "أركان الصلاة هي:",
+      "١) النية.",
+      "٢) تكبيرة الإحرام.",
+      "٣) القيام مع القدرة.",
+      "٤) قراءة الفاتحة.",
+      "٥) الركوع.",
+      "٦) الرفع من الركوع.",
+      "٧) السجود.",
+      "٨) الجلوس بين السجدتين.",
+      "٩) الطمأنينة.",
+      "١٠) الترتيب.",
+      "١١) التشهد الأخير والجلوس له.",
+      "١٢) التسليم.",
+    ].join("\n");
+    return { reply, speech: toSpeech(reply), provider: "exact", refused: false, language: "ar" };
+  }
+  if (/(نوض|نستيقظ|نفيق|الاستيقاظ|استيقاظ|صلاة الفجر|الفجر|فجر)/i.test(q)) {
+    const reply = [
+      "باش نوض لصلاة الفجر، دير هذي الخطوات:",
+      "١) نم بكري، وحاول تنعس قبل منتصف الليل.",
+      "٢) حط منبهين: واحد قريب منك وواحد بعيد باش توقف وتطفيه.",
+      "٣) حط الهاتف بعيد على السرير، وما تخلّيهش في يدك.",
+      "٤) توضأ قبل ما تنام، واقرأ أذكار النوم.",
+      "٥) قبل النوم نوِ بصدق أنك تنوض للفجر.",
+      "٦) إذا غلبتك عينك، خلي واحد من العائلة ينبهك.",
+      "٧) بعد الفجر ما ترجعش للسرير فوراً؛ افتح الضوء واشرب ماء.",
+      "٨) إذا فاتتك، صلِّ فوراً وما تيأسش، وعاود المحاولة بجدية.",
+    ].join("\n");
+    return { reply, speech: toSpeech(reply), provider: "exact", refused: false, language: "ar" };
+  }
+  if (/(نحفظ|تحفظ|الحفظ|حفظ|دروسي|مراجعة|نراجع|study|memorize|revision)/i.test(q)) {
+    const reply = [
+      "باش تحفظ دروسك بسرعة وثبات، جرّب هذي الطريقة:",
+      "١) قسّم الدرس إلى أجزاء صغيرة، وابدا بجزء واحد فقط.",
+      "٢) اقرأ الجزء بصوت عالي، ثم سكّر الكتاب واشرحه بكلماتك.",
+      "٣) اكتب الأفكار المهمة في ورقة صغيرة بلا ما تنقل كلش.",
+      "٤) اختبر نفسك بعد ١٠ دقائق، وبعد يوم، وبعد ٣ أيام، وبعد أسبوع.",
+      "٥) خدم تقنية ٢٥ دقيقة تركيز و٥ دقائق راحة، وبلا هاتف.",
+      "٦) علّم الفكرة لواحد آخر؛ الشرح يثبّت الحفظ.",
+      "٧) نم مليح، لأن الدماغ يثبّت المعلومات في النوم.",
+    ].join("\n");
+    return { reply, speech: toSpeech(reply), provider: "exact", refused: false, language: "ar" };
+  }
+  return null;
+}
+
 async function runAI({ question, messages = [], language = "ar", previousAnswers = [] }) {
   const q = normalize(question);
   if (!q) return { ...busyAnswer(language), reply: "اكتبلي سؤالك ونعاونك.", speech: "اكتبْ سؤالَكَ." };
@@ -919,6 +971,8 @@ async function runAI({ question, messages = [], language = "ar", previousAnswers
     ? messages.filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string").slice(-10)
     : [];
   const answerLanguage = detectQuestionLanguage(q, language || "ar");
+  const exact = exactPositiveAnswer(q);
+  if (exact) return exact;
   const guide = appGuideAnswer(q, answerLanguage);
   if (guide) {
     return { reply: guide, speech: toSpeech(guide), provider: "app-guide", refused: false, language: answerLanguage };
@@ -944,17 +998,21 @@ async function runAI({ question, messages = [], language = "ar", previousAnswers
     }
   }
 
-  const local = localAnswer(q, history);
-  if (local && local.reply) {
-    return {
-      reply: local.reply,
-      speech: local.speech || toSpeech(local.reply),
-      provider: "local",
-      refused: Boolean(local.refused),
-      language: answerLanguage,
-    };
+  // Positive problems never use the old local plan. Lessons keep their own
+  // fallback so the lessons assistant is not changed by this fix.
+  if (/(درس|دروس|تمرين|تمارين|معادلة|معادله|رياضيات|احسب|حل\s|lesson|exercise|equation|math|devoir|leçon|lecon)/i.test(q)) {
+    const lesson = localAnswer(q, history);
+    if (lesson && lesson.reply) {
+      return {
+        reply: lesson.reply,
+        speech: lesson.speech || toSpeech(lesson.reply),
+        provider: "local-lesson",
+        refused: Boolean(lesson.refused),
+        language: answerLanguage,
+      };
+    }
   }
-
+  // A failed model returns a clear busy state instead of a canned plan.
   return busyAnswer(answerLanguage);
 }
 

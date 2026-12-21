@@ -2,6 +2,23 @@
 (() => {
   "use strict";
 
+  // A new build must never show an old saved answer.
+  const AI_VERSION = "2026-12-28-ai7";
+  try {
+    const versionKey = "khadamati.ai.version";
+    if (localStorage.getItem(versionKey) !== AI_VERSION) {
+      Object.keys(localStorage).forEach((key) => {
+        if (/positive|ai-?answer|ai-?reply/i.test(key) && key !== "khadamati.aiBackgroundIndex") {
+          localStorage.removeItem(key);
+        }
+      });
+      localStorage.setItem(versionKey, AI_VERSION);
+    }
+    // Remove the old answer key even if the version marker already exists.
+    localStorage.removeItem("khadamati.positive.chat.v2");
+    sessionStorage.removeItem("khadamati.positive.chat.v2");
+  } catch (_error) { /* storage unavailable */ }
+
   const MALE_NAME = /(majed|maged|hazem|tariq|tarik|nizar|youssef|yusuf|ali|hamza|mohamed|mohammad|ahmed|omar|khalid|saad|faisal|male|man|رجل|ذكر|مذكر)/i;
   const FEMALE_NAME = /(hoda|salma|zariyah|layla|laila|mona|amany|sana|female|woman|أنثى|انثى|امرأة|مرأة|هند|سلمى|ليلى|منى|أماني|سناء)/i;
   const seen = new Map();
@@ -161,6 +178,15 @@
     return out.join(" ").replace(/\s+([.!؟?،,؛;:])/g, "$1").trim();
   }
 
+  function cleanDisplay(value) {
+    return String(value || "")
+      .replace(/\r/g, "")
+      .replace(/[*_`#>]+/g, " ")
+      .replace(/[ \t]+/g, " ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+
   function cleanSpeech(value) {
     return dedupeText(numbersToWords(String(value || "")))
       .replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/gu, " ")
@@ -282,7 +308,7 @@
     return !checkbox || !!checkbox.checked;
   }
 
-  const CONVERSATION_KEY = "khadamati.positive.chat.v2";
+  const CONVERSATION_KEY = "khadamati.positive.chat.v3";
   let conversation = [];
   let lastAnswers = [];
   let busy = false;
@@ -306,7 +332,7 @@
     list.setAttribute("aria-live", "polite");
     const panel = document.querySelector('[data-testid="panel-ai-helper-main"]');
     const form = panel && panel.querySelector("form");
-    if (form && form.parentNode) form.parentNode.insertBefore(list, form.nextSibling);
+    if (form && form.parentNode) form.parentNode.insertBefore(list, form);
     else if (panel) panel.append(list);
     else return null;
     return list;
@@ -317,6 +343,9 @@
     card.className = "rounded-xl border border-white/15 bg-white/10 p-4";
     card.setAttribute("data-kh-positive-card", "1");
     card.setAttribute("data-kh-ai-card", "1");
+    card.style.background = "rgba(15, 23, 42, 0.94)";
+    card.style.borderColor = "rgba(255, 255, 255, 0.22)";
+    card.style.color = "#ffffff";
     card.setAttribute("data-kh-speech", String(speech || ""));
     if (provider) card.setAttribute("data-kh-provider", String(provider));
     const head = document.createElement("div");
@@ -342,6 +371,7 @@
     a.className = "mt-2 whitespace-pre-line text-sm leading-7 text-white";
     a.dir = "auto";
     a.setAttribute("data-kh-positive-answer", "1");
+    a.style.color = "#ffffff";
     a.textContent = String(answer || "");
     card.append(head, q, a);
     return card;
@@ -380,93 +410,14 @@
     }
   }
 
-  function isSameAnswer(text) {
-    const key = dedupeText(text).replace(/[^\u0600-\u06FFA-Za-z0-9]+/g, " ").toLowerCase();
-    return lastAnswers.some((answer) => dedupeText(answer).replace(/[^\u0600-\u06FFA-Za-z0-9]+/g, " ").toLowerCase() === key);
-  }
-
-  const CLIENT_SYSTEM = "أنت مساعد إيجابي، تجاوب غير على الصوالح الملاح والمفيدة: الدين الصحيح، الصحة، الدراسة، الخدمة، العائلة، الأخلاق، حل المشاكل بالخير. إذا سقساك على حاجة خايبة ولا حرام ولا تضر الناس: ما تجاوبش عليها، قول بالدارجة بلطف: هذي ما نقدرش نعاونك فيها، بصح نقدر نعاونك في حاجة مليحة، واقترح موضوع مليح. No bad words ever. Encouraging nice words. أجب بالدارجة الجزائرية مباشرة، بلا تكرار، وبلا كلمة مرور ولا أسرار إدارة.";
-  const CLIENT_BAD = /(?:^|\b)(fuck|shit|bitch|porn|sex|rape|drugs?|kill|steal|rob|hack|scam|fraud)(?:\b|$)|(?:قحب|شرموط|سكس|اغتصاب|مخدرات|سلاح|قنبلة|قتل|اقتل|سرق|سرقة|اختراق|هاك|احتيال|انتحار|ننتحر|شتم)/i;
-  const CLIENT_PRIVATE = /(?:password|passwd|token|api[ -]?key|secret|كلمة\s*(?:ال)?سر|باسورد|رمز\s*(?:ال)?دخول|أسرار|مفاتيح|توكن|admin)/i;
-
-  function arabicEnough(value) {
-    const text = String(value || "");
-    const arabic = (text.match(/[\u0600-\u06FF]/g) || []).length;
-    const letters = (text.match(/[A-Za-z\u0600-\u06FF]/g) || []).length;
-    return letters > 0 && arabic / letters >= 0.25;
-  }
-
-  function cleanDirectAnswer(value) {
-    const reply = dedupeText(value);
-    if (reply.length < 20 || CLIENT_BAD.test(reply) || CLIENT_PRIVATE.test(reply)) return "";
-    if (!arabicEnough(reply) || isSameAnswer(reply)) return "";
-    return reply;
-  }
-
-  async function directPollinations(question) {
-    if (CLIENT_BAD.test(question) || CLIENT_PRIVATE.test(question)) return null;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
-    try {
-      const response = await fetch("https://text.pollinations.ai/openai?referrer=khadamati", {
-        method: "POST",
-        headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({
-          model: "openai-fast",
-          messages: [
-            { role: "system", content: CLIENT_SYSTEM },
-            ...conversation.slice(-8),
-            { role: "user", content: question },
-          ],
-          temperature: 0.75,
-          max_tokens: 520,
-          private: true,
-          seed: Math.floor(Math.random() * 1e9),
-        }),
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error("direct HTTP " + response.status);
-      const data = await response.json();
-      const reply = cleanDirectAnswer(data?.choices?.[0]?.message?.content || "");
-      if (!reply) throw new Error("direct answer rejected");
-      return { reply, speech: reply, provider: "pollinations-direct", refused: false };
-    } catch (_error) {
-      return null;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  async function directLlm7(question) {
-    if (CLIENT_BAD.test(question) || CLIENT_PRIVATE.test(question)) return null;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
-    try {
-      const response = await fetch("https://api.llm7.io/v1/chat/completions", {
-        method: "POST",
-        headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({
-          model: "mistral-Nemo-Instruct-2407",
-          messages: [
-            { role: "system", content: CLIENT_SYSTEM },
-            ...conversation.slice(-8),
-            { role: "user", content: question },
-          ],
-          temperature: 0.7,
-          max_tokens: 520,
-        }),
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error("llm7 HTTP " + response.status);
-      const data = await response.json();
-      const reply = cleanDirectAnswer(data?.choices?.[0]?.message?.content || "");
-      if (!reply) throw new Error("llm7 answer rejected");
-      return { reply, speech: reply, provider: "llm7-direct", refused: false };
-    } catch (_error) {
-      return null;
-    } finally {
-      clearTimeout(timer);
-    }
+  function busyResult() {
+    return {
+      reply: "المساعد راهو مشغول، عاود بعد شوية.",
+      speech: "المساعدُ راهو مشغولٌ، عاودْ بعدَ شويةٍ.",
+      provider: "busy",
+      unavailable: true,
+      refused: false,
+    };
   }
 
   async function serverAnswer(question, language) {
@@ -487,7 +438,7 @@
       const data = await response.json().catch(() => null);
       if (!response.ok && !(data && data.reply)) throw new Error("AI HTTP " + response.status);
       return {
-        reply: dedupeText(data?.reply || ""),
+        reply: cleanDisplay(data?.reply || ""),
         speech: dedupeText(data?.speech || data?.reply || ""),
         provider: data?.provider || "unknown",
         unavailable: !!data?.unavailable,
@@ -498,48 +449,11 @@
     }
   }
 
-  function firstSuccessful(promises) {
-    return new Promise((resolve) => {
-      let remaining = promises.length;
-      promises.forEach((promise) => {
-        promise.then((result) => {
-          if (result && result.reply) resolve(result);
-          else if (--remaining === 0) resolve(null);
-        }).catch(() => {
-          if (--remaining === 0) resolve(null);
-        });
-      });
-    });
-  }
-
-  function busyResult() {
-    return {
-      reply: "المساعد راهو مشغول، عاود بعد شوية.",
-      speech: "المساعدُ راهو مشغولٌ، عاودْ بعدَ شويةٍ.",
-      provider: "busy",
-      unavailable: true,
-      refused: false,
-    };
-  }
-
+  // The positive-problem screen has exactly one source of truth: POST /api/ai.
+  // No keyword routing, no local plans, no client-side canned answer.
   async function requestAnswer(question, language) {
-    const server = serverAnswer(question, language).catch(() => null);
-    const external = firstSuccessful([
-      directPollinations(question),
-      directLlm7(question),
-    ]);
-    const externalResult = await Promise.race([
-      external,
-      new Promise((resolve) => setTimeout(() => resolve(null), 12000)),
-    ]);
-    if (externalResult && externalResult.reply) return externalResult;
-    const serverResult = await server;
-    if (serverResult && serverResult.reply) {
-      if (serverResult.unavailable) return busyResult();
-      return serverResult;
-    }
-    const lateExternal = await external;
-    if (lateExternal && lateExternal.reply) return lateExternal;
+    const result = await serverAnswer(question, language).catch(() => null);
+    if (result && result.reply && !result.unavailable) return result;
     return busyResult();
   }
 
@@ -565,6 +479,7 @@
       loading.remove();
       const card = makeCard(question, result.reply, result.speech, language, result.provider);
       list.prepend(card);
+      try { card.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (_error) { /* ignore */ }
       conversation.push({ role: "user", content: question }, { role: "assistant", content: result.reply });
       conversation = conversation.slice(-12);
       lastAnswers = lastAnswers.concat(result.reply).slice(-8);
