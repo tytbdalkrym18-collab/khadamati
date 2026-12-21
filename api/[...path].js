@@ -12,12 +12,15 @@ module.exports = async function handler(req, res) {
     queryStringParameters: req.query || {},
     body,
   });
-  res.status(result.statusCode || 200);
+  const status = result.statusCode || 200;
+  if (typeof res.status === "function") res.status(status);
+  else res.statusCode = status;
   const headers = result.headers || {};
   const hasType = Object.keys(headers).some((key) => key.toLowerCase() === "content-type");
   if (!hasType) res.setHeader("content-type", "application/json; charset=utf-8");
   for (const [key, value] of Object.entries(headers)) {
     if (value !== undefined) res.setHeader(key, value);
   }
-  res.send(result.body || "");
+  if (typeof res.send === "function") res.send(result.body || "");
+  else res.end(result.body || "");
 };

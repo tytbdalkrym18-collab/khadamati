@@ -41,14 +41,15 @@ module.exports = async (req, res) => {
       language: body.language,
       previousAnswers: body.previousAnswers,
       image: body.image,
-      mode: body.mode || "lessons",
+      mode: body.mode || "",
       debug: Boolean(body.debug),
     });
     if (heartbeat) clearInterval(heartbeat);
+    if (result && result.unavailable) res.statusCode = 503;
     return writeJson(res, result);
   } catch (error) {
     if (heartbeat) clearInterval(heartbeat);
-    res.statusCode = 200;
+    res.statusCode = 503;
     return writeJson(res, {
       reply: "المساعد راهو مشغول، عاود بعد شوية.",
       speech: "المساعدُ راهو مشغولٌ، عاودْ بعدَ شويةٍ.",

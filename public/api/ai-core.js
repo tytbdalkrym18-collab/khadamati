@@ -21,7 +21,7 @@ const STYLE = `أجب بنفس لغة سؤال المستخدم. إذا كان �
 const APP_CONTEXT = `حقائق تطبيق خدماتي المؤكدة (استعملها حرفياً عند سؤال التطبيق):
 - التطبيق عربي أولاً ويدعم كل اللغات والعملات وعدة دول. الجزائر هي البداية، وأدرار تظهر فقط داخل الجزائر.
 - الزبون مجاني 100%. الحجز مجاني للزبون، وما يدفعش للتطبيق.
-- التسجيل كحريف: من الرئيسية اضغط «حسابي» ← «إنشاء حساب» (الاسم والبريد وكلمة المرور) ← بعد الدخول «حسابي» ← «ملفي المهني» ← «التسجيل كحرفي» ← الهاتف والدولة والولاية والمهنة والسعر وواتساب والوصف والصورة ← «تسجيل خدمتي».
+- التسجيل كحرفي: من الرئيسية اضغط «حسابي» ← «إنشاء حساب» (الاسم والبريد وكلمة المرور) ← بعد الدخول «حسابي» ← «ملفي المهني» ← «التسجيل كحرفي» ← الهاتف والدولة والولاية والمهنة والسعر وواتساب والوصف والصورة ← «تسجيل خدمتي».
 - الدفع: الحريف يدفع مبلغاً صغيراً واحداً فقط عند أول دخول (حسب إعدادات الإدارة، عادة 100 دج) إذا فعّل المسؤول الدفع. بعد الدفع يظهر الحساب في البحث ويستعمل الذكاء الاصطناعي. الحريف غير المدفوع يبقى مخفياً ولا يستعمل الذكاء الاصطناعي.
 - الحجز: من الرئيسية اختار الحرفي ← «احجز الآن» ← عمّر الاسم، الهاتف، العنوان، التاريخ، والوقت ← «تأكيد الحجز» ← يوصلك رقم متابعة.
 - السعر: كل حريف يكتب سعره في ملفه. الأمثلة في التطبيق تبدأ من حوالي 1800 دج، والسعر النهائي يتفق عليه قبل الخدمة.
@@ -37,7 +37,7 @@ const PRIVATE_RE = /(?:admin|administrator|password|passwd|token|api[ -]?key|sec
 
 const AI_CACHE_TTL_MS = 5 * 60 * 1000;
 const AI_CACHE_LIMIT = 80;
-const AI_DEADLINE_MS = 54000;
+const AI_DEADLINE_MS = 50000;
 const answerCache = new Map();
 const pendingAnswers = new Map();
 
@@ -825,15 +825,16 @@ async function callDarkC0de(messages, timeoutMs) {
    not require a card or an API key. Requests are asynchronous, so the
    function polls briefly while the mobile connection stays alive. */
 const HORDE_MODELS = {
-  quality: "koboldcpp/RPBizkit-Gemma4-v2-26B-A4B",
-  arabic: "koboldcpp/RPBizkit-Gemma4-v2-26B-A4B",
+  quality: "Qwen/Qwen3.8-Flash-Next",
+  arabic: "Qwen/Qwen3.8-Flash-Next",
   fast: "koboldcpp/Llama-3.2-3B-Instruct",
-  alt: "koboldcpp/Llama-3.2-3B-Instruct",
+  alt: "Qwen/Qwen4-35B-A3B",
 };
 const HORDE_POOL = [
+  "Qwen/Qwen3.8-Flash-Next",
+  "Qwen/Qwen4-35B-A3B",
   "koboldcpp/RPBizkit-Gemma4-v2-26B-A4B",
   "koboldcpp/Llama-3.2-3B-Instruct",
-  "koboldcpp/Gemma-4-E4B-it",
 ];
 
 function hordePrompt(messages) {
@@ -993,14 +994,95 @@ async function callHordeFast(messages, timeoutMs) {
   return { text: result.text, provider: "ai-horde-fast", model: result.model };
 }
 
+/* Start the two strongest free lanes together. If Horde is rate-limited or
+   returns a rejected draft, darkc0de has already been working in parallel and
+   can answer without spending another full timeout. */
+async function callFreeRace(messages, timeoutMs, context) {
+  const validate = typeof context === "function" ? context : context && context.validate;
+  const budget = Math.max(12000, Math.min(Number(timeoutMs) || 28000, 28000));
+  let hordeError = "";
+  let darkError = "";
+  const hordePromise = callHordeBest(messages, Math.min(18000, budget), context)
+    .then((result) => ({ result, provider: "ai-horde-26b", model: result.model }))
+    .catch((error) => { hordeError = String(error && error.message || error).slice(0, 140); return null; });
+  const darkPromise = (async () => {
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      try {
+        const text = await callDarkC0de(messages, Math.min(13000, budget));
+        if (text && String(text).trim()) {
+          return { result: { text }, provider: "darkc0de", model: "xortron-free" };
+        }
+        darkError = "empty answer";
+      } catch (error) {
+        darkError = String(error && error.message || error).slice(0, 140);
+      }
+      if (attempt === 1) await sleep(250);
+    }
+    return null;
+  })();
+  const first = await Promise.race([hordePromise, darkPromise]);
+  if (first && first.result && first.result.text && (!validate || validate(first.result.text))) {
+    return { text: first.result.text, provider: first.provider, model: first.model };
+  }
+  const second = await (first === hordePromise ? darkPromise : hordePromise);
+  if (second && second.result && second.result.text && (!validate || validate(second.result.text))) {
+    return { text: second.result.text, provider: second.provider, model: second.model };
+  }
+  const error = new Error(`Free AI race returned no acceptable answer (horde=${hordeError || "empty"}; dark=${darkError || "empty"})`);
+  error.noRetry = true;
+  throw error;
+}
+
+async function callHordeSimple(messages, timeoutMs) {
+  const lastUser = [...messages].reverse().find((m) => m && m.role === "user");
+  const question = String(lastUser && lastUser.content || "").trim();
+  if (!question) throw new Error("Horde simple missing question");
+  const simple = [
+    { role: "system", content: "أنت «مساعد خدماتي». أجب بنفس لغة السؤال، وبالدارجة الجزائرية إذا كان السؤال عربياً. أعط جواباً مباشراً كاملاً، بخطوات مرقمة، بلا تكرار وبلا مقدمات. لا تقل «حمّل تطبيقاً آخر»: تطبيق خدماتي هو التطبيق الوحيد. حقائق سريعة: التسجيل من «حسابي» ← «إنشاء حساب» ثم «ملفي المهني» ← «التسجيل كحرفي». الحجز من بطاقة الحرفي ← «احجز الآن». الزبون مجاني، والحرفي يدفع مبلغاً صغيراً مرة واحدة عند أول دخول. «نظم وقتي» يذكّر بالصوت. «مساعد الدروس» موجود داخل خدماتي، لا يُحمّل من الخارج." },
+    { role: "user", content: question },
+  ];
+  const result = await callAIHordeResult(simple, Math.min(16000, Number(timeoutMs) || 16000), HORDE_POOL);
+  return { text: result.text, provider: "ai-horde-simple", model: result.model };
+}
+
+async function callPollinationsText(messages, timeoutMs) {
+  const lastUser = [...messages].reverse().find((m) => m && m.role === "user");
+  const system = messages.filter((m) => m && m.role === "system").map((m) => String(m.content || "")).join("\n").slice(0, 900);
+  const question = String(lastUser && lastUser.content || "").trim();
+  if (!question) throw new Error("Pollinations missing question");
+  const prompt = `${system}
+
+سؤال المستخدم: ${question}
+
+أجب مباشرة بنفس اللغة، بخطوات قصيرة وواضحة.`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), Math.max(3000, Number(timeoutMs) || 12000));
+  try {
+    const response = await fetch("https://text.pollinations.ai/" + encodeURIComponent(prompt) + "?model=openai-fast&seed=" + Math.floor(Math.random() * 1e9), {
+      headers: { accept: "text/plain" },
+      signal: controller.signal,
+    });
+    const text = await response.text();
+    if (!response.ok) {
+      const error = new Error("Pollinations text HTTP " + response.status);
+      error.status = response.status;
+      error.data = text.slice(0, 240);
+      throw error;
+    }
+    return { text, provider: "pollinations-text", model: "openai-fast" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function freeProviderPlan() {
   // Fast, keyless lanes first. The public streaming Space is kept last because
   // its queue can take 30–70s; putting it first used to consume the full
   // serverless deadline before any other provider had a chance to answer.
   return [
-    { id: "ai-horde-pool", model: HORDE_MODELS.quality, call: callHordeBest, timeout: 18000 },
-    { id: "ai-horde-fast", model: HORDE_MODELS.fast, call: callHordeFast, timeout: 8000 },
-    { id: "darkc0de", model: "xortron-free", call: callDarkC0de, timeout: 28000 },
+    { id: "ai-horde-simple", model: "qwen-simple", call: callHordeSimple, timeout: 18000 },
+    { id: "ai-free-race", model: "horde+darkc0de", call: callFreeRace, timeout: 28000 },
+    { id: "pollinations-text", model: "openai-fast", call: callPollinationsText, timeout: 12000 },
     { id: "pollinations", model: "openai-fast", call: callPollinations, timeout: 6000 },
     { id: "llm7", model: "mistral-Nemo-Instruct-2407", call: callLlm7, timeout: 5000 },
     { id: "opencode-zen", model: "deepseek-v4.1-flash-free", call: callOpenCodeZen, timeout: 4000 },
@@ -1076,7 +1158,7 @@ function detectQuestionLanguage(question, fallback = "ar") {
 function appPromptHint(question) {
   const q = String(question || "");
   if (/(نسجل|نسجّل|تسجيل|سجل|سجّل|حريف|حرفي|إنشاء حساب|انشاء حساب|register|inscription|signup|kayıt)/i.test(q)) {
-    return "السؤال عن التسجيل كحريف. ابدأ بخطوات: «حسابي» ← «إنشاء حساب» (الاسم والبريد وكلمة المرور) ← بعد الدخول «حسابي» ← «ملفي المهني» ← «التسجيل كحرفي» ← الهاتف والدولة والولاية والمهنة والسعر وواتساب والوصف والصورة ← «تسجيل خدمتي». اذكر أن أول دخول فقط فيه دفعة صغيرة واحدة (عادة 100 دج) إذا فعّلها المسؤول، وأن الحساب غير المدفوع يبقى مخفياً.";
+    return "السؤال عن التسجيل كحرفي. ابدأ بخطوات: «حسابي» ← «إنشاء حساب» (الاسم والبريد وكلمة المرور) ← بعد الدخول «حسابي» ← «ملفي المهني» ← «التسجيل كحرفي» ← الهاتف والدولة والولاية والمهنة والسعر وواتساب والوصف والصورة ← «تسجيل خدمتي». اذكر أن أول دخول فقط فيه دفعة صغيرة واحدة (عادة 100 دج) إذا فعّلها المسؤول، وأن الحساب غير المدفوع يبقى مخفياً.";
   }
   if (/(حجز|احجز|نحجز|موعد|booking|réserver|reserver|reservar|rezervasyon)/i.test(q)) {
     return "السؤال عن الحجز. ابدأ بخطوات: اختار الحرفي ← «احجز الآن» ← الاسم والهاتف والعنوان والتاريخ والوقت ← «تأكيد الحجز» ← رقم متابعة. الحجز مجاني للزبون.";
@@ -1100,7 +1182,7 @@ function appPromptHint(question) {
    so the endpoint never falls back to one repeated "busy" sentence. */
 const APP_GUIDE = {
   ar: {
-    worker: "باش تسجّل كحريف خطوة بخطوة: ١) اضغط «حسابي» في الشريط السفلي. ٢) اضغط «إنشاء حساب»، وعمّر الاسم الكامل، البريد الإلكتروني، وكلمة المرور. ٣) بعد الدخول افتح «حسابي» ← «ملفي المهني». ٤) اختار «التسجيل كحرفي» أو «حساب حريف». ٥) عمّر رقم الهاتف، الدولة، الولاية/المدينة، المهنة، السعر، واتساب، والوصف، وزيد صورة إذا حبيت. ٦) وافق على الشروط واضغط «تسجيل خدمتي». ٧) أول دخول فقط تدفع مبلغاً صغيراً واحداً (عادة 100 دج) إذا فعّل المسؤول الدفع. ٨) بعد الدفع يظهر حسابك في البحث ويشتغل الذكاء الاصطناعي؛ وإذا ما دفعتش يبقى مخفي.",
+    worker: "باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «حسابي» في الشريط السفلي. ٢) اضغط «إنشاء حساب»، وعمّر الاسم الكامل، البريد الإلكتروني، وكلمة المرور. ٣) بعد الدخول افتح «حسابي» ← «ملفي المهني». ٤) اختار «التسجيل كحرفي» أو «حساب حرفي». ٥) عمّر رقم الهاتف، الدولة، الولاية/المدينة، المهنة، السعر، واتساب، والوصف، وزيد صورة إذا حبيت. ٦) وافق على الشروط واضغط «تسجيل خدمتي». ٧) أول دخول فقط تدفع مبلغاً صغيراً واحداً (عادة 100 دج) إذا فعّل المسؤول الدفع. ٨) بعد الدفع يظهر حسابك في البحث ويشتغل الذكاء الاصطناعي؛ وإذا ما دفعتش يبقى مخفي.",
     customer: "باش تسجّل كزبون، والمجاني 100%: ١) اضغط «حسابي». ٢) «إنشاء حساب». ٣) اختار «زبون». ٤) اكتب الاسم ورقم الهاتف. ٥) أكّد. ما تدفعش أي حاجة.",
     booking: "باش تحجز: ١) اختار الحرفي من الرئيسية أو من «الحرفيين» أو استعمل البحث. ٢) اضغط «احجز الآن». ٣) عمّر الاسم، الهاتف، العنوان، التاريخ، والوقت. ٤) اضغط «تأكيد الحجز». ٥) يوصلك رقم متابعة. الحجز مجاني للزبون.",
     price: "كل حرفي يكتب سعره في ملفه. الأمثلة في التطبيق تبدأ من حوالي 1800 دج، والسعر النهائي تتفق عليه مع الحرفي قبل الخدمة. الزبون ما يدفعش للتطبيق.",
@@ -1242,20 +1324,29 @@ function lessonMessages(text, language) {
     { role: "user", content: `نص التمرين من الصورة:\n${String(text || "").slice(0, 3000)}\n\nحل التمرين الآن خطوة بخطوة، واكتب النتيجة النهائية في سطر واضح.` },
   ];
 }
-async function solveLessonText(text, language) {
+const LESSON_INTENT_RE = /(درس|دروس|تمرين|تمارين|معادلة|رياضيات|فيزياء|علوم|امتحان|تعلم|كورس|اشرح|فسر|احسب|أحسب|حل\s|حلّ|lesson|course|homework|equation|math|physics|science|exam|learn|study|devoir|cours|leçon|lecon|explique|explica|explain|erkläre|erklare|spiega|açıkla|acikla|theor|pythagore|algebra|geometr|grammar|history|photosynthesis|fotosintesis|fotosynthese|fotosintesi|fotosíntese|fotosentez|matemática|matematica|ecuación|ecuacion|physik|gleichung|matematik|denklem|equação)/i;
+function looksLikeLesson(text) {
+  const q = String(text || "");
+  return LESSON_INTENT_RE.test(q) || /[0-9]\s*[xX]\s*[+\-]/.test(q) || /[0-9]\s*[=]\s*[0-9xX]/.test(q);
+}
+
+async function solveLessonText(text, language, budgetMs = 45000) {
   const math = solveLinearEquation(text);
   if (math) return math;
   const lessonText = lessonMessages(text, language);
+  const deadline = Date.now() + Math.max(8000, Number(budgetMs) || 45000);
   for (const [provider, call, timeout] of [
-    ["lesson-ai-horde-26b", (messages, ms) => callAIHorde(messages, ms, HORDE_MODELS.quality), 30000],
-    ["lesson-ai-horde-arabic", (messages, ms) => callAIHorde(messages, ms, HORDE_MODELS.arabic), 9000],
-    ["lesson-ai-horde-fast", (messages, ms) => callAIHorde(messages, ms, HORDE_MODELS.fast), 6000],
-    ["lesson-pollinations", callPollinations, 9000],
-    ["lesson-llm7", callLlm7, 7000],
-    ["lesson-darkc0de", callDarkC0de, 8000],
+    ["lesson-ai-horde-26b", (messages, ms) => callAIHorde(messages, ms, HORDE_MODELS.quality), 18000],
+    ["lesson-ai-horde-arabic", (messages, ms) => callAIHorde(messages, ms, HORDE_MODELS.arabic), 6000],
+    ["lesson-ai-horde-fast", (messages, ms) => callAIHorde(messages, ms, HORDE_MODELS.fast), 4000],
+    ["lesson-pollinations", callPollinations, 6000],
+    ["lesson-llm7", callLlm7, 5000],
+    ["lesson-darkc0de", callDarkC0de, 6000],
   ]) {
+    const remaining = deadline - Date.now();
+    if (remaining < 1000) break;
     try {
-      const raw = await call(lessonText, timeout);
+      const raw = await call(lessonText, Math.min(timeout, remaining - 250));
       const reply = cleanModelReply(raw);
       if (acceptableAnswer(reply, language, [])) {
         return { reply, speech: toSpeech(reply), provider, refused: false, language: language || "ar" };
@@ -1286,7 +1377,7 @@ async function ocrSpace(dataUrl) {
   form.set("detectOrientation", "true");
   form.set("base64Image", dataUrl);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 22000);
+  const timer = setTimeout(() => controller.abort(), 15000);
   try {
     const response = await fetch("https://api.ocr.space/parse/image", {
       method: "POST",
@@ -1319,7 +1410,7 @@ async function visionAnswer({ image, language = "ar" }) {
   if (!/^data:image\/(?:jpeg|jpg|png|webp);base64,/i.test(dataUrl) || dataUrl.length > 4500000) return visionUnreadable(language);
   const ocr = await ocrSpace(dataUrl);
   if (!readableOcr(ocr.text) || (ocr.confidence > 0 && ocr.confidence < 35)) return visionUnreadable(language);
-  const solved = await solveLessonText(ocr.text, language);
+  const solved = await solveLessonText(ocr.text, language, 38000);
   if (!solved) return visionUnreadable(language);
   return { ...solved, provider: "vision-ocr", ocrText: ocr.text.slice(0, 1200), source: "image" };
 }
@@ -1336,6 +1427,10 @@ const POSITIVE_GUIDE = [
   {
     re: /(?:نوض|نفيق|نستيقظ|فجر|fajr).*(?:صلاة|صلي|salah|prayer|فجر)|(?:صلاة|صلي).*(?:فجر|fajr)|فجر/i,
     ar: "باش تنوض لصلاة الفجر: ١) ارقد بكري وابعد على السهر. ٢) حط المنبه بعيد على السرير باش تضطر تنوض تطفيه. ٣) انوِ في قلبك قبل النوم أنك حاب تنوض تصلي. ٤) اقرأ أذكار النوم واشرب كاس ماء. ٥) استعمل «نظم وقتي» في خدماتي باش يذكّرك بالصوت. ٦) اطلب من واحد في الدار يعاونك، وأكثر من الدعاء. ربي يوفقك.",
+  },
+  {
+    re: /(?:اركان|أركان|arkaan|pillars).*(?:صلاة|salah)|(?:صلاة|salah).*(?:اركان|أركان|pillars)/i,
+    ar: "أركان الصلاة هي: ١) النية. ٢) تكبيرة الإحرام. ٣) القيام في صلاة الفريضة للقادر. ٤) قراءة الفاتحة في كل ركعة. ٥) الركوع. ٦) الرفع من الركوع والاعتدال. ٧) السجود على الأعضاء السبعة. ٨) الرفع من السجود والجلوس بين السجدتين. ٩) الطمأنينة في كل ركن. ١٠) التشهد الأخير والجلوس له. ١١) التسليم. ١٢) الترتيب بين الأركان. إذا نسيت ركناً، رجع له وأتم صلاتك، وإذا نسيت واجباً فاسجد سجود السهو.",
   },
   {
     re: /(?:كيف|كيفاش|how).*(?:نصلي|اصلي|أصلي|صلاة|pray|salah)|(?:صلاة|salah).*(?:خطوات|steps|كيف)/i,
@@ -1359,6 +1454,7 @@ function positiveGuideAnswer(question, language) {
 
 async function runAIUncached({ question, messages = [], language = "ar", previousAnswers = [], image = "", mode = "" }, attempts = []) {
   const startedAt = Date.now();
+  const deadline = startedAt + AI_DEADLINE_MS;
   const q = normalize(question);
   if (image) return visionAnswer({ image, language });
   if (!q) return { ...busyAnswer(language), reply: "اكتبلي سؤالك ونعاونك.", speech: "اكتبْ سؤالَكَ." };
@@ -1374,17 +1470,14 @@ async function runAIUncached({ question, messages = [], language = "ar", previou
   const answerLanguage = detectQuestionLanguage(q, language || "ar");
   const math = solveLinearEquation(q);
   if (math) return math;
-  if (mode === "lessons") {
-    const lesson = await solveLessonText(q, answerLanguage);
-    if (lesson) return lesson;
-  }
-
-  // App intents and well-known positive questions are exact facts. Answering
-  // them locally first makes the first tap instant and never leaves the
-  // registration / booking / prayer questions waiting on a slow free model.
+  // App facts are answered locally before any slow lesson/model lane.
   const exactApp = appGuideAnswer(q, answerLanguage);
   if (exactApp) {
     return { reply: exactApp, speech: toSpeech(exactApp), provider: "app-guide", refused: false, language: answerLanguage };
+  }
+  if (mode === "lessons" && looksLikeLesson(q)) {
+    const lesson = await solveLessonText(q, answerLanguage, Math.max(8000, Math.min(45000, deadline - Date.now() - 1000)));
+    if (lesson) return lesson;
   }
   const hint = appPromptHint(q);
   const externalMessages = [
@@ -1395,7 +1488,6 @@ async function runAIUncached({ question, messages = [], language = "ar", previou
     externalMessages.push({ role: "user", content: q });
   }
 
-  const deadline = startedAt + AI_DEADLINE_MS;
   for (const provider of freeProviderPlan()) {
     for (let attempt = 1; attempt <= 2; attempt += 1) {
       const remaining = deadline - Date.now();
@@ -1404,14 +1496,14 @@ async function runAIUncached({ question, messages = [], language = "ar", previou
       const attemptStarted = Date.now();
       try {
         const raw = await provider.call(externalMessages, timeout, {
-          validate: (text) => acceptableAnswer(cleanModelReply(text), answerLanguage, previousAnswers, 160),
+          validate: (text) => acceptableAnswer(cleanModelReply(text), answerLanguage, previousAnswers, 80),
         });
         const rawText = raw && typeof raw === "object" ? String(raw.text || "") : String(raw || "");
         const reply = cleanModelReply(rawText);
         const usedProvider = raw && typeof raw === "object" && raw.provider ? raw.provider : provider.id;
         const usedModel = raw && typeof raw === "object" && raw.model ? raw.model : provider.model;
-        if (!reply || !acceptableAnswer(reply, answerLanguage, previousAnswers, 160)) {
-          attempts.push({ provider: usedProvider, model: usedModel, attempt, ms: Date.now() - attemptStarted, error: "unacceptable answer" });
+        if (!reply || !acceptableAnswer(reply, answerLanguage, previousAnswers, 80)) {
+          attempts.push({ provider: usedProvider, model: usedModel, attempt, ms: Date.now() - attemptStarted, error: "unacceptable answer", chars: reply.length, arabic: Number(arabicRatio(reply).toFixed(2)), unsafe: isUnsafe(reply), preview: reply.slice(0, 180) });
           break;
         }
         attempts.push({ provider: usedProvider, model: usedModel, attempt, ms: Date.now() - attemptStarted, status: 200 });
@@ -1437,9 +1529,8 @@ async function runAIUncached({ question, messages = [], language = "ar", previou
   }
   const positive = positiveGuideAnswer(q, answerLanguage);
   if (positive) {
-    return { reply: positive, speech: toSpeech(positive), provider: "positive-guide", refused: false, language: answerLanguage };
+    return { reply: positive, speech: toSpeech(positive), provider: "builtin-guide", refused: false, language: answerLanguage };
   }
-
   return busyAnswer(answerLanguage);
 }
 

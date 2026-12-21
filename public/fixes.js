@@ -875,6 +875,63 @@
     bgEmoji: BG_EMOJI,
   };
 
+  function armAiErrorGuard() {
+    const errorText = /(?:المساعد\s+راهو\s+مشغول|تعذر\s+الرد|تعذر\s+الجواب|ما\s+قدرتش\s+نجيب|المساعد\s+مشغول)/;
+    try {
+      const synth = window.speechSynthesis;
+      if (synth && typeof synth.speak === "function" && !synth.__khadamatiGuard) {
+        const nativeSpeak = synth.speak.bind(synth);
+        synth.speak = (utterance) => {
+          if (utterance && errorText.test(String(utterance.text || ""))) return;
+          return nativeSpeak(utterance);
+        };
+        synth.__khadamatiGuard = true;
+      }
+    } catch { /* speech unavailable */ }
+
+    const clean = (root) => {
+      const scope = root && root.querySelectorAll ? root : document;
+      scope.querySelectorAll('[data-testid="list-ai-replies"] article, [data-kh-positive-card], [data-kh-ai-card]').forEach((card) => {
+        if (errorText.test(String(card.innerText || ""))) {
+          card.setAttribute("data-kh-ai-error", "1");
+          card.querySelectorAll("button").forEach((button) => {
+            if (/اسمع|أوقف|صوت|speak|listen/i.test(String(button.innerText || "") + " " + String(button.getAttribute("aria-label") || ""))) {
+              button.remove();
+            }
+          });
+        }
+        card.style.setProperty("background-color", "rgba(15, 23, 42, .96)", "important");
+        card.style.setProperty("border-color", "rgba(255, 255, 255, .18)", "important");
+        card.style.setProperty("color", "#ffffff", "important");
+        card.querySelectorAll("p").forEach((paragraph) => {
+          paragraph.style.setProperty("color", "#ffffff", "important");
+        });
+        if (card.dataset.khRevealed === "1") return;
+        card.dataset.khRevealed = "1";
+        requestAnimationFrame(() => {
+          const nav = document.getElementById("khadamati-bottom-nav");
+          const navTop = nav ? nav.getBoundingClientRect().top : window.innerHeight;
+          const rect = card.getBoundingClientRect();
+          if (rect.bottom > navTop - 8) {
+            try { card.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+            catch { card.scrollIntoView(); }
+          }
+        });
+      });
+    };
+    clean(document);
+    try {
+      const observer = new MutationObserver((items) => {
+        for (const item of items) {
+          for (const node of item.addedNodes) {
+            if (node.nodeType === 1) clean(node);
+          }
+        }
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    } catch { /* observer unavailable */ }
+  }
+
   function init() {
     try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch { /* ignore */ }
     if (location.pathname === "/" && !location.hash) {
@@ -894,6 +951,7 @@
     ensureDefaultRegion();
     armVoiceLoading();
     armSpeechCancelGuard();
+    armAiErrorGuard();
     initBackground();
     armBackgroundResponses();
     if (new URLSearchParams(location.search).get("assistant") === "1") {

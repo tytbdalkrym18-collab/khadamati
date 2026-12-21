@@ -586,3 +586,18 @@ body { overflow-x: hidden; }
   [data-testid="button-region-settings"] > span.truncate,
   [data-testid="button-region-settings"] span.truncate{display:none!important}
 }
+
+/* Keep the last AI reply fully above the fixed bottom navigation. */
+html { scroll-padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
+[data-testid="list-ai-replies"] article,
+[data-kh-positive-card],
+[data-kh-ai-card] { scroll-margin-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
+
+/* AI reply cards: the legacy light-translucent card made white answer text unreadable. */
+[data-testid="list-ai-replies"] article {
+  background-color: rgba(15, 23, 42, .94) !important;
+  border-color: rgba(255, 255, 255, .18) !important;
+  color: #fff !important;
+}
+[data-testid="list-ai-replies"] article p { color: #fff !important; }
+[data-testid="list-ai-replies"] article p.text-\[\#CBD5E1\] { color: #CBD5E1 !important; }
