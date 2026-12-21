@@ -962,7 +962,7 @@
     if (isRegister) return repeated ? localText("localCustomerAgain") : localText("localCustomerSteps");
     if (/(حجز|احجز|أحجز|booking|book|réserver|reserver|reserva|prenot|buchen|rezerv)/i.test(q)) return repeated ? localText("localBookingAgain") : localText("localBooking");
     if (/(سعر|أسعار|بقداش|بشحال|شحال|ثمن|prix|price|precio|preço|preco|preis|fiyat|cost|combien)/i.test(q)) return repeated ? localText("localPriceAgain") : localText("localPrice");
-    if (/(دولة|دول|بلد|country|pays|país|pais|paese|land|ülke|ulke)/i.test(q)) return repeated ? localText("localCountryAgain") : localText("localCountry");
+    if (/(دولة|دول|بلد|country|pays|país|pais|paese|land|ülke|ulke|أدرار|ادرار|adrar|ولاية|wilaya)/i.test(q)) return repeated ? localText("localCountryAgain") : localText("localCountry");
     if (/(مشكل|مشكلة|problem|problème|probleme|problema|sorun)/i.test(q)) return repeated ? localText("localProblemAgain") : localText("localProblem");
     if (/(صوت|voice|voix|voz|voce|stimme|ses)/i.test(q)) return repeated ? localText("localVoiceAgain") : localText("localVoice");
     if (/(حسابي|account|profile|profil|perfil|konto|conta)/i.test(q)) return repeated ? localText("localFallbackAgain") : localText("localFallback");
