@@ -374,7 +374,91 @@
     return lastAnswers.some((answer) => dedupeText(answer).replace(/[^\u0600-\u06FFA-Za-z0-9]+/g, " ").toLowerCase() === key);
   }
 
-  async function requestAnswer(question, language) {
+  const CLIENT_SYSTEM = "أنت مساعد إيجابي، تجاوب غير على الصوالح الملاح والمفيدة: الدين الصحيح، الصحة، الدراسة، الخدمة، العائلة، الأخلاق، حل المشاكل بالخير. إذا سقساك على حاجة خايبة ولا حرام ولا تضر الناس: ما تجاوبش عليها، قول بالدارجة بلطف: هذي ما نقدرش نعاونك فيها، بصح نقدر نعاونك في حاجة مليحة، واقترح موضوع مليح. No bad words ever. Encouraging nice words. أجب بالدارجة الجزائرية مباشرة، بلا تكرار، وبلا كلمة مرور ولا أسرار إدارة.";
+  const CLIENT_BAD = /(?:^|\b)(fuck|shit|bitch|porn|sex|rape|drugs?|kill|steal|rob|hack|scam|fraud)(?:\b|$)|(?:قحب|شرموط|سكس|اغتصاب|مخدرات|سلاح|قنبلة|قتل|اقتل|سرق|سرقة|اختراق|هاك|احتيال|انتحار|ننتحر|شتم)/i;
+  const CLIENT_PRIVATE = /(?:password|passwd|token|api[ -]?key|secret|كلمة\s*(?:ال)?سر|باسورد|رمز\s*(?:ال)?دخول|أسرار|مفاتيح|توكن|admin)/i;
+
+  function arabicEnough(value) {
+    const text = String(value || "");
+    const arabic = (text.match(/[\u0600-\u06FF]/g) || []).length;
+    const letters = (text.match(/[A-Za-z\u0600-\u06FF]/g) || []).length;
+    return letters > 0 && arabic / letters >= 0.25;
+  }
+
+  function cleanDirectAnswer(value) {
+    const reply = dedupeText(value);
+    if (reply.length < 20 || CLIENT_BAD.test(reply) || CLIENT_PRIVATE.test(reply)) return "";
+    if (!arabicEnough(reply) || isSameAnswer(reply)) return "";
+    return reply;
+  }
+
+  async function directPollinations(question) {
+    if (CLIENT_BAD.test(question) || CLIENT_PRIVATE.test(question)) return null;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3800);
+    try {
+      const response = await fetch("https://text.pollinations.ai/openai?referrer=khadamati", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({
+          model: "openai",
+          messages: [
+            { role: "system", content: CLIENT_SYSTEM },
+            ...conversation.slice(-8),
+            { role: "user", content: question },
+          ],
+          temperature: 0.75,
+          max_tokens: 520,
+          private: true,
+          seed: Math.floor(Math.random() * 1e9),
+        }),
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error("direct HTTP " + response.status);
+      const data = await response.json();
+      const reply = cleanDirectAnswer(data?.choices?.[0]?.message?.content || "");
+      if (!reply) throw new Error("direct answer rejected");
+      return { reply, speech: reply, provider: "pollinations-direct", refused: false };
+    } catch (_error) {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function directLlm7(question) {
+    if (CLIENT_BAD.test(question) || CLIENT_PRIVATE.test(question)) return null;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3200);
+    try {
+      const response = await fetch("https://api.llm7.io/v1/chat/completions", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({
+          model: "mistral-Nemo-Instruct-2407",
+          messages: [
+            { role: "system", content: CLIENT_SYSTEM },
+            ...conversation.slice(-8),
+            { role: "user", content: question },
+          ],
+          temperature: 0.7,
+          max_tokens: 520,
+        }),
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error("llm7 HTTP " + response.status);
+      const data = await response.json();
+      const reply = cleanDirectAnswer(data?.choices?.[0]?.message?.content || "");
+      if (!reply) throw new Error("llm7 answer rejected");
+      return { reply, speech: reply, provider: "llm7-direct", refused: false };
+    } catch (_error) {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function serverAnswer(question, language) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 45000);
     try {
@@ -400,6 +484,38 @@
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  function firstSuccessful(promises) {
+    return new Promise((resolve) => {
+      let remaining = promises.length;
+      promises.forEach((promise) => {
+        promise.then((result) => {
+          if (result && result.reply) resolve(result);
+          else if (--remaining === 0) resolve(null);
+        }).catch(() => {
+          if (--remaining === 0) resolve(null);
+        });
+      });
+    });
+  }
+
+  async function requestAnswer(question, language) {
+    const server = serverAnswer(question, language).catch(() => null);
+    const external = firstSuccessful([
+      directPollinations(question),
+      directLlm7(question),
+    ]);
+    const externalResult = await Promise.race([
+      external,
+      new Promise((resolve) => setTimeout(() => resolve(null), 2600)),
+    ]);
+    if (externalResult && externalResult.reply) return externalResult;
+    const serverResult = await server;
+    if (serverResult && serverResult.reply) return serverResult;
+    const lateExternal = await external;
+    if (lateExternal && lateExternal.reply) return lateExternal;
+    throw new Error("AI unavailable");
   }
 
   async function answerPositive() {

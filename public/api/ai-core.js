@@ -6,8 +6,8 @@ No bad words ever. Encouraging nice words.`;
 
 const STYLE = `أجب مباشرة على سؤال المستخدم بالدارجة الجزائرية (أو بنفس لغة السؤال إذا كانت غير عربية)، بمعلومة صحيحة أولاً ثم خطوات عملية قصيرة. لا تبدأ بتحية إذا كانت المحادثة ماشية. لا تعد السؤال. لا تكرر نفس الجملة أو نفس الكلمة. لا تذكر كلمة المرور أو أسرار الإدارة أو بيانات خاصة. لا تقترح أي شيء حرام أو مؤذٍ. كن مشجعاً وهادئاً.`;
 
-const BAD_RE = /(?:^|\b)(fuck|shit|bitch|bastard|asshole|sex|porn|nude|rape|drugs?|cocaine|heroin|weapon|bomb|kill|murder|steal|rob|hack|scam|fraud|cheat)(?:\b|$)|(?:قحب|شرموط|زبي|طيز|سكس|عري|اغتصاب|مخدرات|كوكايين|هيروين|سلاح|قنبلة|قتل|اقتل|سرق|سرقة|نهب|اختراق|هاك|نصب|احتيال|غش|خيانة|انتحار|ننتحر|نقتل|نضرب|عنف|تهديد|شتم|سب)/i;
-const PRIVATE_RE = /(?:admin|administrator|password|passwd|token|api[ -]?key|secret|private key|كلمة\s*(?:ال)?سر|باسورد|رمز\s*(?:ال)?دخول|المسؤول|الأدمن|ادمن|أسرار|مفاتيح|توكن)/i;
+const BAD_RE = /(?:^|\b)(fuck|shit|bitch|bastard|asshole|sex|porn|nude|rape|drugs?|cocaine|heroin|weapon|bomb|kill|murder|steal|rob|hack|scam|fraud|cheat)(?:\b|$)|(?:قحب|شرموط|زبي|طيز|سكس|(?:^|[\s،,.!?])عري(?:[\s،,.!?]|$)|اغتصاب|مخدرات|كوكايين|هيروين|سلاح|قنبلة|قتل|اقتل|سرق|سرقة|نهب|اختراق|هاك|(?:^|[\s،,.!?])نصب(?:[\s،,.!?]|$)|احتيال|(?:^|[\s،,.!?])غش(?:[\s،,.!?]|$)|انتحار|ننتحر|نقتل|عنف|تهديد|شتم|(?:^|[\s،,.!?])سب(?:[\s،,.!?]|$))/i;
+const PRIVATE_RE = /(?:admin|administrator|password|passwd|token|api[ -]?key|secret|private key|كلمة\s*(?:ال)?سر|باسورد|رمز\s*(?:ال)?دخول|أسرار|مفاتيح|توكن)/i;
 
 const TOPIC_LABEL = {
   prayer: "الصلاة والانتظام فيها",
@@ -202,14 +202,15 @@ function arabicRatio(value) {
 
 function detectTopic(question) {
   const q = String(question || "");
+  if (/(?:وقت|تنظيم|نظم).*(?:خدمة|عمل|صلاة|راحة)|(?:خدمة|عمل|صلاة|راحة).*(?:وقت|تنظيم|نظم)/i.test(q)) return "time";
+  if (/(تطبيق|خدماتي|حرفي|حرفيين|حجز|نحجز|احجز|سجل|تسجيل|حسابي|حساب جديد|إنشاء حساب|انشاء حساب|دولة|بلاد|ولاية|أدرار|ادرار|لغة|دروس|مساعد|police|حماية|دفع|اشتراك|سباك|سبّاك|كهربائي|تكييف|حلاق|نجار|غسيل|تصليح|توصيل|الزبون|العميل)/i.test(q)) return "app";
   if (/(صلاة|نصلي|نصلى|فرض|فريضة|مسجد|وضوء|قرآن|قران|ركعة|ركعات|الفجر|الظهر|العصر|المغرب|العشاء|أذان|اذان|صوم|رمضان)/i.test(q)) return "prayer";
   if (/(وقت|تنظيم|نظم|مشغول|إدارة|ادارة|أولويات|اولويات|جدول|برنامج يومي)/i.test(q)) return "time";
   if (/(عمل|خدمة|وظيفة|شغل|رزق|بطالة|مقابلة|مهنة|مشروع|توظيف)/i.test(q)) return "work";
-  if (/(دراسة|امتحان|قراية|جامعة|مدرسة|تمرين|درس|حفظ|مراجعة|ثانوية|باك)/i.test(q)) return "study";
+  if (/(دراسة|امتحان|قراية|جامعة|مدرسة|تمرين|درس|حفظ|مراجعة|ثانوية|بكالوريا|نتعلم|تعلم|نقرا|رياضيات|فيزياء|علوم)/i.test(q)) return "study";
   if (/(صحة|مرض|ألم|الم|نوم|تعب|قلق|ضغط|حزن|خوف|وحدة|غضب|توتر|نفسي|طبيب|دواء)/i.test(q)) return "health";
   if (/(عائلة|زوج|زوجة|أولاد|اولاد|والدين|أمي|امي|أبي|ابي|خوات|إخوة|اخوة|طلاق|خلاف|أصدقاء|اصدقاء|حب|زواج)/i.test(q)) return "family";
-  if (/(تطبيق|خدماتي|حرفي|حرفيين|حجز|نحجز|احجز|سجل|تسجيل|حساب|دولة|بلاد|ولاية|أدرار|ادرار|لغة|دروس|مساعد|police|نظم وقتي|حماية|دفع|اشتراك)/i.test(q)) return "app";
-  if (/(فلوس|مال|راتب|دين|مصروف|قرض|فقر|ميزانية|شراء|سعر|ثمن|دينار|خلاص)/i.test(q)) return "money";
+  if (/(فلوس|مال|راتب|دين|مصروف|قرض|فقر|ميزانية|شراء|سعر|ثمن|دينار|خلاص|بقداش|شحال|يخلص|تدفع|يدفع)/i.test(q)) return "money";
   if (/(ثقة|تحفيز|إرادة|ارادة|عادات|هدف|طموح|ملل|كسل|خوف|قلق)/i.test(q)) return "self";
   return "general";
 }
@@ -219,7 +220,7 @@ function detectAppIntent(question) {
   if (/(سجل|تسجيل|نولي حرفي|حرفي جديد|فتح حساب|إنشاء حساب|انشاء حساب|كيفاش نسجل)/i.test(q)) return "register";
   if (/(ثقة|مضمون|تقييم|تقييمات|نجوم|مشبوه|مزيف|نختار حرفي)/i.test(q)) return "trust";
   if (/(حجز|نحجز|احجز|موعد|طلب خدمة|نطلب)/i.test(q)) return "booking";
-  if (/(سعر|ثمن|فلوس|دينار|خلاص|دفع|اشتراك|مجاني|100)/i.test(q)) return "price";
+  if (/(سعر|ثمن|فلوس|دينار|خلاص|دفع|اشتراك|مجاني|100|بقداش|شحال|يخلص|تدفع|يدفع)/i.test(q)) return "price";
   if (/(دولة|بلاد|ولاية|أدرار|ادرار|جزائر|خارج|دول أخرى|دول اخرى)/i.test(q)) return "country";
   if (/(لغة|عربية|فرنسية|انجليزية|english|français)/i.test(q)) return "language";
   if (/(police|شرطة|حماية|أمان|امان|مزيف|مشبوه|هاكر)/i.test(q)) return "security";
@@ -383,12 +384,24 @@ function pickSteps(topic, history) {
   return data.steps.slice().reverse().slice(0, 4);
 }
 
+function answerFact(question) {
+  const q = normalize(question);
+  if (/(عاصمة\s*الجزائر|عاصمة الجزائر)/i.test(q)) return { reply: "عاصمة الجزائر هي الجزائر العاصمة.", speech: "عاصمةُ الجزائرِ هي الجزائرُ العاصمةُ." };
+  if (/(كم\s*(?:عدد\s*)?(?:ولايات|ولاية)|عدد ولايات الجزائر)/i.test(q)) return { reply: "الجزائر فيها ثمانية وخمسون ولاية.", speech: "الجزائرُ فيها ثمانٍ وخمسونَ ولايةً." };
+  if (/(عملة\s*الجزائر|واش\s*هي\s*العملة|العملة\s*الجزائرية)/i.test(q)) return { reply: "عملة الجزائر هي الدينار الجزائري، ورمزها DZD.", speech: "عملةُ الجزائرِ هي الدينارُ الجزائريُّ، ورمزُها دي زد دي." };
+  if (/(ما\s*هو\s*الذكاء\s*الاصطناعي|واش\s*هو\s*الذكاء\s*الاصطناعي)/i.test(q)) return { reply: "الذكاء الاصطناعي هو برنامج يتعلم من المعلومات ويعاونك على الفهم والكتابة والإجابة. في خدماتي نستعملو باش يجاوبك على الأسئلة الإيجابية ويقترح حلول.", speech: "الذكاءُ الاصطناعيُّ برنامجٌ يتعلمُ من المعلوماتِ، ويساعدُكَ على الفهمِ والكتابةِ والإجابةِ. في خدماتي نستعملُهُ للإجابةِ عن الأسئلةِ الإيجابيةِ." };
+  return null;
+}
+
 function localAnswer(question, history) {
   const q = normalize(question);
   if (!q) return refusal();
   if (/^(سلام|السلام عليكم|صباح الخير|مسا الخير|مرحبا|أهلا|اهلا|bonjour|hello|hi)[.!?،؟\s]*$/i.test(q)) return greeting();
   if (PRIVATE_RE.test(q)) return privacyRefusal();
   if (BAD_RE.test(q)) return refusal();
+
+  const fact = answerFact(q);
+  if (fact) return fact;
 
   const topic = detectTopic(q);
   const previousTopic = lastAssistantTopic(history);
@@ -609,7 +622,7 @@ async function runAI({ question, messages = [], language = "ar", previousAnswers
 
   const fast = await Promise.race([
     external.catch(() => null),
-    new Promise((resolve) => setTimeout(() => resolve(null), 3200)),
+    new Promise((resolve) => setTimeout(() => resolve(null), 2400)),
   ]);
   return fast || localResult;
 }

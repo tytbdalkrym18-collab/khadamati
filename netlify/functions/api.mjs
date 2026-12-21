@@ -2,6 +2,10 @@
 // Handles /api/* including direct admin login for khadamati.dz.admin@gmail.com.
 
 import { createHmac, randomBytes } from 'node:crypto';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { runAI } = require('../../public/api/ai-core.js');
 import { WORLD_COUNTRIES } from '../../public/world-data.js';
 
 const ADMIN_EMAIL = 'khadamati.dz.admin@gmail.com';
@@ -472,6 +476,20 @@ export async function handler(event) {
 
   if (normalizedPath.startsWith('/api/admin/') && !hasValidAdminToken(event)) {
     return json(401, { ok: false, error: 'admin_auth_required' });
+  }
+
+  if (normalizedPath === '/api/ai' && method === 'POST') {
+    try {
+      const result = await runAI({
+        question: body.question,
+        messages: body.messages,
+        language: body.language,
+        previousAnswers: body.previousAnswers,
+      });
+      return json(200, result);
+    } catch (error) {
+      return json(500, { error: 'AI unavailable', detail: String(error && error.message || error) });
+    }
   }
 
   if (normalizedPath === '/api/healthz') {
