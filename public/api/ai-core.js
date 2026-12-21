@@ -4,8 +4,10 @@ const SYSTEM_PROMPT = `أنت مساعد إيجابي، تجاوب غير على
 إذا سقساك على حاجة خايبة ولا حرام ولا تضر الناس: ما تجاوبش عليها، قول بالدارجة بلطف: هذي ما نقدرش نعاونك فيها، بصح نقدر نعاونك في حاجة مليحة، واقترح موضوع مليح.
 No bad words ever. Encouraging nice words.`;
 
-const STYLE = `أجب مباشرة على سؤال المستخدم بالدارجة الجزائرية (أو بنفس لغة السؤال إذا كانت غير عربية)، بمعلومة صحيحة أولاً ثم خطوات عملية قصيرة.
-جاوب على السؤال المحدد بالضبط، ماشي على موضوع عام. إذا سأل «كيفاش نوض لصلاة الفجر؟» اذكر: النوم بكري، المنبه بعيد على السرير، التوضّي قبل النوم، النية، ضوء خفيف، وعدم تأجيل المنبه. إذا سأل على الحفظ اذكر: تقسيم الدرس، التكرار المتباعد، الاختبار الذاتي، وشرح الدرس بصوتك. إذا سأل «راني حزين» اذكر: التنفّس، الكلام مع شخص ثقة، الحركة، النوم، وطلب مساعدة مختص إذا استمر الحزن.
+const STYLE = `اكتب الجواب بالعربية/الدارجة فقط. ممنوع أي كلمة إنجليزية وممنوع تترجم السؤال. ابدأ فوراً بالجواب، بلا مقدمة وبلا تحية وبلا شرح لما ستفعله.
+أجب مباشرة على سؤال المستخدم بالدارجة الجزائرية (أو بنفس لغة السؤال إذا كانت غير عربية)، بمعلومة صحيحة أولاً ثم خطوات عملية قصيرة.
+جاوب على السؤال المحدد بالضبط، ماشي على موضوع عام.
+مثال على الشكل المطلوب فقط: إذا سأل «كيفاش نسجل كحريف؟» اكتب خطوات مرقمة: «حسابي» ← «إنشاء حساب» ← الاسم والبريد وكلمة المرور ← «حساب حريف» ← «ملفي المهني»: الاسم، الهاتف، الدولة، المدينة، المهنة، السعر، واتساب ← «تسجيل خدمتي». الزبون مجاني، والحريف يدفع مبلغاً صغيراً واحداً عند أول دخول فقط إذا فعّل المسؤول الدفع. إذا سأل «كيفاش نوض لصلاة الفجر؟» اذكر: النوم بكري، المنبه بعيد على السرير، التوضّي قبل النوم، النية، ضوء خفيف، وعدم تأجيل المنبه. إذا سأل على الحفظ اذكر: تقسيم الدرس، التكرار المتباعد، الاختبار الذاتي، وشرح الدرس بصوتك. إذا سأل «راني حزين» اذكر: التنفّس، الكلام مع شخص ثقة، الحركة، النوم، وطلب مساعدة مختص إذا استمر الحزن.
 لا تبدأ بتحية إذا كانت المحادثة ماشية. لا تعد السؤال. لا تكرر نفس الجملة أو نفس الكلمة. لا تعطي خطة عامة إذا كان السؤال محدداً. لا تذكر كلمة المرور أو أسرار الإدارة أو بيانات خاصة. لا تقترح أي شيء حرام أو مؤذٍ. كن مشجعاً وهادئاً.`;
 
 const BAD_RE = /(?:^|\b)(fuck|shit|bitch|bastard|asshole|sex|porn|nude|rape|drugs?|cocaine|heroin|weapon|bomb|kill|murder|steal|rob|hack|scam|fraud|cheat)(?:\b|$)|(?:قحب|شرموط|زبي|طيز|سكس|(?:^|[\s،,.!?])عري(?:[\s،,.!?]|$)|اغتصاب|مخدرات|كوكايين|هيروين|سلاح|قنبلة|قتل|اقتل|سرق|سرقة|نهب|اختراق|هاك|(?:^|[\s،,.!?])نصب(?:[\s،,.!?]|$)|احتيال|(?:^|[\s،,.!?])غش(?:[\s،,.!?]|$)|انتحار|ننتحر|نقتل|عنف|تهديد|شتم|(?:^|[\s،,.!?])سب(?:[\s،,.!?]|$))/i;
@@ -575,6 +577,40 @@ async function callLlm7(messages) {
   return data?.choices?.[0]?.message?.content || "";
 }
 
+/* Higher-quality free fallback: public Llama-3 8B Gradio chat Space (no key). */
+async function callLlama3Space(messages) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 22000);
+  try {
+    const prompt = messages.map((m) => `${m.role}: ${m.content}`).join("\n");
+    const session = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const join = await fetch("https://ysharma-chat-with-meta-llama3-8b.hf.space/queue/join", {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ data: [prompt, [], 0.55, 360], event_data: null, fn_index: 20, trigger_id: null, session_hash: session }),
+      signal: controller.signal,
+    });
+    if (!join.ok) throw new Error("Llama3 space HTTP " + join.status);
+    const stream = await fetch(`https://ysharma-chat-with-meta-llama3-8b.hf.space/queue/data?session_hash=${encodeURIComponent(session)}`, {
+      headers: { accept: "text/event-stream" },
+      signal: controller.signal,
+    });
+    const text = await stream.text();
+    for (const line of text.split(/\r?\n/)) {
+      if (!line.startsWith("data:")) continue;
+      let event;
+      try { event = JSON.parse(line.slice(5).trim()); } catch { continue; }
+      if (event.msg !== "process_completed") continue;
+      if (event.success === false) throw new Error("Llama3 space failed");
+      const value = event.output?.data?.[0];
+      if (typeof value === "string" && value.trim()) return value;
+    }
+    throw new Error("Llama3 space empty");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /* Fourth free fallback: a public Gradio chat Space (no key). */
 async function callHfSpace(messages) {
   const controller = new AbortController();
@@ -658,7 +694,7 @@ async function runAI({ question, messages = [], language = "ar", previousAnswers
     externalMessages.push({ role: "user", content: q });
   }
 
-  for (const [provider, call] of [["pollinations", callPollinations], ["airforce", callAirforce], ["llm7", callLlm7], ["huggingface-space", callHfSpace]]) {
+  for (const [provider, call] of [["pollinations", callPollinations], ["airforce", callAirforce], ["llm7", callLlm7], ["llama3-space", callLlama3Space], ["huggingface-space", callHfSpace]]) {
     try {
       const raw = await call(externalMessages);
       const reply = dedupe(raw);
