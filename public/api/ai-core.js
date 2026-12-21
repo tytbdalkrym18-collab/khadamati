@@ -958,8 +958,161 @@ function exactPositiveAnswer(question) {
   return null;
 }
 
-async function runAI({ question, messages = [], language = "ar", previousAnswers = [] }) {
+/* ------------------------- lessons camera / image ------------------------- */
+const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+function latinDigits(value) {
+  return String(value || "").replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d))).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06F0));
+}
+function numberText(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return String(value);
+  if (Number.isInteger(n)) return String(n);
+  return String(Math.round(n * 10000) / 10000);
+}
+function solveLinearEquation(raw) {
+  const text = latinDigits(raw).replace(/[−–—]+/g, "-").replace(/\s*-\s*-\s*/g, " - ").replace(/×/g, "*").replace(/\s+/g, " ");
+  const re = /(-?\d*)?\s*([a-zA-Z])\s*([+-]\s*\d+(?:\.\d+)?)?\s*=\s*(-?\d+(?:\.\d+)?)/g;
+  let match;
+  while ((match = re.exec(text))) {
+    const coefficient = match[1] === "" || match[1] === undefined || match[1] === "+" ? 1 : match[1] === "-" ? -1 : Number(match[1]);
+    if (!Number.isFinite(coefficient) || coefficient === 0) continue;
+    const variable = match[2] || "x";
+    const b = match[3] ? Number(match[3].replace(/\s+/g, "")) : 0;
+    const c = Number(match[4]);
+    if (!Number.isFinite(b) || !Number.isFinite(c)) continue;
+    const rhs = c - b;
+    const x = rhs / coefficient;
+    const bPart = b === 0 ? "" : (b > 0 ? ` + ${numberText(b)}` : ` - ${numberText(Math.abs(b))}`);
+    const move = b === 0
+      ? `${numberText(coefficient)}${variable} = ${numberText(c)}.`
+      : `ننقل ${numberText(Math.abs(b))} للطرف الآخر: ${numberText(coefficient)}${variable} = ${numberText(c)} ${b > 0 ? "-" : "+"} ${numberText(Math.abs(b))} = ${numberText(rhs)}.`;
+    const divide = coefficient === 1
+      ? `${variable} = ${numberText(x)}.`
+      : `نقسم على ${numberText(coefficient)}: ${variable} = ${numberText(rhs)} ÷ ${numberText(coefficient)} = ${numberText(x)}.`;
+    const check = `${numberText(coefficient)}×${numberText(x)}${bPart} = ${numberText(coefficient * x + b)}.`;
+    const reply = [
+      "نحل التمرين خطوة بخطوة:",
+      `١) المعادلة: ${numberText(coefficient)}${variable}${bPart} = ${numberText(c)}.`,
+      `٢) ${move}`,
+      `٣) ${divide}`,
+      `النتيجة النهائية: ${variable} = ${numberText(x)}.`,
+      `تحقق: ${check}`,
+    ].join("\n");
+    return { reply, speech: toSpeech(reply), provider: "lesson-math", refused: false, language: "ar" };
+  }
+  return null;
+}
+function knownLessonAnswer(text, language) {
+  const q = String(text || "").replace(/[أإآ]/g, "ا").replace(/\s+/g, " ");
+  if (/(عاصمة|capital).{0,20}(الجزائر|algeria)|(الجزائر|algeria).{0,20}(عاصمة|capital)/i.test(q)) {
+    const reply = String(language || "ar").startsWith("fr")
+      ? "La capitale de l’Algérie est Alger."
+      : String(language || "ar").startsWith("en")
+        ? "The capital of Algeria is Algiers."
+        : "عاصمة الجزائر هي الجزائر العاصمة.";
+    return { reply, speech: toSpeech(reply), provider: "lesson-known", refused: false, language: language || "ar" };
+  }
+  if (/(اركان الاسلام|أركان الإسلام|اركان الإسلام)/i.test(q)) {
+    const reply = "أركان الإسلام خمسة:\n١) الشهادتان.\n٢) الصلاة.\n٣) الزكاة.\n٤) صوم رمضان.\n٥) حج بيت الله لمن استطاع.";
+    return { reply, speech: toSpeech(reply), provider: "lesson-known", refused: false, language: "ar" };
+  }
+  if (/(اركان الصلاة|أركان الصلاة)/i.test(q)) return exactPositiveAnswer("اركان الصلاة ماهيا");
+  return null;
+}
+function lessonMessages(text, language) {
+  const system = [
+    "أنت مساعد الدروس والتمارين في تطبيق خدماتي.",
+    "اقرأ نص التمرين الموجود في الصورة بعناية، وحلّه خطوة بخطوة.",
+    "اكتب بالدارجة الجزائرية الواضحة إذا كان السؤال بالعربية، وبنفس لغة السؤال إذا كان بغير العربية.",
+    "اذكر المعطيات، ثم الحل، ثم النتيجة النهائية بشكل واضح.",
+    "إذا كان النص غير واضح أو ناقص، لا تخترع تمريناً ولا تخترع حلاً؛ قل إن الصورة تحتاج إعادة تصوير.",
+    "لا تخرج عن الدروس والتمارين فقط.",
+    "لا تكرر الكلمات أو الجمل، ولا تكتب مقدمات طويلة.",
+  ].join(" ");
+  return [
+    { role: "system", content: system },
+    { role: "user", content: `نص التمرين من الصورة:\n${String(text || "").slice(0, 3000)}\n\nحل التمرين الآن خطوة بخطوة، واكتب النتيجة النهائية في سطر واضح.` },
+  ];
+}
+async function solveLessonText(text, language) {
+  const math = solveLinearEquation(text);
+  if (math) return math;
+  const known = knownLessonAnswer(text, language);
+  if (known) return known;
+  for (const call of [callPollinations, callAirforce, callLlm7, callLlama3Space]) {
+    try {
+      const raw = await call(lessonMessages(text, language));
+      const reply = cleanModelReply(raw);
+      if (acceptableAnswer(reply, language, [])) {
+        return { reply, speech: toSpeech(reply), provider: "lesson-ai", refused: false, language: language || "ar" };
+      }
+    } catch (_error) { /* next free provider */ }
+  }
+  return null;
+}
+function visionUnreadable(language = "ar") {
+  const reply = "عاود صور قريب وبوضوح. ما قدرتش نقرا التمرين من الصورة، وما نخترعش الحل. صوّر الورقة كاملة، وبضوء مليح، ومسك التيليفون ثابت.";
+  return {
+    reply,
+    speech: toSpeech(reply),
+    provider: "vision-unreadable",
+    refused: false,
+    unavailable: false,
+    unreadable: true,
+    language,
+  };
+}
+async function ocrSpace(dataUrl) {
+  const form = new URLSearchParams();
+  form.set("apikey", "helloworld");
+  form.set("language", "eng");
+  form.set("isOverlayRequired", "false");
+  form.set("OCREngine", "2");
+  form.set("scale", "true");
+  form.set("detectOrientation", "true");
+  form.set("base64Image", dataUrl);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 22000);
+  try {
+    const response = await fetch("https://api.ocr.space/parse/image", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
+      body: form.toString(),
+      signal: controller.signal,
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data) return { text: "", confidence: 0 };
+    if (data.IsErroredOnProcessing) return { text: "", confidence: 0 };
+    const items = data.ParsedResults || [];
+    return {
+      text: items.map((item) => item.ParsedText || "").join("\n").trim(),
+      confidence: Math.max(0, ...items.map((item) => Number(item.MeanConfidence || 0))),
+    };
+  } catch (_error) {
+    return "";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function readableOcr(text) {
+  const value = String(text || "").replace(/\s+/g, " ").trim();
+  if (value.length < 3) return false;
+  const letters = (value.match(/[\u0600-\u06FFA-Za-z0-9]/g) || []).length;
+  return letters >= 3;
+}
+async function visionAnswer({ image, language = "ar" }) {
+  const dataUrl = String(image || "").trim();
+  if (!/^data:image\/(?:jpeg|jpg|png|webp);base64,/i.test(dataUrl) || dataUrl.length > 4500000) return visionUnreadable(language);
+  const ocr = await ocrSpace(dataUrl);
+  if (!readableOcr(ocr.text) || (ocr.confidence > 0 && ocr.confidence < 35)) return visionUnreadable(language);
+  const solved = await solveLessonText(ocr.text, language);
+  if (!solved) return visionUnreadable(language);
+  return { ...solved, provider: "vision-ocr", ocrText: ocr.text.slice(0, 1200), source: "image" };
+}
+
+async function runAI({ question, messages = [], language = "ar", previousAnswers = [], image = "", mode = "" }) {
   const q = normalize(question);
+  if (image) return visionAnswer({ image, language });
   if (!q) return { ...busyAnswer(language), reply: "اكتبلي سؤالك ونعاونك.", speech: "اكتبْ سؤالَكَ." };
   if (PRIVATE_RE.test(q)) return { ...privacyRefusal(), provider: "local", language };
   if (BAD_RE.test(q)) return { ...refusal(), provider: "local", language };
@@ -971,6 +1124,10 @@ async function runAI({ question, messages = [], language = "ar", previousAnswers
     ? messages.filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string").slice(-10)
     : [];
   const answerLanguage = detectQuestionLanguage(q, language || "ar");
+  if (mode === "lessons") {
+    const lesson = await solveLessonText(q, answerLanguage);
+    if (lesson) return lesson;
+  }
   const exact = exactPositiveAnswer(q);
   if (exact) return exact;
   const guide = appGuideAnswer(q, answerLanguage);

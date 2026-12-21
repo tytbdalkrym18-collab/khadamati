@@ -1,6 +1,6 @@
 // Khadamati PWA service worker.
 // Network-first for pages, cache-first for versioned static files, never cache API.
-const SW_VERSION = "khadamati-sw-2026-12-28-pwa4";
+const SW_VERSION = "khadamati-sw-2026-12-28-pwa5";
 const CACHE = "khadamati-" + SW_VERSION;
 const CORE = [
   "/",
@@ -18,6 +18,8 @@ const CORE = [
   "/legend.js",
   "/shops.js",
   "/positive-ai.js",
+  "/lesson-camera.css",
+  "/lesson-camera.js",
 ];
 
 self.addEventListener("install", (event) => {

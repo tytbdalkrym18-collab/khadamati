@@ -16,6 +16,8 @@ module.exports = async (req, res) => {
       messages: body.messages,
       language: body.language,
       previousAnswers: body.previousAnswers,
+      image: body.image,
+      mode: body.mode,
     });
     res.setHeader("X-Khadamati-AI", result.provider || "unknown");
     if (result.unavailable) res.setHeader("Retry-After", "20");

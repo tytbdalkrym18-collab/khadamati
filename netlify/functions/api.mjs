@@ -522,6 +522,8 @@ export async function handler(event) {
         messages: body.messages,
         language: body.language,
         previousAnswers: body.previousAnswers,
+        image: body.image,
+        mode: body.mode,
       });
       return json(200, result);
     } catch (error) {
