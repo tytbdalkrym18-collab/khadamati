@@ -79,6 +79,7 @@
     const langCode = lang();
     const table = GUIDE[langCode] || GUIDE.en;
     const ask = (key) => table[key] || GUIDE.en[key];
+    if (/(مشكل|مشكلة|مشاكل|problem|bug|issue|problème|probleme|problema|sorun)/i.test(q)) return ask("support");
     if (/(خلفية|خلفيات|background|fond|fondo)/i.test(q)) return "";
     if (/(مشكل|مشكلة|problem|problème|probleme|problema|sorun)/i.test(q) && !/(تطبيق|حجز|حساب|دفع|حريف|حرفي|تسجيل|خدمة|app|booking|account|payment|register|service)/i.test(q)) return "";
     if (/(لوحة|إدارة|admin|administrator)/i.test(q)) return ask("admin");
