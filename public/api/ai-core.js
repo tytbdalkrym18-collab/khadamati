@@ -1042,9 +1042,9 @@ function cleanModelReply(raw) {
   return value;
 }
 
-function acceptableAnswer(text, language, previousAnswers) {
+function acceptableAnswer(text, language, previousAnswers, minLength = 20) {
   const value = normalize(text);
-  if (value.length < 160 || isUnsafe(value) || isDuplicate(value, previousAnswers)) return false;
+  if (value.length < minLength || isUnsafe(value) || isDuplicate(value, previousAnswers)) return false;
   if (String(language || "ar").startsWith("ar") && arabicRatio(value) < 0.22) return false;
   return true;
 }
@@ -1404,13 +1404,13 @@ async function runAIUncached({ question, messages = [], language = "ar", previou
       const attemptStarted = Date.now();
       try {
         const raw = await provider.call(externalMessages, timeout, {
-          validate: (text) => acceptableAnswer(cleanModelReply(text), answerLanguage, previousAnswers),
+          validate: (text) => acceptableAnswer(cleanModelReply(text), answerLanguage, previousAnswers, 160),
         });
         const rawText = raw && typeof raw === "object" ? String(raw.text || "") : String(raw || "");
         const reply = cleanModelReply(rawText);
         const usedProvider = raw && typeof raw === "object" && raw.provider ? raw.provider : provider.id;
         const usedModel = raw && typeof raw === "object" && raw.model ? raw.model : provider.model;
-        if (!reply || !acceptableAnswer(reply, answerLanguage, previousAnswers)) {
+        if (!reply || !acceptableAnswer(reply, answerLanguage, previousAnswers, 160)) {
           attempts.push({ provider: usedProvider, model: usedModel, attempt, ms: Date.now() - attemptStarted, error: "unacceptable answer" });
           break;
         }
