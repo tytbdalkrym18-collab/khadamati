@@ -776,3 +776,26 @@ header.topbar [class*="bg-white"] {
   .k-assistant-card small { font-size: 10px !important; line-height: 1.35 !important; }
   .khadamati-bottom-nav { min-height: 68px !important; }
 }
+
+/* 320–359 px phones: keep the full seven-menu labels readable, never clipped. */
+@media (max-width: 359px) {
+  .khadamati-bottom-nav {
+    min-height: 78px !important;
+    padding: 6px 1px calc(6px + var(--kh-safe)) !important;
+  }
+  .khadamati-bottom-nav a {
+    gap: 2px !important;
+    font-size: 8px !important;
+    line-height: 1.12 !important;
+    padding: 2px 0 !important;
+  }
+  .khadamati-bottom-nav a span {
+    overflow-wrap: normal !important;
+    word-break: keep-all !important;
+    letter-spacing: -0.15px !important;
+  }
+  .khadamati-bottom-nav a svg {
+    width: 17px !important;
+    height: 17px !important;
+  }
+}
