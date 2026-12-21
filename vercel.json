@@ -24,6 +24,9 @@
     },
     "api/ai-guard/warnings.js": {
       "maxDuration": 60
+    },
+    "api/platform-fee/status.js": {
+      "maxDuration": 60
     }
   },
   "headers": [
