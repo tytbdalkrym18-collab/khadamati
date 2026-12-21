@@ -9,6 +9,18 @@
     },
     "api/time-organizer/ask.js": {
       "maxDuration": 60
+    },
+    "api/healthz.js": {
+      "maxDuration": 60
+    },
+    "api/shops.js": {
+      "maxDuration": 60
+    },
+    "api/workers.js": {
+      "maxDuration": 60
+    },
+    "api/marketplace/summary.js": {
+      "maxDuration": 60
     }
   },
   "headers": [
