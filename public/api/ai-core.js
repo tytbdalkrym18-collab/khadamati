@@ -544,7 +544,7 @@ async function callPollinations(messages) {
       private: true,
       seed: Math.floor(Math.random() * 1e9),
     }),
-  }, 10000);
+  }, 6000);
   return data?.choices?.[0]?.message?.content || "";
 }
 
@@ -559,7 +559,7 @@ async function callAirforce(messages) {
       temperature: 0.7,
       max_tokens: 520,
     }),
-  }, 8000);
+  }, 6000);
   return data?.choices?.[0]?.message?.content || "";
 }
 
@@ -573,14 +573,14 @@ async function callLlm7(messages) {
       temperature: 0.7,
       max_tokens: 520,
     }),
-  }, 8000);
+  }, 6000);
   return data?.choices?.[0]?.message?.content || "";
 }
 
 /* Higher-quality free fallback: public Llama-3 8B Gradio chat Space (no key). */
 async function callLlama3Space(messages) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 22000);
+  const timer = setTimeout(() => controller.abort(), 18000);
   try {
     const prompt = messages.map((m) => `${m.role}: ${m.content}`).join("\n");
     const session = Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -614,7 +614,7 @@ async function callLlama3Space(messages) {
 /* Fourth free fallback: a public Gradio chat Space (no key). */
 async function callHfSpace(messages) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20000);
+  const timer = setTimeout(() => controller.abort(), 16000);
   try {
     const prompt = messages.map((m) => `${m.role}: ${m.content}`).join("\n");
     const start = await fetch("https://huggingface-projects-llama-2-7b-chat.hf.space/gradio_api/call/generate", {
