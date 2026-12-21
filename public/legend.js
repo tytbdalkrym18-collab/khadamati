@@ -21,6 +21,7 @@
     stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
     send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z"/></svg>',
     mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+    speaker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18 6a8 8 0 0 1 0 12"/></svg>',
     palette: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18h1.5a2.5 2.5 0 0 0 0-5H13a2 2 0 0 1 0-4h3a5 5 0 0 0 5-5 5 5 0 0 0-9-4Z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="9.5" cy="6.5" r="1"/></svg>',
   };
 
@@ -32,7 +33,9 @@
       note: "العملاء مجانيون 100%. الحرفي يدفع مبلغاً صغيراً عند أول دخول فقط إذا فعّل المسؤول الدفع.",
       askTitle: "مساعد خدماتي", askSub: "التسجيل، الحجز، الأسعار، والدول",
       askCta: "اسأل الآن", bgPill: "بدل الخلفية", bgQuick: "🎨 بدل الخلفية",
-      welcome: "السلام عليكم 👋 أنا مساعد خدماتي. اسألني كيفاش تسجّل كحرفي، كيفاش تحجز، الأسعار، الدول، ولا أي مشكل إيجابي. نجاوبك بالصوت وبكل اللغات، والعربية الأولى.",
+      welcome: "مرحبا بيك في خدماتي أنا مساعدك، كيفاش نقدر نعاونك اليوم؟ نجاوبك بالصوت وبكل اللغات، والعربية الأولى. اسألني على التسجيل، الحجز، الأسعار، الدول، ولا أي مشكل إيجابي.",
+      welcomeShort: "مرحبا بيك في خدماتي أنا مساعدك، كيفاش نقدر نعاونك اليوم؟",
+      voice: "اسمع الرسالة",
       quick: [
         { label: "كيفاش نسجل كحرفي؟", text: "كيفاش نسجل كحرفي؟" },
         { label: "كيفاش نحجز؟", text: "كيفاش نحجز حرفي؟" },
@@ -78,7 +81,9 @@
       note: "Les clients sont gratuits à 100 %. L’artisan paie un petit montant à la première connexion seulement si l’administrateur active le paiement.",
       askTitle: "Assistant Khadamati", askSub: "Inscription, réservation, prix et pays",
       askCta: "Demander", bgPill: "Changer le fond", bgQuick: "🎨 Changer le fond",
-      welcome: "Bonjour 👋 je suis l’assistant Khadamati. Demandez-moi comment devenir artisan, réserver, les prix, les pays ou un problème positif. Je réponds à voix haute, dans toutes les langues, l’arabe en premier.",
+      welcome: "Bonjour je suis l’assistant Khadamati. Demandez-moi comment devenir artisan, réserver, les prix, les pays ou un problème positif. Je réponds à voix haute, dans toutes les langues, l’arabe en premier.",
+      welcomeShort: "Bienvenue sur Khadamati je suis votre assistant. Comment puis-je vous aider aujourd’hui ?",
+      voice: "Écouter",
       quick: [
         { label: "Devenir artisan ?", text: "Comment s’inscrire comme artisan ?" },
         { label: "Réserver ?", text: "Comment réserver un artisan ?" },
@@ -124,7 +129,9 @@
       note: "Customers are 100% free. A craftsman pays one small amount at first entry only if the admin turns payment on.",
       askTitle: "Khadamati assistant", askSub: "Registration, booking, prices and countries",
       askCta: "Ask now", bgPill: "Change background", bgQuick: "🎨 Change background",
-      welcome: "Hello 👋 I am the Khadamati assistant. Ask me how to register as a craftsman, how to book, prices, countries, or any positive problem. I answer out loud in all languages, Arabic first.",
+      welcome: "Hello I am the Khadamati assistant. Ask me how to register as a craftsman, how to book, prices, countries, or any positive problem. I answer out loud in all languages, Arabic first.",
+      welcomeShort: "Welcome to Khadamati I am your assistant. How can I help you today?",
+      voice: "Listen",
       quick: [
         { label: "Register as craftsman", text: "How do I register as a craftsman?" },
         { label: "How to book", text: "How do I book a craftsman?" },
@@ -170,7 +177,9 @@
       note: "Los clientes son 100 % gratis. El profesional paga un pequeño importe solo al primer acceso si el administrador activa el pago.",
       askTitle: "Asistente Khadamati", askSub: "Registro, reservas, precios y países",
       askCta: "Preguntar", bgPill: "Cambiar fondo", bgQuick: "🎨 Cambiar fondo",
-      welcome: "Hola 👋 soy el asistente Khadamati. Pregúntame cómo registrarte como profesional, cómo reservar, precios, países o un problema positivo. Respondo en voz alta en todos los idiomas, el árabe primero.",
+      welcome: "Hola soy el asistente Khadamati. Pregúntame cómo registrarte como profesional, cómo reservar, precios, países o un problema positivo. Respondo en voz alta en todos los idiomas, el árabe primero.",
+      welcomeShort: "Bienvenido a Khadamati soy tu asistente. ¿Cómo puedo ayudarte hoy?",
+      voice: "Escuchar",
       quick: [
         { label: "Registro profesional", text: "¿Cómo me registro como profesional?" },
         { label: "Cómo reservar", text: "¿Cómo reservo un profesional?" },
@@ -204,7 +213,9 @@
       note: "Kunden sind 100 % kostenlos. Handwerker zahlen nur beim ersten Eintritt einen kleinen Betrag, wenn der Administrator die Zahlung aktiviert.",
       askTitle: "Khadamati-Assistent", askSub: "Registrierung, Buchung, Preise und Länder",
       askCta: "Fragen", bgPill: "Hintergrund ändern", bgQuick: "🎨 Hintergrund ändern",
-      welcome: "Hallo 👋 ich bin der Khadamati-Assistent. Fragen Sie mich zur Handwerker-Registrierung, Buchung, Preisen, Ländern oder einem positiven Problem. Ich antworte laut in allen Sprachen, Arabisch zuerst.",
+      welcome: "Hallo ich bin der Khadamati-Assistent. Fragen Sie mich zur Handwerker-Registrierung, Buchung, Preisen, Ländern oder einem positiven Problem. Ich antworte laut in allen Sprachen, Arabisch zuerst.",
+      welcomeShort: "Willkommen bei Khadamati ich bin Ihr Assistent. Wie kann ich Ihnen heute helfen?",
+      voice: "Anhören",
       quick: [
         { label: "Handwerker werden", text: "Wie registriere ich mich als Handwerker?" },
         { label: "Buchen", text: "Wie buche ich einen Handwerker?" },
@@ -238,7 +249,9 @@
       note: "I clienti sono gratuiti al 100%. L’artigiano paga un piccolo importo solo al primo accesso se l’amministratore attiva il pagamento.",
       askTitle: "Assistente Khadamati", askSub: "Registrazione, prenotazioni, prezzi e paesi",
       askCta: "Chiedi", bgPill: "Cambia sfondo", bgQuick: "🎨 Cambia sfondo",
-      welcome: "Ciao 👋 sono l’assistente Khadamati. Chiedimi come registrarti come artigiano, come prenotare, i prezzi, i paesi o un problema positivo. Rispondo a voce in tutte le lingue, l’arabo per primo.",
+      welcome: "Ciao sono l’assistente Khadamati. Chiedimi come registrarti come artigiano, come prenotare, i prezzi, i paesi o un problema positivo. Rispondo a voce in tutte le lingue, l’arabo per primo.",
+      welcomeShort: "Benvenuto in Khadamati sono il tuo assistente. Come posso aiutarti oggi?",
+      voice: "Ascolta",
       quick: [
         { label: "Diventa artigiano", text: "Come mi registro come artigiano?" },
         { label: "Come prenotare", text: "Come prenoto un artigiano?" },
@@ -272,7 +285,9 @@
       note: "Müşteriler %100 ücretsizdir. Usta, yönetici ödemeyi açtıysa yalnızca ilk girişte küçük bir tutar öder.",
       askTitle: "Khadamati asistanı", askSub: "Kayıt, rezervasyon, fiyatlar ve ülkeler",
       askCta: "Sor", bgPill: "Arka planı değiştir", bgQuick: "🎨 Arka planı değiştir",
-      welcome: "Merhaba 👋 ben Khadamati asistanıyım. Usta kaydı, rezervasyon, fiyatlar, ülkeler veya olumlu bir problem hakkında sorun. Tüm dillerde sesli yanıtlarım, önce Arapça.",
+      welcome: "Merhaba ben Khadamati asistanıyım. Usta kaydı, rezervasyon, fiyatlar, ülkeler veya olumlu bir problem hakkında sorun. Tüm dillerde sesli yanıtlarım, önce Arapça.",
+      welcomeShort: "Khadamati’ye hoş geldiniz ben asistanınızım. Bugün size nasıl yardımcı olabilirim?",
+      voice: "Dinle",
       quick: [
         { label: "Usta olmak", text: "Usta olarak nasıl kaydolurum?" },
         { label: "Nasıl rezervasyon", text: "Nasıl usta rezervasyonu yaparım?" },
@@ -306,7 +321,9 @@
       note: "Os clientes são 100% grátis. O profissional paga um pequeno valor apenas no primeiro acesso se o administrador ativar o pagamento.",
       askTitle: "Assistente Khadamati", askSub: "Registro, reservas, preços e países",
       askCta: "Perguntar", bgPill: "Mudar fundo", bgQuick: "🎨 Mudar fundo",
-      welcome: "Olá 👋 sou o assistente Khadamati. Pergunte como se registrar como profissional, como reservar, preços, países ou um problema positivo. Respondo em voz alta em todos os idiomas, árabe primeiro.",
+      welcome: "Olá sou o assistente Khadamati. Pergunte como se registrar como profissional, como reservar, preços, países ou um problema positivo. Respondo em voz alta em todos os idiomas, árabe primeiro.",
+      welcomeShort: "Bem-vindo à Khadamati sou o seu assistente. Como posso ajudar hoje?",
+      voice: "Ouvir",
       quick: [
         { label: "Ser profissional", text: "Como me registro como profissional?" },
         { label: "Como reservar", text: "Como reservo um profissional?" },
@@ -465,6 +482,12 @@
     document.body.appendChild(root);
 
     root.addEventListener("click", (event) => {
+      const speakButton = event.target.closest("[data-kh-speak]");
+      if (speakButton) {
+        event.preventDefault();
+        speak(speakButton.getAttribute("data-kh-speak") || "", lang());
+        return;
+      }
       if (event.target.closest("[data-kh-sheet-close]")) closeSheet();
       if (event.target.closest("[data-kh-stop]")) stopSpeech();
     });
@@ -536,7 +559,7 @@
 
   function addWelcome() {
     const c = copy();
-    addMessage("bot", c.welcome);
+    addMessage("bot", c.welcomeShort || c.welcome);
     renderQuick();
   }
 
@@ -554,7 +577,27 @@
     const node = document.createElement("div");
     node.className = "kh-msg " + (role === "user" ? "user" : "bot");
     const value = role === "user" ? String(text || "") : formatReply(text);
-    node.textContent = value;
+    if (role === "bot") {
+      const avatar = document.createElement("span");
+      avatar.className = "kh-msg-avatar";
+      avatar.setAttribute("aria-hidden", "true");
+      avatar.innerHTML = ICON.bot;
+      node.appendChild(avatar);
+    }
+    const bubble = document.createElement("div");
+    bubble.className = "kh-msg-bubble";
+    bubble.textContent = value;
+    node.appendChild(bubble);
+    if (role === "bot") {
+      const voice = document.createElement("button");
+      voice.type = "button";
+      voice.className = "kh-msg-voice";
+      voice.setAttribute("data-kh-speak", value);
+      voice.setAttribute("aria-label", copy().voice);
+      voice.title = copy().voice;
+      voice.innerHTML = ICON.speaker;
+      node.appendChild(voice);
+    }
     body.appendChild(node);
     state.messages.push({ role, text: value });
     updateQuickVisibility();
@@ -575,7 +618,7 @@
     if (!body) return null;
     const node = document.createElement("div");
     node.className = "kh-msg bot typing";
-    node.innerHTML = "<i></i><i></i><i></i>";
+    node.innerHTML = `<span class="kh-msg-avatar" aria-hidden="true">${ICON.bot}</span><div class="kh-msg-bubble"><i></i><i></i><i></i></div>`;
     body.appendChild(node);
     body.scrollTop = body.scrollHeight;
     return node;
@@ -917,6 +960,10 @@
           <span class="kh-ask-copy"><strong>${c.askTitle}</strong><small>${c.askSub}</small></span>
           <span class="kh-ask-cta">${c.askCta}</span>
         </button>
+        <div class="kh-welcome" data-kh-welcome>
+          <span class="kh-welcome-avatar" aria-hidden="true">${ICON.bot}</span>
+          <p class="kh-welcome-text">${c.welcomeShort || c.welcome}</p>
+        </div>
         <div class="kh-ask-foot">
           <button type="button" class="kh-bg-pill" data-kh-bg-open><span aria-hidden="true">🎨</span><span>${c.bgPill}</span><strong data-kh-bg-name>${backgroundLabel(currentBackground())}</strong></button>
           <button type="button" class="kh-bg-auto-mini" data-kh-bg-auto-mini aria-label="${c.bgAutoStop}">⏸</button>

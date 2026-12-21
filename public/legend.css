@@ -255,29 +255,68 @@
   background: var(--kh-surface);
 }
 .kh-msg {
-  max-width: 88%;
-  padding: 10px 12px;
-  border-radius: 16px;
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+  max-width: 94%;
+  padding: 0;
+  border: 0;
+  background: none;
   font-size: 13.5px;
   line-height: 1.75;
+}
+.kh-msg.bot { align-self: flex-start; align-items: flex-start; }
+.kh-msg.user { align-self: flex-end; justify-content: flex-end; }
+.kh-msg-avatar {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--kh-navy);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, .18);
+}
+.kh-msg-avatar svg { width: 15px; height: 15px; }
+.kh-msg-bubble {
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 16px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: normal;
 }
-.kh-msg.bot {
-  align-self: flex-start;
+.kh-msg.bot .kh-msg-bubble {
   border: 1px solid var(--kh-line);
   border-start-start-radius: 6px;
   background: #fff;
   color: var(--kh-navy);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, .05);
 }
-.kh-msg.user {
-  align-self: flex-end;
+.kh-msg.user .kh-msg-bubble {
   border-start-end-radius: 6px;
   background: linear-gradient(135deg, #FF7A0A, #EA580C);
   color: #fff;
+  box-shadow: 0 4px 12px rgba(234, 88, 12, .18);
 }
-.kh-msg.typing {
+.kh-msg-voice {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--kh-line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--kh-orange-ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.kh-msg-voice svg { width: 14px; height: 14px; }
+.kh-msg.bot .kh-msg-voice { margin-top: 2px; }
+.kh-msg.typing { align-items: flex-end; }
+.kh-msg.typing .kh-msg-bubble {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -595,4 +634,97 @@
   .header-search input {
     font-size: 14px !important;
   }
+}
+
+
+/* ---- welcome bubble on the first screen -------------------------------- */
+.kh-welcome {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid rgba(226, 232, 240, .92);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .74);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, .06);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+}
+.kh-welcome-avatar {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--kh-navy);
+  color: #fff;
+}
+.kh-welcome-avatar svg { width: 16px; height: 16px; }
+.kh-welcome-text {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  color: var(--kh-navy);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.65;
+}
+
+
+/* ---- full-app ambient scene -------------------------------------------- */
+/* The scene sits behind everything. Large light surfaces become glass so the
+   whole screen changes, while cards keep dark text readable. */
+html { background: #F8FAFC !important; }
+body, #root, main { background: transparent !important; }
+main { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important; }
+header.topbar {
+  background: rgba(255, 255, 255, .74) !important;
+  border-bottom-color: rgba(226, 232, 240, .65) !important;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+}
+#khadamati-bottom-nav {
+  background: rgba(255, 255, 255, .82) !important;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+}
+footer {
+  background: rgba(248, 250, 252, .62) !important;
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+}
+.hero { background-color: transparent !important; }
+main > section:not([class*="bg-[#0F172A]"]):not([class*="text-white"]) {
+  background-color: transparent !important;
+}
+
+.hero-art {
+  background-color: rgba(15, 23, 42, .88) !important;
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+}
+#khadamati-home-assistants,
+main .bg-white:not(input):not(textarea):not(select):not(button),
+main [class*="bg-white"]:not(input):not(textarea):not(select):not(button),
+main [class*="bg-[#F8FAFC]"]:not(input):not(textarea):not(select):not(button),
+main [class*="bg-[#F1F5F9]"]:not(input):not(textarea):not(select):not(button),
+main .worker-card,
+main .card,
+main .k-card,
+main section[class*="rounded"][class*="bg-white"] {
+  background-color: rgba(255, 255, 255, .72) !important;
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+}
+main [class*="bg-[#FFF7ED]"]:not(input):not(textarea):not(select):not(button) {
+  background-color: rgba(255, 247, 237, .76) !important;
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+}
+header.topbar .bg-white,
+header.topbar [class*="bg-white"] {
+  background-color: rgba(255, 255, 255, .86) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }

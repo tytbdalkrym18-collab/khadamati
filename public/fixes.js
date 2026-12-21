@@ -9,6 +9,16 @@
     tr: "Merhaba! Yakında bir usta mı arıyorsunuz? Buradayım, baskı yok.",
     pt: "Olá! Precisa de um profissional perto? Estou aqui, sem pressão.",
   };
+  const HOME_GREETINGS = {
+    ar: "مرحبا بيك في خدماتي، أنا مساعدك، كيفاش نقدر نعاونك اليوم؟",
+    fr: "Bienvenue sur Khadamati, je suis votre assistant. Comment puis-je vous aider aujourd’hui ?",
+    en: "Welcome to Khadamati, I am your assistant. How can I help you today?",
+    es: "Bienvenido a Khadamati, soy tu asistente. ¿Cómo puedo ayudarte hoy?",
+    de: "Willkommen bei Khadamati, ich bin Ihr Assistent. Wie kann ich Ihnen heute helfen?",
+    it: "Benvenuto in Khadamati, sono il tuo assistente. Come posso aiutarti oggi?",
+    tr: "Khadamati’ye hoş geldiniz, ben asistanınızım. Bugün size nasıl yardımcı olabilirim?",
+    pt: "Bem-vindo à Khadamati, sou o seu assistente. Como posso ajudar hoje?",
+  };
   const LOCALES = {
     ar: "ar-DZ", fr: "fr-FR", en: "en-US", es: "es-ES",
     de: "de-DE", it: "it-IT", tr: "tr-TR", pt: "pt-PT",
@@ -269,7 +279,8 @@
       const user = JSON.parse(localStorage.getItem("khadamati.user") || "null");
       name = String(user?.fullName || user?.name || "").trim();
     } catch { /* storage unavailable */ }
-    const text = (GREETINGS[lang()] || GREETINGS.ar).replace("{name}", name ? ` ${name}` : "");
+    const source = location.pathname === "/" ? HOME_GREETINGS : GREETINGS;
+    const text = (source[lang()] || source.ar).replace("{name}", name ? ` ${name}` : "");
     const ok = speak(text, { interrupt: false, lang: lang() });
     if (ok && currentSpeech) {
       const previous = currentSpeech.onstart;
@@ -286,8 +297,9 @@
       document.removeEventListener("click", fire, true);
       document.removeEventListener("keydown", fire, true);
     };
-    const fire = () => {
+    const fire = (event) => {
       cleanup();
+      if (event?.target?.closest?.("[data-kh-stop]")) return;
       if (greetingStarted || window.speechSynthesis?.speaking) return;
       speakGreeting(true);
     };
