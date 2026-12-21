@@ -354,12 +354,13 @@
     card.setAttribute("data-kh-lesson-card", "1");
     if (unreadable) card.setAttribute("data-kh-lesson-unreadable", "1");
     if (provider) card.setAttribute("data-kh-lesson-provider", String(provider));
+    const canSpeak = !unreadable && provider !== "busy" && provider !== "error" && !/^المساعد راهو مشغول/.test(String(answer || ""));
     card.style.background = "rgba(15, 23, 42, 0.96)";
     card.style.color = "#ffffff";
     card.innerHTML = `
       <div class="kh-lesson-card-head">
         <span class="kh-lesson-badge">${unreadable ? "الصورة ما كانتش واضحة" : "حل التمرين"}</span>
-        <button type="button" class="kh-lesson-speak" data-kh-lesson-speak="1">اسمع الجواب</button>
+        ${canSpeak ? '<button type="button" class="kh-lesson-speak" data-kh-lesson-speak="1">اسمع الجواب</button>' : ""}
       </div>
       <p class="kh-lesson-question">تمرين من الصورة</p>
       <p class="kh-lesson-answer"></p>
@@ -367,10 +368,12 @@
     const answerNode = card.querySelector(".kh-lesson-answer");
     answerNode.textContent = String(answer || "");
     const speakButton = card.querySelector("[data-kh-lesson-speak]");
-    speakButton.addEventListener("click", () => {
-      speak(answerNode.textContent || "");
-      speakButton.textContent = "اسمع الجواب";
-    });
+    if (speakButton) {
+      speakButton.addEventListener("click", () => {
+        speak(answerNode.textContent || "");
+        speakButton.textContent = "اسمع الجواب";
+      });
+    }
     return card;
   }
 
@@ -384,7 +387,7 @@
     state.hasResult = true;
     state.lastResult = { answer, provider, unreadable };
     try { card.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (_error) { /* ignore */ }
-    if (!unreadable && autoSpeakEnabled()) speak(answer);
+    if (!unreadable && provider !== "busy" && provider !== "error" && !/^المساعد راهو مشغول/.test(String(answer || "")) && autoSpeakEnabled()) speak(answer);
   }
 
   async function solveImage() {

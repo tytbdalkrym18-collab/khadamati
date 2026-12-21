@@ -3,7 +3,7 @@
   "use strict";
 
   // A new build must never show an old saved answer.
-  const AI_VERSION = "2026-12-28-ai7";
+  const AI_VERSION = "2026-12-29-ai15";
   try {
     const versionKey = "khadamati.ai.version";
     if (localStorage.getItem(versionKey) !== AI_VERSION) {
@@ -312,6 +312,9 @@
   let conversation = [];
   let lastAnswers = [];
   let busy = false;
+  const answerCache = new Map();
+  const pendingQuestions = new Map();
+  const ANSWER_CACHE_TTL_MS = 2 * 60 * 1000;
   try {
     const saved = JSON.parse(sessionStorage.getItem(CONVERSATION_KEY) || "[]");
     if (Array.isArray(saved)) {
@@ -338,7 +341,7 @@
     return list;
   }
 
-  function makeCard(question, answer, speech, language, provider) {
+  function makeCard(question, answer, speech, language, provider, unavailable = false) {
     const card = document.createElement("article");
     card.className = "rounded-xl border border-white/15 bg-white/10 p-4";
     card.setAttribute("data-kh-positive-card", "1");
@@ -351,18 +354,22 @@
     const head = document.createElement("div");
     head.className = "flex flex-wrap items-center justify-between gap-2";
     const badge = document.createElement("span");
-    const isBusy = provider === "busy";
-    badge.className = isBusy
+    const isError = unavailable || provider === "busy" || provider === "error";
+    badge.className = isError
       ? "rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-200"
       : "rounded-full bg-[#FF6B00]/20 px-2.5 py-0.5 text-[11px] font-extrabold text-[#FDBA74]";
-    badge.textContent = isBusy ? "المساعد مشغول" : "جواب مباشر";
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#FF6B00] px-3 py-1 text-xs font-extrabold text-white hover:bg-[#EA580C]";
-    button.setAttribute("data-kh-positive-speak", "1");
-    button.setAttribute("aria-label", "اسمع الجواب بالصوت");
-    button.textContent = "اسمع الجواب";
-    head.append(badge, button);
+    badge.textContent = isError ? "تعذر الجواب مؤقتاً" : "جواب مباشر";
+    if (!isError) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#FF6B00] px-3 py-1 text-xs font-extrabold text-white hover:bg-[#EA580C]";
+      button.setAttribute("data-kh-positive-speak", "1");
+      button.setAttribute("aria-label", "اسمع الجواب بالصوت");
+      button.textContent = "اسمع الجواب";
+      head.append(badge, button);
+    } else {
+      head.append(badge);
+    }
     const q = document.createElement("p");
     q.className = "mt-2 text-xs font-bold text-[#CBD5E1]";
     q.dir = "auto";
@@ -422,7 +429,9 @@
 
   async function serverAnswer(question, language) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 45000);
+    const timer = setTimeout(() => controller.abort(), 58000);
+    const lessonsButton = document.querySelector('[data-testid="button-ai-mode-lessons"]');
+    const mode = lessonsButton && String(lessonsButton.className || "").includes("bg-[#FF6B00]") ? "lessons" : "";
     try {
       const response = await fetch("/api/ai", {
         method: "POST",
@@ -432,6 +441,7 @@
           messages: conversation.slice(-10),
           language,
           previousAnswers: lastAnswers.slice(-6),
+          mode,
         }),
         signal: controller.signal,
       });
@@ -452,9 +462,21 @@
   // The positive-problem screen has exactly one source of truth: POST /api/ai.
   // No keyword routing, no local plans, no client-side canned answer.
   async function requestAnswer(question, language) {
-    const result = await serverAnswer(question, language).catch(() => null);
-    if (result && result.reply && !result.unavailable) return result;
-    return busyResult();
+    const key = `${language}|${question}`;
+    const cached = answerCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) return cached.value;
+    if (pendingQuestions.has(key)) return pendingQuestions.get(key);
+    const pending = serverAnswer(question, language)
+      .then((result) => {
+        if (!result || !result.reply || result.unavailable) return busyResult();
+        answerCache.set(key, { value: result, expiresAt: Date.now() + ANSWER_CACHE_TTL_MS });
+        while (answerCache.size > 40) answerCache.delete(answerCache.keys().next().value);
+        return result;
+      })
+      .catch(() => busyResult())
+      .finally(() => pendingQuestions.delete(key));
+    pendingQuestions.set(key, pending);
+    return pending;
   }
 
   async function answerPositive() {
@@ -477,20 +499,19 @@
       const result = await requestAnswer(question, language);
       if (!result.reply) throw new Error("empty answer");
       loading.remove();
-      const card = makeCard(question, result.reply, result.speech, language, result.provider);
+      const card = makeCard(question, result.reply, result.speech, language, result.provider, result.unavailable);
       list.prepend(card);
       try { card.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (_error) { /* ignore */ }
       conversation.push({ role: "user", content: question }, { role: "assistant", content: result.reply });
       conversation = conversation.slice(-12);
       lastAnswers = lastAnswers.concat(result.reply).slice(-8);
       saveConversation();
-      if (autoSpeakEnabled()) speakEdge(result.speech, language);
+      if (autoSpeakEnabled() && !result.unavailable && result.provider !== "busy") speakEdge(result.speech, language);
     } catch (_error) {
       loading.remove();
       const busy = busyResult();
-      const card = makeCard(question, busy.reply, busy.speech, language, "busy");
+      const card = makeCard(question, busy.reply, busy.speech, language, "busy", true);
       list.prepend(card);
-      if (autoSpeakEnabled()) speakEdge(busy.speech, language);
     } finally {
       busy = false;
       if (submit) submit.disabled = false;

@@ -116,7 +116,7 @@
 
       <nav class="chips" aria-label="أقسام لوحة المسؤول">
         <a href="#account">الحساب</a>
-        <a href="#time-organizer">نظم وقتك</a>
+        <a href="#time-organizer">نظم وقتي</a>
         <a href="#ai">الذكاء الاصطناعي</a>
         <a href="#security">نظام أمان</a>
         <a href="#payment">الدفع</a>
@@ -141,7 +141,7 @@
       </section>
 
       <section class="card" id="time-organizer">
-        <h2>نظم وقتك</h2>
+        <h2>نظم وقتي</h2>
         <p class="hint">إعدادات منظّم الوقت: عرض، تفعيل/إيقاف، تعديل وحذف، وإضافة وقت جديد.</p>
         <form id="time-form" class="two" style="margin-bottom:10px">
           <label>الوقت<input id="time-time" type="time" value="07:00" required /></label>
@@ -292,7 +292,7 @@
           'مرحبا بك يا مسؤول خدماتي.',
           `عندك ${o.workerCount ?? state.workers.length} حرفيين، و${o.bookingCount ?? state.bookings.length} حجوزات، و${alerts} تنبيهات أمنية.`,
           `منهم ${state.workers.filter((worker) => worker.feePaid === false).length} حرفي غير مدفوع.${updates}`,
-          'كل الأقسام جاهزة في لوحة المسؤول: الحساب، نظم وقتك، الذكاء الاصطناعي، نظام الأمان، والدفع.',
+          'كل الأقسام جاهزة في لوحة المسؤول: الحساب، نظم وقتي، الذكاء الاصطناعي، نظام الأمان، والدفع.',
         ];
         return parts.join(' ');
       }

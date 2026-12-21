@@ -438,3 +438,151 @@ main [data-kh-positive-card][data-kh-ai-card] {
   #khadamati-home-assistants strong { font-size: 12px !important; line-height: 1.3 !important; }
   #khadamati-home-assistants small { font-size: 9.5px !important; line-height: 1.25 !important; }
 }
+
+/* ==========================================================================
+   Legendary mobile first-screen pass (2026-12-28)
+   - the service assistant is the first control under the header
+   - Arabic text wraps instead of clipping or sticking together
+   - every readable line keeps its own breathing room
+   - the fixed bottom bar never hides the last action
+   ========================================================================== */
+#khadamati-ask {
+  position: relative;
+  z-index: 3;
+  margin: 10px 14px 0 !important;
+  gap: 7px !important;
+  scroll-margin-top: 132px;
+}
+.kh-ask {
+  min-height: 76px !important;
+  padding: 13px 14px !important;
+  border-radius: 22px !important;
+}
+.kh-ask-copy {
+  min-width: 0 !important;
+  overflow: visible !important;
+}
+.kh-ask-copy strong {
+  font-size: 17px !important;
+  line-height: 1.32 !important;
+  letter-spacing: 0 !important;
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+}
+.kh-ask-copy small {
+  margin-top: 4px !important;
+  font-size: 12px !important;
+  line-height: 1.55 !important;
+  color: rgba(255, 255, 255, .96) !important;
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+}
+.kh-ask-cta {
+  min-height: 40px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 9px 13px !important;
+  font-size: 12.5px !important;
+  line-height: 1 !important;
+}
+.kh-welcome-text {
+  font-size: 12.5px !important;
+  line-height: 1.65 !important;
+  overflow-wrap: break-word !important;
+}
+.kh-welcome-start { min-height: 42px !important; }
+.kh-bg-pill, .kh-bg-auto-mini { min-height: 40px !important; }
+
+/* The lessons card keeps its original sizing; only the service card gets
+   the extra wrapping guard needed by long Arabic subtitles. */
+.k-assistant-card.k-service {
+  min-width: 0 !important;
+  overflow: visible !important;
+}
+.k-assistant-card.k-service > span:last-child {
+  display: block !important;
+  min-width: 0 !important;
+}
+.k-assistant-card.k-service strong,
+.k-assistant-card.k-service small {
+  display: block !important;
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+  hyphens: none !important;
+}
+
+/* Arabic lines need room for descenders; never clip a heading or a price. */
+main h1, main h2, main h3, main h4,
+main p, main strong, main small,
+main a, main button, main label, main span {
+  overflow-wrap: break-word;
+}
+main h1, main h2, main h3 { text-wrap: balance; }
+main p { text-wrap: pretty; }
+
+main {
+  padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)) !important;
+}
+body { overflow-x: hidden; }
+
+@media (max-width: 359px) {
+  #khadamati-ask {
+    margin: 7px 10px 0 !important;
+    gap: 5px !important;
+  }
+  .kh-ask {
+    min-height: 64px !important;
+    padding: 9px 10px !important;
+    gap: 8px !important;
+  }
+  .kh-ask-copy strong { font-size: 15px !important; }
+  .kh-ask-copy small { font-size: 10.5px !important; line-height: 1.45 !important; }
+  .kh-ask-cta { padding: 7px 9px !important; font-size: 10.5px !important; }
+  .kh-welcome { padding: 7px 8px !important; }
+  .kh-welcome-text { font-size: 10.5px !important; line-height: 1.5 !important; }
+  .kh-welcome-start { min-height: 40px !important; padding: 0 12px !important; font-size: 11px !important; }
+  .kh-bg-pill, .kh-bg-auto-mini { min-height: 36px !important; }
+}
+
+@media (max-height: 700px) {
+  #khadamati-ask { margin-top: 7px !important; }
+  .kh-welcome { padding: 7px 9px !important; }
+  .kh-welcome-text { font-size: 11px !important; line-height: 1.5 !important; }
+  .kh-welcome-start { min-height: 38px !important; }
+  .kh-ask { min-height: 66px !important; padding: 10px 12px !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* Keep the six bottom labels readable on narrow phones without clipping. */
+@media (max-width: 380px) {
+  #khadamati-bottom-nav a {
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+    gap: 3px !important;
+    padding: 4px 0 !important;
+  }
+  #khadamati-bottom-nav a[data-kh-nav="/ai-helper"] span { font-size: 10px !important; }
+}
+@media (max-width: 340px) {
+  #khadamati-bottom-nav a { font-size: 9.5px !important; }
+  #khadamati-bottom-nav a[data-kh-nav="/ai-helper"] span { font-size: 9.5px !important; }
+}
+
+/* Customers book for free: the legacy first-booking fee panel is not part of the customer promise. */
+[data-testid="panel-booking-small-fee"]{display:none!important}
+
+/* Never show a truncated country name in the compact mobile header; the DZ badge stays tappable. */
+@media (max-width: 479px){
+  header span.truncate,
+  [data-testid="button-region-settings"] > span.truncate,
+  [data-testid="button-region-settings"] span.truncate{display:none!important}
+}

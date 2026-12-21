@@ -1,4 +1,8 @@
 module.exports = async function handler(req, res) {
+  const pathname = String(req.url || "").split("?")[0];
+  if (pathname === "/api/time-organizer/ask") {
+    return require("./time-organizer/ask.js")(req, res);
+  }
   const { handler: apiHandler } = await import("../netlify/functions/api.mjs");
   const body = typeof req.body === "string" ? req.body : JSON.stringify(req.body ?? {});
   const result = await apiHandler({

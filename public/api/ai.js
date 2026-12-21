@@ -18,10 +18,19 @@ module.exports = async (req, res) => {
       previousAnswers: body.previousAnswers,
       image: body.image,
       mode: body.mode,
+      debug: Boolean(body.debug),
     });
     res.setHeader("X-Khadamati-AI", result.provider || "local");
     return res.status(200).json(result);
   } catch (error) {
-    return res.status(500).json({ error: "AI unavailable", detail: String(error && error.message || error) });
+    return res.status(200).json({
+      reply: "المساعد راهو مشغول، عاود بعد شوية.",
+      speech: "المساعدُ راهو مشغولٌ، عاودْ بعدَ شويةٍ.",
+      provider: "busy",
+      unavailable: true,
+      error: "AI unavailable",
+      detail: String(error && error.message || error),
+      debug: { cached: false, error: String(error && error.message || error), attempts: [] },
+    });
   }
 };

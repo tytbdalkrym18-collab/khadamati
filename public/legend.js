@@ -20,7 +20,7 @@
      with the real AI. */
   const GUIDE = {
     ar: {
-      worker: "باش تسجّل كحريف خطوة بخطوة: ١) اضغط «حسابي» في الشريط السفلي. ٢) اضغط «إنشاء حساب». ٣) اختار «حريف». ٤) عمّر الاسم، رقم الهاتف، الولاية، الحرفة، وصف الخدمة، والصورة. ٥) أكّد الحساب. ٦) افتح «ملفي المهني» واضغط «تسجيل خدمتي». ٧) أول دخول فقط تدفع مبلغاً صغيراً واحداً (عادة 100 دج) إذا فعّل المسؤول الدفع. ٨) بعد الدفع يظهر حسابك في البحث ويشتغل الذكاء الاصطناعي؛ وإذا ما دفعتش يبقى مخفي.",
+      worker: "باش تسجّل كحريف خطوة بخطوة: ١) اضغط «حسابي» في الشريط السفلي. ٢) اضغط «إنشاء حساب»، وعمّر الاسم الكامل، البريد الإلكتروني، وكلمة المرور. ٣) بعد الدخول افتح «حسابي» ← «ملفي المهني». ٤) اختار «التسجيل كحرفي» أو «حساب حريف». ٥) عمّر رقم الهاتف، الدولة، الولاية/المدينة، المهنة، السعر، واتساب، والوصف، وزيد صورة إذا حبيت. ٦) وافق على الشروط واضغط «تسجيل خدمتي». ٧) أول دخول فقط تدفع مبلغاً صغيراً واحداً (عادة 100 دج) إذا فعّل المسؤول الدفع. ٨) بعد الدفع يظهر حسابك في البحث ويشتغل الذكاء الاصطناعي؛ وإذا ما دفعتش يبقى مخفي.",
       customer: "باش تسجّل كزبون، والمجاني 100%: ١) اضغط «حسابي». ٢) «إنشاء حساب». ٣) اختار «زبون». ٤) اكتب الاسم ورقم الهاتف. ٥) أكّد. ما تدفعش أي حاجة.",
       booking: "باش تحجز: ١) اختار الحرفي من الرئيسية أو من «الحرفيين» أو استعمل البحث. ٢) اضغط «احجز الآن». ٣) عمّر الاسم، الهاتف، العنوان، التاريخ، والوقت. ٤) اضغط «تأكيد الحجز». ٥) يوصلك رقم متابعة. الحجز مجاني للزبون.",
       price: "كل حرفي يكتب سعره في ملفه. الأمثلة في التطبيق تبدأ من حوالي 1800 دج، والسعر النهائي تتفق عليه مع الحرفي قبل الخدمة. الزبون ما يدفعش للتطبيق.",
@@ -37,7 +37,7 @@
       login: "باش تدخل لحسابك: «حسابي» ← «تسجيل الدخول»، واكتب البريد وكلمة المرور. إذا نسيت كلمة المرور، استعمل خيار الاسترجاع."
     },
     fr: {
-      worker: "Pour devenir artisan : 1) «حسابي» en bas. 2) «إنشاء حساب». 3) Choisissez «حريف». 4) Remplissez nom, téléphone, wilaya, métier, description et photo. 5) Confirmez. 6) Ouvrez «ملفي المهني» puis «تسجيل خدمتي». 7) Un seul petit paiement à la première connexion (100 DA en général) si l’admin active le paiement. 8) Sans paiement, le compte reste masqué et l’IA ne s’active pas.",
+      worker: "Pour devenir artisan : 1) «حسابي» en bas. 2) «إنشاء حساب» : nom complet, e-mail et mot de passe. 3) Après connexion, ouvrez «حسابي» puis «ملفي المهني». 4) Choisissez «التسجيل كحرفي» / compte artisan. 5) Remplissez téléphone, pays, wilaya/ville, métier, prix, WhatsApp, description et photo si vous voulez. 6) Acceptez les conditions puis «تسجيل خدمتي». 7) Un seul petit paiement à la première connexion (100 DA en général) si l’admin active le paiement. 8) Sans paiement, le compte reste masqué et l’IA ne s’active pas.",
       customer: "Inscription client 100% gratuite : 1) «حسابي». 2) «إنشاء حساب». 3) Choisissez «زبون». 4) Nom et téléphone. 5) Confirmez. Aucun paiement.",
       booking: "Pour réserver : 1) Choisissez l’artisan depuis l’accueil, «الحرفيين» ou la recherche. 2) «احجز الآن». 3) Nom, téléphone, adresse, date et heure. 4) «تأكيد الحجز». 5) Vous recevez un numéro de suivi. La réservation est gratuite.",
       price: "Chaque artisan fixe son prix dans son profil. Les exemples commencent à 1800 DA, et le prix final se confirme avant la prestation. Le client ne paie pas l’application.",
@@ -54,7 +54,7 @@
       login: "Pour vous connecter : «حسابي» ← «تسجيل الدخول», puis e-mail et mot de passe. Utilisez la récupération si vous l’avez oublié."
     },
     en: {
-      worker: "To register as a craftsman: 1) Tap «حسابي» in the bottom bar. 2) Tap «إنشاء حساب». 3) Choose «حريف». 4) Fill name, phone, wilaya, craft, service description and photo. 5) Confirm. 6) Open «ملفي المهني» and tap «تسجيل خدمتي». 7) Only the first entry has one small payment (usually 100 DZD) if the admin enables it. 8) After payment your profile appears in search and AI works; without payment it stays hidden.",
+      worker: "To register as a craftsman: 1) Tap «حسابي» in the bottom bar. 2) Tap «إنشاء حساب»: full name, email and password. 3) After signing in, open «حسابي» then «ملفي المهني». 4) Choose «التسجيل كحرفي» / craftsman account. 5) Fill phone, country, wilaya/city, craft, price, WhatsApp, description and an optional photo. 6) Accept the terms and tap «تسجيل خدمتي». 7) Only the first entry has one small payment (usually 100 DZD) if the admin enables it. 8) After payment your profile appears in search and AI works; without payment it stays hidden.",
       customer: "Customer registration is 100% free: 1) «حسابي». 2) «إنشاء حساب». 3) Choose «زبون». 4) Name and phone. 5) Confirm. No payment.",
       booking: "To book: 1) Choose the craftsman from Home, «الحرفيين» or search. 2) Tap «احجز الآن». 3) Enter name, phone, address, date and time. 4) Tap «تأكيد الحجز». 5) You receive a tracking number. Booking is free for the customer.",
       price: "Each craftsman sets the price in his profile. Examples start from about 1800 DZD, and you agree the final price before the service. The customer does not pay the app.",
@@ -82,12 +82,12 @@
     if (/(خلفية|خلفيات|background|fond|fondo)/i.test(q)) return "";
     if (/(مشكل|مشكلة|problem|problème|probleme|problema|sorun)/i.test(q) && !/(تطبيق|حجز|حساب|دفع|حريف|حرفي|تسجيل|خدمة|app|booking|account|payment|register|service)/i.test(q)) return "";
     if (/(لوحة|إدارة|admin|administrator)/i.test(q)) return ask("admin");
-    if (/(نسجل|نسجّل|تسجيل|سجّل|سجل|إنشاء حساب|انشاء حساب|حساب جديد|register|signup|sign up|inscription|inscrire|kayıt|kayit|registr)/i.test(q)) {
+    if (/(نسجل|نسجّل|تسجيل|سجّل|سجل|إنشاء حساب|انشاء حساب|حساب جديد|register|signup|sign up|inscription|inscrire|kayıt|kayit|registr|devenir artisan|compte artisan|hacerme artesano|registrarme como artesano|handwerker werden|diventare artigiano|tornar-me profissional|usta olmak)/i.test(q)) {
       if (/(حريف|حرفي|مهني|artisan|craftsman|worker|handwerker|usta|prestataire)/i.test(q)) return ask("worker");
       return ask("customer");
     }
     if (/(تسجيل الدخول|دخول|login|sign in|connexion|entrar|iniciar sesión)/i.test(q) && /(حساب|account|compte|cuenta|hesap)/i.test(q)) return ask("login");
-    if (/(حجز|احجز|أحجز|نحجز|موعد|booking|book|réserver|reserver|reserva|prenot|buchen|rezerv)/i.test(q)) return ask("booking");
+    if (/(حجز|احجز|أحجز|نحجز|موعد|booking|book|réserver|reserver|reservo|reservar|reserva|prenot|buchen|rezerv|rezervasyon)/i.test(q)) return ask("booking");
     if (/(سعر|أسعار|بقداش|بشحال|شحال|ثمن|prix|price|precio|preço|preco|preis|fiyat|cost|combien)/i.test(q)) return ask("price");
     if (/(دفع|ندفع|الدفع|payment|pay|paiement|pagar|pagamento|zahlung|ödeme|odeme)/i.test(q)) return ask("payment");
     if (/(دولة|دول|بلاد|بلد|country|pays|país|pais|paese|land|ülke|ulke|عملة|currency|devise|أدرار|ادرار|adrar|ولاية|wilaya)/i.test(q)) return ask("country");
@@ -598,33 +598,6 @@
   };
   const PERSONAL_APP_RE = /(خدماتي|تطبيق|حسابي|تسجيل|حجز|حرفي|حرفيين|حانوت|حوانيت|سلعة|منتج|درس|دروس|تمرين|معادلة|موقع|رابط|زر|صفحة|khadamati|app|account|register|booking|worker|shop|product|lesson|page|button)/i;
   const PERSONAL_RE = /(مشكل|مشكلة|حزين|قلق|ضغط|تعب|مانقدرش|ما نقدرش|محتار|خايف|وحيد|زعلان|نفسي|عمل|خدمة|فلوس|دراسة|عائلة|صحة|problem|sad|anxious|stress|tired|can't|confused|lonely|work|job|money|family|study|health)/i;
-  function positiveProblemReply(text, repeated) {
-    const c = PERSONAL_HELP[lang()] || PERSONAL_HELP.en;
-    const q = String(text || "").toLowerCase();
-    let topic = c.general;
-    if (/(عمل|خدمة|وظيفة|job|work|travail|trabajo|arbeit|lavoro|iş|trabalho)/i.test(q)) topic = c.work;
-    else if (/(فلوس|مال|راتب|money|argent|dinero|geld|soldi|para|dinheiro)/i.test(q)) topic = c.money;
-    else if (/(عائلة|زوج|زوجة|صاحب|أصدقاء|family|relation|famille|familia|famiglia|aile|família)/i.test(q)) topic = c.family;
-    else if (/(دراسة|امتحان|study|exam|étude|estudio|studium|studio|ders|estudo)/i.test(q)) topic = c.study;
-    else if (/(صحة|مرض|ألم|health|pain|santé|salud|gesundheit|salute|sağlık|saúde)/i.test(q)) topic = c.health;
-    return (repeated ? c.repeat : c.intro) + " " + topic + " " + c.steps + " " + c.close;
-  }
-
-  const state = {
-    messages: [],
-    history: [],
-    busy: false,
-    lastSpoken: "",
-    lastQuestion: "",
-    lastAnswer: "",
-    recognition: null,
-    lastPath: location.pathname,
-  };
-
-  const $ = (selector, root = document) => root.querySelector(selector);
-  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
-  const shell = () => window.KhadamatiShell;
-
   function lang() {
     const value = String(document.documentElement.lang || "").toLowerCase();
     for (const code of ["fr", "en", "es", "de", "it", "tr", "pt"]) {
@@ -851,7 +824,7 @@
       .trim();
   }
 
-  function addMessage(role, text) {
+  function addMessage(role, text, options = {}) {
     const body = $("#kh-sheet-messages");
     if (!body) return null;
     const node = document.createElement("div");
@@ -868,7 +841,7 @@
     bubble.className = "kh-msg-bubble";
     bubble.textContent = value;
     node.appendChild(bubble);
-    if (role === "bot") {
+    if (role === "bot" && options.speakable !== false) {
       const voice = document.createElement("button");
       voice.type = "button";
       voice.className = "kh-msg-voice";
@@ -1025,10 +998,21 @@
       }, 220);
       return;
     }
+    const cacheKey = `${lang()}|${normQuestion(value)}`;
+    const cached = answerCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      addMessage("bot", cached.reply);
+      state.history.push({ role: "assistant", content: cached.reply });
+      state.lastQuestion = value;
+      state.lastAnswer = cached.reply;
+      speak(cached.reply, cached.language || lang());
+      setBusy(false);
+      return;
+    }
     const typing = showTyping();
-    const personalQuestion = PERSONAL_RE.test(value) && !PERSONAL_APP_RE.test(value);
     let reply = "";
     let language = lang();
+    let isError = false;
     try {
       const data = await askApi();
       if (typing) typing.remove();
@@ -1042,46 +1026,24 @@
         updateBgUI();
       }
       if (!reply || data.unavailable || data.provider === "busy") {
-        reply = personalQuestion ? positiveProblemReply(value, false) : "المساعد راهو مشغول، عاود بعد شوية.";
+        isError = true;
+        reply = "ما قدرتش نجيب الجواب من الشبكة. عاود المحاولة بعد لحظات.";
       }
     } catch (_error) {
       if (typing) typing.remove();
-      reply = personalQuestion ? positiveProblemReply(value, false) : "المساعد راهو مشغول، عاود بعد شوية.";
+      isError = true;
+      reply = "ما قدرتش نجيب الجواب من الشبكة. عاود المحاولة بعد لحظات.";
     }
-    addMessage("bot", reply);
+    if (!isError) {
+      answerCache.set(cacheKey, { reply, language, expiresAt: Date.now() + ANSWER_TTL_MS });
+      while (answerCache.size > 30) answerCache.delete(answerCache.keys().next().value);
+    }
+    addMessage("bot", reply, { speakable: !isError });
     state.history.push({ role: "assistant", content: reply });
     state.lastQuestion = value;
     state.lastAnswer = reply;
-    speak(reply, language);
+    if (!isError) speak(reply, language);
     setBusy(false);
-  }
-
-  function localAnswer(text, repeated = false) {
-    const q = String(text || "").toLowerCase();
-    const isWorker = /(حرفي|حرفيين|مهني|صانع|مزود\s*خدمة|artisan|craftsman|worker|handwerker|artigiano|usta|prestataire|profissional|profesional|provider)/i.test(q);
-    const isRegister = /(نسجل|نسجّل|تسجيل|سجّل|سجل|سجلني|إنشاء\s*حساب|انشاء\s*حساب|حساب\s*جديد|افتح\s*حساب|أفتح\s*حساب|نفتح\s*حساب|عمل\s*حساب|register|sign\s*up|signup|join|inscription|inscrire|s['’]?inscrire|registr|registro|registrar|registrarse|inscrição|inscricao|cadastr|anmeld|konto|iscriv|kayıt|kayit|kaydol|devenir|werden|diventare|tornar|olmak|hacerse|creer\s*un\s*compte|créer\s*un\s*compte|create\s*account|open\s*account|ouvrir\s*un\s*compte|abrir\s*conta|abrir\s*cuenta|hesap\s*aç|hesap\s*ac)/i.test(q);
-    if (/(خلفية|خلفيات|background|fond|fondo|sfondo|hintergrund|fundo)/i.test(q)) {
-      if (/(أوقف|اوقف|وقف|كتم|stop|arrêter|arreter|parar|ferma|stoppen|durdur|mute)/i.test(q)) {
-        const api = shell();
-        if (api && typeof api.stopAutoBackground === "function") api.stopAutoBackground();
-        return repeated ? localText("localBgStopAgain") : localText("localBgStop");
-      }
-      const api = shell();
-      if (api && typeof api.applyBackground === "function") api.applyBackground("next", { persist: true });
-      updateBgUI();
-      return repeated ? localText("localBgAgain") : localText("localBg");
-    }
-    if (SHOP_RE.test(q)) return shopReply(text);
-    if (PERSONAL_RE.test(q) && !PERSONAL_APP_RE.test(q)) return positiveProblemReply(text, repeated);
-    if (isRegister && isWorker) return repeated ? localText("localRegisterAgain") : localText("localRegisterSteps");
-    if (isRegister) return repeated ? localText("localCustomerAgain") : localText("localCustomerSteps");
-    if (/(حجز|احجز|أحجز|booking|book|réserver|reserver|reserva|prenot|buchen|rezerv)/i.test(q)) return repeated ? localText("localBookingAgain") : localText("localBooking");
-    if (/(سعر|أسعار|بقداش|بشحال|شحال|ثمن|prix|price|precio|preço|preco|preis|fiyat|cost|combien)/i.test(q)) return repeated ? localText("localPriceAgain") : localText("localPrice");
-    if (/(دولة|دول|بلد|country|pays|país|pais|paese|land|ülke|ulke|أدرار|ادرار|adrar|ولاية|wilaya)/i.test(q)) return repeated ? localText("localCountryAgain") : localText("localCountry");
-    if (/(مشكل|مشكلة|problem|problème|probleme|problema|sorun)/i.test(q)) return repeated ? localText("localProblemAgain") : localText("localProblem");
-    if (/(صوت|voice|voix|voz|voce|stimme|ses)/i.test(q)) return repeated ? localText("localVoiceAgain") : localText("localVoice");
-    if (/(حسابي|account|profile|profil|perfil|konto|conta)/i.test(q)) return repeated ? localText("localFallbackAgain") : localText("localFallback");
-    return repeated ? localText("localFallbackAgain") : localText("localFallback");
   }
 
   function startListening() {
@@ -1274,10 +1236,13 @@
           <button type="button" class="kh-bg-auto-mini" data-kh-bg-auto-mini aria-label="${c.bgAutoStop}">${ICON.pause}</button>
         </div>`;
     }
-    if (section.parentElement !== main) {
-      const target = document.getElementById("khadamati-home-assistants");
-      if (target && target.parentElement === main) main.insertBefore(section, target);
-      else main.prepend(section);
+    // Keep the ask bar first and the assistant card right under it.
+    // React can re-render <main> after boot, so this is checked on every tick.
+    const ask = document.getElementById("khadamati-ask");
+    if (ask && ask.parentElement === main) {
+      if (ask.nextElementSibling !== section) main.insertBefore(section, ask.nextSibling);
+    } else if (main.firstElementChild !== section) {
+      main.prepend(section);
     }
     updateBgUI();
   }
@@ -1328,42 +1293,6 @@
     }
   }
 
-  function localLessonResponse() {
-    return new Response(JSON.stringify({
-      reply: "الدروس والتمارين والمسائل عند «مساعد الدروس» 📚 — اضغط على بطاقته في الرئيسية أو صفحة الذكاء الاصطناعي، واكتب التمرين بالأرقام وهو يحلّه معاك خطوة بخطوة.",
-      language: "ar",
-      refused: false,
-    }), { status: 200, headers: { "content-type": "application/json" } });
-  }
-
-  function localSupportResponse(question, repeated = false) {
-    return new Response(JSON.stringify({
-      reply: localAnswer(question, repeated),
-      language: lang(),
-      refused: false,
-    }), { status: 200, headers: { "content-type": "application/json" } });
-  }
-
-  function installFetchGuard() {
-    if (window.__khFetchGuard || typeof window.fetch !== "function") return;
-    window.__khFetchGuard = true;
-    const nativeFetch = window.fetch.bind(window);
-    window.fetch = async function (input, init) {
-      const url = typeof input === "string" ? input : (input && input.url) || "";
-      // Lessons keep their existing free local safety net. The service
-      // assistant never substitutes canned answers: it shows the real busy
-      // state when every live provider is unavailable.
-      if (!/\/api\/(ai\/ask|time-organizer\/ask)/.test(url)) return nativeFetch(input, init);
-      try {
-        const response = await nativeFetch(input, init);
-        if (!response.ok) return localLessonResponse();
-        return response;
-      } catch (error) {
-        return localLessonResponse();
-      }
-    };
-  }
-
   function routeTick() {
     if (location.pathname !== state.lastPath) {
       state.lastPath = location.pathname;
@@ -1375,7 +1304,6 @@
   }
 
   function boot() {
-    installFetchGuard();
     ensureAsk();
     document.addEventListener("click", onClick, true);
     document.addEventListener("keydown", (event) => {
@@ -1407,14 +1335,11 @@
     }
 
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-    if (isHome() && !sessionStorage.getItem(HOME_SCROLL_KEY)) {
-      try { sessionStorage.setItem(HOME_SCROLL_KEY, "1"); } catch (_error) { /* ignore */ }
+    if (isHome()) {
       window.scrollTo(0, 0);
       setTimeout(() => window.scrollTo(0, 0), 350);
     }
   }
-
-  installFetchGuard();
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot, { once: true });
