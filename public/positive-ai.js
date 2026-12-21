@@ -70,7 +70,12 @@
         utterance.rate = 0.95;
         utterance.volume = 1;
       } catch (_error) { /* ignore */ }
-      try { synth.speak(utterance); } catch (_error) { /* ignore */ }
+      try {
+        window.__khNativeSpeaking = true;
+        const native = window.__khNativeSpeak || synth.speak.bind(synth);
+        native(utterance);
+      } catch (_error) { /* ignore */ }
+      finally { window.__khNativeSpeaking = false; }
     }
     return list.length > 0;
   }
@@ -152,15 +157,14 @@
     const synth = window.speechSynthesis;
     if (synth && !synth.__khMaleWrapped) {
       const nativeSpeak = synth.speak.bind(synth);
+      window.__khNativeSpeak = nativeSpeak;
       synth.speak = (utterance) => {
-        try {
-          const lang = speechLang(utterance.lang);
-          const voice = pickMale(lang);
-          utterance.lang = lang;
-          utterance.pitch = 0.8;
-          utterance.rate = 0.95;
-          if (voice) utterance.voice = voice;
-        } catch (_error) { /* ignore */ }
+        if (window.__khNativeSpeaking) return nativeSpeak(utterance);
+        const text = utterance && utterance.text ? String(utterance.text) : "";
+        if (text.trim()) {
+          speakEdge(text, utterance.lang);
+          return;
+        }
         return nativeSpeak(utterance);
       };
       synth.__khMaleWrapped = true;
