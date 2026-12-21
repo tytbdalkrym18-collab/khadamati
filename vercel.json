@@ -21,6 +21,9 @@
     },
     "api/marketplace/summary.js": {
       "maxDuration": 60
+    },
+    "api/ai-guard/warnings.js": {
+      "maxDuration": 60
     }
   },
   "headers": [
