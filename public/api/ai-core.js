@@ -615,7 +615,7 @@ async function callPollinations(messages) {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify({
-      model: "openai",
+      model: "openai-fast",
       messages,
       temperature: 0.7,
       max_tokens: 520,
@@ -825,11 +825,20 @@ async function callDarkC0de(messages, timeoutMs) {
    not require a card or an API key. Requests are asynchronous, so the
    function polls briefly while the mobile connection stays alive. */
 const HORDE_MODELS = {
-  quality: "koboldcpp/RPBizkit-Gemma4-v2-26B-A4B",
-  arabic: "koboldcpp/debug-Gemma-4-E2B-it-ARA-Abliterated.i1",
-  fast: "koboldcpp/Apertus-v1.5-8B",
-  alt: "koboldcpp/Gemma-4-E4B-it-Ultra-Uncensored-Heretic",
+  quality: "MiMo-V2.6-Distill-Qwen-9B",
+  arabic: "MiMo-V2.6-Distill-Qwen-9B",
+  fast: "koboldcpp/Llama-3.2-3B-Instruct",
+  alt: "koboldcpp/Llama-3.2-3B-Instruct",
 };
+const HORDE_POOL = [
+  "MiMo-V2.6-Distill-Qwen-9B",
+  "koboldcpp/Llama-3.2-3B-Instruct",
+  "koboldcpp/RPBizkit-Gemma4-v2-26B-A4B",
+  "koboldcpp/Gemma-4-E4B-it",
+  "koboldcpp/L3-8B-Stheno-v3.2",
+  "koboldcpp/mini-magnum-12b-v1.1",
+  "koboldcpp/Rocinante-X-12B",
+];
 
 function hordePrompt(messages) {
   const system = messages
@@ -935,7 +944,7 @@ async function callAIHordeResult(messages, timeoutMs, models) {
 }
 
 async function callAIHorde(messages, timeoutMs, model) {
-  const result = await callAIHordeResult(messages, timeoutMs, [model]);
+  const result = await callAIHordeResult(messages, timeoutMs, model === HORDE_MODELS.quality || model === HORDE_MODELS.arabic || model === HORDE_MODELS.fast ? HORDE_POOL : [model]);
   return result.text;
 }
 
@@ -949,14 +958,14 @@ function hordeLane(id, model, timeout) {
    limit, unlike firing three separate jobs. */
 async function callHordeBest(messages, timeoutMs, context) {
   const validate = typeof context === "function" ? context : context && context.validate;
-  const budget = Math.min(Number(timeoutMs) || 50000, 50000);
+  const budget = Math.min(Number(timeoutMs) || 30000, 30000);
   const started = Date.now();
-  const qualityPromise = callAIHordeResult(messages, Math.min(budget, 38000), [HORDE_MODELS.quality])
+  const qualityPromise = callAIHordeResult(messages, Math.min(budget, 24000), HORDE_POOL)
     .then((result) => ({ result, provider: "ai-horde-26b" }))
     .catch(() => null);
   const early = await Promise.race([
     qualityPromise,
-    sleep(8000).then(() => null),
+    sleep(6000).then(() => null),
   ]);
   if (early && early.result && early.result.text && (!validate || validate(early.result.text))) {
     return { text: early.result.text, provider: early.provider, model: early.result.model };
@@ -967,7 +976,7 @@ async function callHordeBest(messages, timeoutMs, context) {
     error.noRetry = true;
     throw error;
   }
-  const fallbackPromise = callAIHordeResult(messages, remaining, [HORDE_MODELS.arabic, HORDE_MODELS.alt, HORDE_MODELS.fast])
+  const fallbackPromise = callAIHordeResult(messages, remaining, HORDE_POOL)
     .then((result) => ({ result, provider: "ai-horde-fallback" }))
     .catch(() => null);
   const quality = await qualityPromise;
@@ -979,8 +988,12 @@ async function callHordeBest(messages, timeoutMs, context) {
     return { text: fallback.result.text, provider: fallback.provider, model: fallback.result.model };
   }
   const error = new Error("AI Horde returned no acceptable answer");
-  error.noRetry = true;
   throw error;
+}
+
+async function callHordeFast(messages, timeoutMs) {
+  const result = await callAIHordeResult(messages, timeoutMs, HORDE_POOL);
+  return { text: result.text, provider: "ai-horde-fast", model: result.model };
 }
 
 function freeProviderPlan() {
@@ -988,13 +1001,14 @@ function freeProviderPlan() {
   // its queue can take 30–70s; putting it first used to consume the full
   // serverless deadline before any other provider had a chance to answer.
   return [
-    { id: "ai-horde-pool", model: HORDE_MODELS.quality, call: callHordeBest, timeout: 50000 },
-    { id: "pollinations", model: "openai", call: callPollinations, timeout: 8000 },
-    { id: "llm7", model: "mistral-Nemo-Instruct-2407", call: callLlm7, timeout: 7000 },
-    { id: "opencode-zen", model: "deepseek-v4.1-flash-free", call: callOpenCodeZen, timeout: 5000 },
-    { id: "huggingface-space", model: "llama-2-7b", call: callHfSpace, timeout: 6000 },
-    { id: "llama3-space", model: "llama-3.1-8b", call: callLlama3Space, timeout: 6000 },
-    { id: "darkc0de", model: "xortron-free", call: callDarkC0de, timeout: 8000 },
+    { id: "ai-horde-pool", model: HORDE_MODELS.quality, call: callHordeBest, timeout: 30000 },
+    { id: "ai-horde-fast", model: HORDE_MODELS.fast, call: callHordeFast, timeout: 20000 },
+    { id: "darkc0de", model: "xortron-free", call: callDarkC0de, timeout: 18000 },
+    { id: "pollinations", model: "openai-fast", call: callPollinations, timeout: 6000 },
+    { id: "llm7", model: "mistral-Nemo-Instruct-2407", call: callLlm7, timeout: 5000 },
+    { id: "opencode-zen", model: "deepseek-v4.1-flash-free", call: callOpenCodeZen, timeout: 4000 },
+    { id: "huggingface-space", model: "llama-2-7b", call: callHfSpace, timeout: 5000 },
+    { id: "llama3-space", model: "llama-3.1-8b", call: callLlama3Space, timeout: 5000 },
   ];
 }
 
