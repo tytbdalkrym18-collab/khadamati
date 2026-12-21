@@ -93,12 +93,14 @@
     cameraButton.addEventListener("click", () => {
       if (state.busy) return;
       setStatus("باش نحل التمرين، نحتاج نصور الورقة بالكاميرا. التطبيق يطلب الإذن غير كي تضغط، والصورة تستعمل غير لحل التمرين.");
+      try { tools.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (_error) { /* ignore */ }
       try { cameraInput.value = ""; } catch (_error) { /* ignore */ }
       cameraInput.click();
     });
     galleryButton.addEventListener("click", () => {
       if (state.busy) return;
       setStatus("اختار صورة التمرين من التيليفون، ونضغطوها قبل ما نرسلوها.");
+      try { tools.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (_error) { /* ignore */ }
       try { galleryInput.value = ""; } catch (_error) { /* ignore */ }
       galleryInput.click();
     });

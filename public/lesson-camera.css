@@ -1,4 +1,7 @@
 /* Lessons camera: large, touch-friendly controls that stay in normal flow. */
+[data-kh-lesson-tools],
+[data-kh-lesson-preview],
+[data-kh-lesson-result] { scroll-margin-bottom: 96px; }
 [data-kh-lesson-tools] {
   display: flex;
   flex-wrap: wrap;
