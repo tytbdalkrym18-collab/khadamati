@@ -954,9 +954,9 @@ function hordeLane(id, model, timeout) {
    limit, unlike firing three separate jobs. */
 async function callHordeBest(messages, timeoutMs, context) {
   const validate = typeof context === "function" ? context : context && context.validate;
-  const budget = Math.min(Number(timeoutMs) || 30000, 30000);
+  const budget = Math.min(Number(timeoutMs) || 18000, 18000);
   const started = Date.now();
-  const qualityPromise = callAIHordeResult(messages, Math.min(budget, 24000), HORDE_POOL)
+  const qualityPromise = callAIHordeResult(messages, Math.min(budget, 16000), HORDE_POOL)
     .then((result) => ({ result, provider: "ai-horde-26b" }))
     .catch(() => null);
   const early = await Promise.race([
@@ -997,9 +997,9 @@ function freeProviderPlan() {
   // its queue can take 30–70s; putting it first used to consume the full
   // serverless deadline before any other provider had a chance to answer.
   return [
-    { id: "ai-horde-pool", model: HORDE_MODELS.quality, call: callHordeBest, timeout: 30000 },
-    { id: "ai-horde-fast", model: HORDE_MODELS.fast, call: callHordeFast, timeout: 20000 },
-    { id: "darkc0de", model: "xortron-free", call: callDarkC0de, timeout: 18000 },
+    { id: "ai-horde-pool", model: HORDE_MODELS.quality, call: callHordeBest, timeout: 18000 },
+    { id: "ai-horde-fast", model: HORDE_MODELS.fast, call: callHordeFast, timeout: 8000 },
+    { id: "darkc0de", model: "xortron-free", call: callDarkC0de, timeout: 24000 },
     { id: "pollinations", model: "openai-fast", call: callPollinations, timeout: 6000 },
     { id: "llm7", model: "mistral-Nemo-Instruct-2407", call: callLlm7, timeout: 5000 },
     { id: "opencode-zen", model: "deepseek-v4.1-flash-free", call: callOpenCodeZen, timeout: 4000 },
@@ -1032,6 +1032,10 @@ function cleanModelReply(raw) {
     .replace(/^\s*(?:الرد|الجواب)\s*[:：]\s*/u, "")
     .replace(/^\s*(?:بالطبع|بكل تأكيد|حسناً|حسنا|طبعاً)[،,!.\s]*/u, "")
     .trim();
+  if (value && !/[.!؟?…]$/.test(value)) {
+    const cut = Math.max(value.lastIndexOf("."), value.lastIndexOf("؟"), value.lastIndexOf("?"), value.lastIndexOf("!"));
+    if (cut > 40) value = value.slice(0, cut + 1).trim();
+  }
   // Some small models echo a role label after a line break.
   value = value.replace(/\n\s*(?:assistant|system|user|المساعد|المستخدم|النظام)\s*[:：]\s*/gi, "\n");
   return value;
