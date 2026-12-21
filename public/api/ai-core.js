@@ -863,7 +863,7 @@ async function callAIHordeResult(messages, timeoutMs, models) {
       body: JSON.stringify({
         prompt: hordePrompt(messages),
         params: {
-          max_length: 650,
+          max_length: 1000,
           max_context_length: 4096,
           temperature: 0.45,
           top_p: 0.9,
