@@ -799,3 +799,36 @@ header.topbar [class*="bg-white"] {
     height: 17px !important;
   }
 }
+
+/* Bottom navigation: full glyph height on every phone, no clipped labels. */
+@media (max-width: 767px) {
+  .khadamati-bottom-nav {
+    min-height: 86px !important;
+    padding: 7px 2px calc(10px + var(--kh-safe)) !important;
+  }
+  .khadamati-bottom-nav a {
+    gap: 2px !important;
+    font-size: 10px !important;
+    line-height: 1.5 !important;
+    padding: 2px 1px !important;
+  }
+  .khadamati-bottom-nav a svg {
+    width: 19px !important;
+    height: 19px !important;
+  }
+  body {
+    padding-bottom: calc(96px + var(--kh-safe)) !important;
+  }
+  .has-bottom-nav {
+    padding-bottom: calc(146px + var(--kh-safe)) !important;
+  }
+}
+@media (max-width: 359px) {
+  .khadamati-bottom-nav {
+    min-height: 88px !important;
+  }
+  .khadamati-bottom-nav a {
+    font-size: 8.5px !important;
+    line-height: 1.5 !important;
+  }
+}
