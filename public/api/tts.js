@@ -5,10 +5,46 @@ const VOICES = [
   { voice: "ar-SA-HamedNeural", lang: "ar-SA" },
 ];
 
+const AR_ONES = ["صفر", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة"];
+const AR_TEENS = ["عشرة", "أحد عشر", "اثنا عشر", "ثلاثة عشر", "أربعة عشر", "خمسة عشر", "ستة عشر", "سبعة عشر", "ثمانية عشر", "تسعة عشر"];
+const AR_TENS = ["", "عشرة", "عشرون", "ثلاثون", "أربعون", "خمسون", "ستون", "سبعون", "ثمانون", "تسعون"];
+const AR_HUNDREDS = ["", "مئة", "مئتان", "ثلاث مئة", "أربع مئة", "خمس مئة", "ست مئة", "سبع مئة", "ثماني مئة", "تسع مئة"];
+
+function arabicNumber(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0) return String(value);
+  if (n < 10) return AR_ONES[n];
+  if (n < 20) return AR_TEENS[n - 10];
+  if (n < 100) {
+    const rest = n % 10;
+    return AR_TENS[Math.floor(n / 10)] + (rest ? " و" + AR_ONES[rest] : "");
+  }
+  if (n < 1000) {
+    const rest = n % 100;
+    return AR_HUNDREDS[Math.floor(n / 100)] + (rest ? " و" + arabicNumber(rest) : "");
+  }
+  if (n < 10000) {
+    const thousands = Math.floor(n / 1000);
+    const rest = n % 1000;
+    const head = thousands === 1 ? "ألف" : thousands === 2 ? "ألفان" : AR_ONES[thousands] + " آلاف";
+    return head + (rest ? " و" + arabicNumber(rest) : "");
+  }
+  return String(value).split("").map((digit) => AR_ONES[Number(digit)] || "").join(" ");
+}
+
+function numbersToWords(value) {
+  return String(value).replace(/\d+/g, (match) => {
+    if (match.length > 4 || (match.length > 1 && match[0] === "0")) {
+      return match.split("").map((digit) => AR_ONES[Number(digit)] || "").join(" ");
+    }
+    return arabicNumber(Number(match));
+  });
+}
+
 function cleanSpeech(value) {
-  return String(value || "")
+  return numbersToWords(String(value || ""))
     .replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/gu, " ")
-    .replace(/[«»*_`#]/g, " ")
+    .replace(/[«»*_`#<>&]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 900);
