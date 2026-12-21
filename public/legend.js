@@ -74,7 +74,7 @@
 
   function appGuideAnswer(text) {
     const q = String(text || "").toLowerCase();
-    const isApp = /(خدماتي|تطبيق|حسابي|حريف|حرفي|حرفيين|زبون|حجز|احجز|سعر|أسعار|بقداش|شحال|ثمن|دولة|دول|بلاد|عملة|أدرار|ادرار|ولاية|دفع|ندفع|تسجيل|نسجل|إنشاء حساب|انشاء حساب|لوحة|إدارة|الحوانات|حانوت|نظم وقتي|نظام الحماية|لغة|لغات|police|language|langue|idioma|lingua|sprache|country|price|booking|register|account|payment|craftsman|artisan|shop|adrar|currency|contact|تواصل|اتصال)/i.test(q);
+    const isApp = /(خدماتي|تطبيق|حسابي|حريف|حرفي|حرفيين|حارفي|زبون|حجز|احجز|سعر|أسعار|بقداش|شحال|ثمن|دولة|دول|بلاد|عملة|أدرار|ادرار|ولاية|دفع|ندفع|تسجيل|نسجل|إنشاء حساب|انشاء حساب|لوحة|إدارة|الحوانات|حانوت|نظم وقتي|نظام الحماية|لغة|لغات|police|language|langue|idioma|lingua|sprache|country|price|booking|register|account|payment|craftsman|artisan|shop|adrar|currency|contact|تواصل|اتصال)/i.test(q);
     if (!isApp) return "";
     const langCode = lang();
     const table = GUIDE[langCode] || GUIDE.en;
@@ -84,7 +84,7 @@
     if (/(مشكل|مشكلة|problem|problème|probleme|problema|sorun)/i.test(q) && !/(تطبيق|حجز|حساب|دفع|حريف|حرفي|تسجيل|خدمة|app|booking|account|payment|register|service)/i.test(q)) return "";
     if (/(لوحة|إدارة|admin|administrator)/i.test(q)) return ask("admin");
     if (/(نسجل|نسجّل|تسجيل|سجّل|سجل|إنشاء حساب|انشاء حساب|حساب جديد|register|signup|sign up|inscription|inscrire|kayıt|kayit|registr|devenir artisan|compte artisan|hacerme artesano|registrarme como artesano|handwerker werden|diventare artigiano|tornar-me profissional|usta olmak)/i.test(q)) {
-      if (/(حريف|حرفي|مهني|artisan|craftsman|worker|handwerker|usta|prestataire)/i.test(q)) return ask("worker");
+      if (/(حريف|حرفي|حرفيين|حارفي|مهني|artisan|craftsman|worker|handwerker|usta|prestataire)/i.test(q)) return ask("worker");
       return ask("customer");
     }
     if (/(تسجيل الدخول|دخول|login|sign in|connexion|entrar|iniciar sesión)/i.test(q) && /(حساب|account|compte|cuenta|hesap)/i.test(q)) return ask("login");
