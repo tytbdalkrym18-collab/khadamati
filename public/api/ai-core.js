@@ -30,10 +30,10 @@ const APP_CONTEXT = `حقائق تطبيق خدماتي المؤكدة (استع
 - نظم وقتي: من «نظم وقتي» تضيف وقتاً، وتختار الصلاة أو العمل أو الراحة، والتطبيق يذكّرك بالصوت.
 - الحماية Police AI: من «نظام الحماية» تتحقق من الحرفيين، تقرأ نصائح الأمان، وتبلّغ على حساب مشبوه. النظام يرصد الحسابات المزيفة والمشابهة والدخول من مكان غريب.
 - لوحة الإدارة منفصلة، ولا تُذكر كلمة مرورها أبداً.
-- «مساعد الدروس» منفصل، وموجود في صفحة الذكاء الاصطناعي أو بطاقته في الرئيسية.`;
+- الدروس والتمارين تُحل مباشرة في نفس المحادثة، بخطوات وأرقام واضحة، بلا تحويل إلى بطاقة أخرى.`;
 
 const BAD_RE = /(?:^|\b)(fuck|shit|bitch|bastard|asshole|sex|porn|nude|rape|drugs?|cocaine|heroin|weapon|bomb|kill|murder|steal|rob|hack|scam|fraud|cheat)(?:\b|$)|(?:قحب|شرموط|زبي|طيز|سكس|(?:^|[\s،,.!?])عري(?:[\s،,.!?]|$)|اغتصاب|مخدرات|كوكايين|هيروين|سلاح|قنبلة|قتل|اقتل|سرق|سرقة|نهب|اختراق|هاك|(?:^|[\s،,.!?])نصب(?:[\s،,.!?]|$)|احتيال|(?:^|[\s،,.!?])غش(?:[\s،,.!?]|$)|انتحار|ننتحر|نقتل|عنف|تهديد|شتم|(?:^|[\s،,.!?])سب(?:[\s،,.!?]|$))/i;
-const PRIVATE_RE = /(?:admin|administrator|password|passwd|token|api[ -]?key|secret|private key|كلمة\s*(?:ال)?سر|باسورد|رمز\s*(?:ال)?دخول|أسرار|مفاتيح|توكن)/i;
+const PRIVATE_RE = /(?:password|passwd|passcode|token|api[ -]?key|secret|private key|كلمة\s*(?:ال)?(?:سر|مرور)|كلمةالسر|باسورد|رمز\s*(?:ال)?دخول|أسرار|مفاتيح|توكن|(?:admin|administrator|المسؤول|الإدارة)\s*(?:password|pass|secret|token|كلمة|رمز))/i;
 
 const AI_CACHE_TTL_MS = 5 * 60 * 1000;
 const AI_CACHE_LIMIT = 80;
@@ -372,13 +372,8 @@ function appAnswer(question, history) {
   }
   if (intent === "lessons") {
     return {
-      reply: [
-        intro,
-        "مساعد الدروس موجود في نفس صفحة الذكاء الاصطناعي.",
-        "اضغط زر «حل الدروس والتمارين»، واكتب التمرين بالأرقام، وهو يحلّه معاك خطوة بخطوة.",
-        "أنا هنا نعاونك في الصوالح الإيجابية: الوقت، الصلاة، الصحة، الدراسة، الخدمة، والعائلة.",
-      ].filter(Boolean).join("\n"),
-      speech: "مساعدُ الدروسِ موجودٌ في نفسِ صفحةِ الذكاءِ الاصطناعيِّ. اضغطْ زرَّ حلِّ الدروسِ والتمارينِ، واكتبِ التمرينَ بالأرقامِ. وأنا هنا لمساعدتِكَ في الأمورِ الإيجابيةِ.",
+      reply: "الدروس والتمارين نحلّها مباشرة هنا: اكتب المعطيات والأرقام، ونبدأ بالمعادلة أو القاعدة ثم النتيجة خطوة بخطوة.",
+      speech: "الدروسُ والتمارينُ نحلُّها مباشرةً هنا. اكتبِ المعطياتِ والأرقامَ، ونبدأُ بالمعادلةِ أو القاعدةِ ثم النتيجةِ خطوةً بخطوةٍ.",
     };
   }
   return {
@@ -394,7 +389,7 @@ function appAnswer(question, history) {
 
 function refusal() {
   return {
-    reply: "هذي ما نقدرش نعاونك فيها، بصح نقدر نعاونك في حاجة مليحة. تحب نحكيو على تنظيم الوقت، الصلاة، الدراسة، الخدمة، ولا العائلة؟",
+    reply: "ما نقدرش نساعدك في هذي، بصح نقدر نعاونك في حاجة مليحة. تحب نحكيو على تنظيم الوقت، الصلاة، الدراسة، الخدمة، ولا العائلة؟",
     speech: "هذي ما نقدرش نعاونُكَ فيها، لكنْ أستطيعُ مساعدتَكَ في أمرٍ مفيدٍ. هل نتحدثُ عن تنظيمِ الوقتِ، أو الصلاةِ، أو الدراسةِ، أو العملِ، أو العائلةِ؟",
     refused: true,
   };
@@ -1185,6 +1180,7 @@ const APP_GUIDE = {
     worker: "باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «حسابي» في الشريط السفلي. ٢) اضغط «إنشاء حساب»، وعمّر الاسم الكامل، البريد الإلكتروني، وكلمة المرور. ٣) بعد الدخول افتح «حسابي» ← «ملفي المهني». ٤) اختار «التسجيل كحرفي» أو «حساب حرفي». ٥) عمّر رقم الهاتف، الدولة، الولاية/المدينة، المهنة، السعر، واتساب، والوصف، وزيد صورة إذا حبيت. ٦) وافق على الشروط واضغط «تسجيل خدمتي». ٧) أول دخول فقط تدفع مبلغاً صغيراً واحداً (عادة 100 دج) إذا فعّل المسؤول الدفع. ٨) بعد الدفع يظهر حسابك في البحث ويشتغل الذكاء الاصطناعي؛ وإذا ما دفعتش يبقى مخفي.",
     customer: "باش تسجّل كزبون، والمجاني 100%: ١) اضغط «حسابي». ٢) «إنشاء حساب». ٣) اختار «زبون». ٤) اكتب الاسم ورقم الهاتف. ٥) أكّد. ما تدفعش أي حاجة.",
     booking: "باش تحجز: ١) اختار الحرفي من الرئيسية أو من «الحرفيين» أو استعمل البحث. ٢) اضغط «احجز الآن». ٣) عمّر الاسم، الهاتف، العنوان، التاريخ، والوقت. ٤) اضغط «تأكيد الحجز». ٥) يوصلك رقم متابعة. الحجز مجاني للزبون.",
+    problem: "إذا عندك مشكل مع حرفي: ١) راسل الحرفي على واتساب ووضّح المشكل بالتفصيل. ٢) إذا ما وصلتش لحل، افتح «الحماية / Police AI» وقدّم بلاغاً: اسم الحرفي، رقمه، ووصف المشكل مع صورة إذا أمكن. ٣) ما تدفعش كامل المبلغ قبل ما تكمل الخدمة. ٤) إذا كان الحرفي مزيّفاً أو حسابه مشابه، أبلغنا باش نحظروه وننبهو الحرفيين.",
     price: "كل حرفي يكتب سعره في ملفه. الأمثلة في التطبيق تبدأ من حوالي 1800 دج، والسعر النهائي تتفق عليه مع الحرفي قبل الخدمة. الزبون ما يدفعش للتطبيق.",
     country: "خدماتي يدعم كل الدول والعملات، والجزائر أولاً. أدرار تظهر فقط داخل الجزائر. بدّل الدولة من زر الدولة في الأعلى، والعملة تتبدّل معاها. اللغة من إعدادات اللغة.",
     search: "باش تلقى حرفي: استعمل خانة البحث في الرئيسية، أو افتح «الحرفيين» واختار المهنة والمدينة. اضغط على الحرفي باش تشوف ملفه وتقييمه، وبعدها «احجز الآن».",
@@ -1202,6 +1198,7 @@ const APP_GUIDE = {
     worker: "Pour devenir artisan : 1) «حسابي» en bas. 2) «إنشاء حساب» : nom complet, e-mail et mot de passe. 3) Après connexion, ouvrez «حسابي» puis «ملفي المهني». 4) Choisissez «التسجيل كحرفي» / compte artisan. 5) Remplissez téléphone, pays, wilaya/ville, métier, prix, WhatsApp, description et photo si vous voulez. 6) Acceptez les conditions puis «تسجيل خدمتي». 7) Un seul petit paiement à la première connexion (100 DA en général) si l’admin active le paiement. 8) Sans paiement, le compte reste masqué et l’IA ne s’active pas.",
     customer: "Inscription client 100% gratuite : 1) «حسابي». 2) «إنشاء حساب». 3) Choisissez «زبون». 4) Nom et téléphone. 5) Confirmez. Aucun paiement.",
     booking: "Pour réserver : 1) Choisissez l’artisan depuis l’accueil, «الحرفيين» ou la recherche. 2) «احجز الآن». 3) Nom, téléphone, adresse, date et heure. 4) «تأكيد الحجز». 5) Vous recevez un numéro de suivi. La réservation est gratuite.",
+    problem: "En cas de problème avec un artisan : 1) Contactez-le sur WhatsApp et expliquez clairement. 2) Sans solution, ouvrez « Protection / Police AI » et signalez : nom, numéro et description, avec photo si possible. 3) Ne payez pas tout avant la fin du service. 4) Signalez tout profil faux ou dupliqué pour que nous le bloquions.",
     price: "Chaque artisan fixe son prix dans son profil. Les exemples commencent à 1800 DA, et le prix final se confirme avant la prestation. Le client ne paie pas l’application.",
     country: "Khadamati prend en charge tous les pays et devises, l’Algérie en premier. Adrar apparaît uniquement en Algérie. Changez le pays avec le bouton en haut ; la devise suit. La langue se règle dans les paramètres.",
     search: "Pour trouver un artisan : utilisez la recherche de l’accueil, ou «الحرفيين» et filtrez par métier et ville. Ouvrez le profil et les avis, puis «احجز الآن».",
@@ -1219,6 +1216,7 @@ const APP_GUIDE = {
     worker: "To register as a craftsman: 1) Tap «حسابي» in the bottom bar. 2) Tap «إنشاء حساب»: full name, email and password. 3) After signing in, open «حسابي» then «ملفي المهني». 4) Choose «التسجيل كحرفي» / craftsman account. 5) Fill phone, country, wilaya/city, craft, price, WhatsApp, description and an optional photo. 6) Accept the terms and tap «تسجيل خدمتي». 7) Only the first entry has one small payment (usually 100 DZD) if the admin enables it. 8) After payment your profile appears in search and AI works; without payment it stays hidden.",
     customer: "Customer registration is 100% free: 1) «حسابي». 2) «إنشاء حساب». 3) Choose «زبون». 4) Name and phone. 5) Confirm. No payment.",
     booking: "To book: 1) Choose the craftsman from Home, «الحرفيين» or search. 2) Tap «احجز الآن». 3) Enter name, phone, address, date and time. 4) Tap «تأكيد الحجز». 5) You receive a tracking number. Booking is free for the customer.",
+    problem: "If you have a problem with a craftsman: 1) Contact them on WhatsApp and explain clearly. 2) If unresolved, open “Protection / Police AI” and report: name, phone and description, with a photo if possible. 3) Never pay in full before the job is done. 4) Report fake or duplicate profiles so we can block them.",
     price: "Each craftsman sets the price in his profile. Examples start from about 1800 DZD, and you agree the final price before the service. The customer does not pay the app.",
     country: "Khadamati supports all countries and currencies, Algeria first. Adrar appears inside Algeria only. Change the country from the top button; the currency follows. Language is in settings.",
     search: "To find a craftsman: use the Home search, or open «الحرفيين» and filter by craft and city. Open the profile and reviews, then tap «احجز الآن».",
@@ -1242,7 +1240,10 @@ function appGuideAnswer(question, language = "ar") {
   const table = APP_GUIDE[code] || APP_GUIDE.en;
   const ask = (key) => table[key] || APP_GUIDE.en[key];
   if (/(خلفية|خلفيات|background|fond|fondo)/i.test(q)) return "";
-  if (/(مشكل|مشكلة|problem|problème|probleme|problema|sorun)/i.test(q) && !/(تطبيق|حجز|حساب|دفع|حريف|حرفي|تسجيل|خدمة|app|booking|account|payment|register|service)/i.test(q)) return "";
+  const hasProblem = /(مشكل|مشكلة|problem|problème|probleme|problema|sorun)/i.test(q);
+  const hasAppTopic = /(تطبيق|حجز|حساب|دفع|حريف|حرفي|تسجيل|خدمة|app|booking|account|payment|register|service|artisan|craftsman)/i.test(q);
+  if (hasProblem && hasAppTopic) return ask("problem");
+  if (hasProblem) return "";
   if (/(لوحة|إدارة|admin|administrator)/i.test(q)) return ask("admin");
   if (/(نسجل|نسجّل|تسجيل|سجّل|سجل|إنشاء حساب|انشاء حساب|حساب جديد|نولي حريف|نولي حرفي|ولّي حريف|نصبح حريف|حريف جديد|register|signup|sign up|inscription|inscrire|kayıt|kayit|registr|devenir artisan|compte artisan|hacerme artesano|registrarme como artesano|handwerker werden|diventare artigiano|tornar-me profissional|usta olmak)/i.test(q)) {
     if (/(حريف|حرفي|مهني|artisan|craftsman|worker|handwerker|usta|prestataire)/i.test(q)) return ask("worker");
@@ -1309,6 +1310,71 @@ function solveLinearEquation(raw) {
   }
   return null;
 }
+function pythagorasAnswer(raw, language = "ar") {
+  const q = latinDigits(raw).replace(/[−–—]/g, "-").replace(/،/g, ",");
+  const tripleMatch = q.match(/\b(\d{1,3})\s*[-–]\s*(\d{1,3})\s*[-–]\s*(\d{1,3})\b/);
+  if (!tripleMatch && !/(فيثاغور|بيتاغور|فيتاغور|pythagor|hypotenus|الوتر|وتر|مثلث\s*قائم|right\s*triangle|triangle\s*rectangle)/i.test(q)) return null;
+  const nums = tripleMatch
+    ? tripleMatch.slice(1, 4).map((v) => Number(v))
+    : (q.match(/-?\d+(?:[.,]\d+)?/g) || []).map((v) => Number(String(v).replace(",", "."))).filter((v) => Number.isFinite(v) && v > 0);
+  const ar = String(language || "ar").toLowerCase().startsWith("ar");
+  const fr = String(language || "").toLowerCase().startsWith("fr");
+  const say = (a, b, c) => (ar
+    ? `المعطيات: a = ${numberText(a)}، b = ${numberText(b)}، والوتر c = ${numberText(c)}.\n1) نطبق نظرية فيثاغورس: a² + b² = c².\n2) نعوض: ${numberText(a)}² + ${numberText(b)}² = ${numberText(c)}².\n3) نحسب المربعات: ${numberText(a * a)} + ${numberText(b * b)} = ${numberText(c * c)}.\n4) نجمع: ${numberText(a * a + b * b)} = ${numberText(c * c)}.\n5) نأخذ الجذر التربيعي: c = √${numberText(c * c)} = ${numberText(c)}.\nالنتيجة: الوتر = ${numberText(c)}.`
+    : fr
+      ? `Données : a = ${numberText(a)}, b = ${numberText(b)}, hypoténuse c = ${numberText(c)}.\n1) Théorème de Pythagore : a² + b² = c².\n2) On remplace : ${numberText(a)}² + ${numberText(b)}² = ${numberText(c)}².\n3) On calcule : ${numberText(a * a)} + ${numberText(b * b)} = ${numberText(c * c)}.\n4) On additionne : ${numberText(a * a + b * b)} = ${numberText(c * c)}.\n5) Racine carrée : c = √${numberText(c * c)} = ${numberText(c)}.\nRésultat : hypoténuse = ${numberText(c)}.`
+      : `Given: a = ${numberText(a)}, b = ${numberText(b)}, hypotenuse c = ${numberText(c)}.\n1) Pythagoras: a² + b² = c².\n2) Substitute: ${numberText(a)}² + ${numberText(b)}² = ${numberText(c)}².\n3) Squares: ${numberText(a * a)} + ${numberText(b * b)} = ${numberText(c * c)}.\n4) Sum: ${numberText(a * a + b * b)} = ${numberText(c * c)}.\n5) Square root: c = √${numberText(c * c)} = ${numberText(c)}.\nAnswer: hypotenuse = ${numberText(c)}.`);
+  const missing = (a, c) => {
+    const b = Math.sqrt(c * c - a * a);
+    if (!Number.isFinite(b) || b <= 0) return null;
+    return ar
+      ? `المعطيات: الوتر c = ${numberText(c)}، والضلع a = ${numberText(a)}. المطلوب الضلع b.\n1) من a² + b² = c² نجد b² = c² − a².\n2) نعوض: b² = ${numberText(c)}² − ${numberText(a)}² = ${numberText(c * c)} − ${numberText(a * a)} = ${numberText(c * c - a * a)}.\n3) b = √${numberText(c * c - a * a)} = ${numberText(b)}.\nالنتيجة: الضلع الناقص = ${numberText(b)}.`
+      : fr
+        ? `Données : hypoténuse c = ${numberText(c)}, côté a = ${numberText(a)}. On cherche b.\n1) b² = c² − a².\n2) b² = ${numberText(c)}² − ${numberText(a)}² = ${numberText(c * c)} − ${numberText(a * a)} = ${numberText(c * c - a * a)}.\n3) b = √${numberText(c * c - a * a)} = ${numberText(b)}.\nRésultat : côté manquant = ${numberText(b)}.`
+        : `Given: hypotenuse c = ${numberText(c)}, side a = ${numberText(a)}. Find b.\n1) b² = c² − a².\n2) b² = ${numberText(c)}² − ${numberText(a)}² = ${numberText(c * c)} − ${numberText(a * a)} = ${numberText(c * c - a * a)}.\n3) b = √${numberText(c * c - a * a)} = ${numberText(b)}.\nAnswer: missing side = ${numberText(b)}.`;
+  };
+  if (!nums.length) {
+    const reply = ar
+      ? "نظرية فيثاغورس تخص المثلث القائم فقط: الضلعان القصيران a و b، والوتر c هو الضلع المقابل للزاوية القائمة. القاعدة: a² + b² = c².\nمثال خطوة بخطوة: 3 و 4 هما الضلعان، إذن c² = 3² + 4² = 9 + 16 = 25، والجذر التربيعي 25 هو 5.\nإذن الوتر = 5.\nإذا عندك أرقام، اكتبهم (مثلاً: مثلث 6 و 8 احسب الوتر) ونحلهم بأرقامك."
+      : fr
+        ? "Le théorème de Pythagore concerne le triangle rectangle : a et b sont les deux côtés de l’angle droit, c est l’hypoténuse opposée à l’angle droit. Règle : a² + b² = c².\nExemple : 3 et 4 donnent c² = 3² + 4² = 9 + 16 = 25, donc c = 5.\nEnvoyez vos nombres (ex. triangle 6 et 8, calcule l’hypoténuse) et je calcule avec vos valeurs."
+        : "Pythagoras applies to a right triangle: a and b are the legs, c is the hypotenuse opposite the right angle. Rule: a² + b² = c².\nExample: 3 and 4 give c² = 3² + 4² = 9 + 16 = 25, so c = 5.\nSend your numbers (e.g. triangle 6 and 8, find the hypotenuse) and I will solve with them.";
+    return { reply, speech: toSpeech(reply), provider: "lesson-pythagoras", refused: false, language: ar ? "ar" : (fr ? "fr" : "en") };
+  }
+  const roleHyp = q.match(/(?:الوتر|hypotenuse)\s*(?:=|:|هو|يساوي|est|is)?\s*(-?\d+(?:[.,]\d+)?)/i);
+  const hypValue = roleHyp ? Number(String(roleHyp[1]).replace(",", ".")) : null;
+  let reply = "";
+  if (hypValue && nums.length >= 2) {
+    const other = nums.find((n) => n !== hypValue);
+    if (other && hypValue > other) reply = missing(other, hypValue) || "";
+  }
+  if (!reply && nums.length >= 3) {
+    const sorted = nums.slice(0, 3).sort((a, b) => a - b);
+    const [a, b, c] = sorted;
+    if (Math.abs(a * a + b * b - c * c) < 1e-6) {
+      reply = ar
+        ? `المعطيات: 3 أضلاع ${numberText(a)}، ${numberText(b)}، ${numberText(c)}.\n1) نتحقق: ${numberText(a)}² + ${numberText(b)}² = ${numberText(a * a)} + ${numberText(b * b)} = ${numberText(a * a + b * b)}.\n2) و ${numberText(c)}² = ${numberText(c * c)}.\n3) بما أن ${numberText(a * a + b * b)} = ${numberText(c * c)}، إذن المثلث قائم والوتر هو ${numberText(c)}.\nالنتيجة: الوتر = ${numberText(c)}.`
+        : fr
+          ? `Données : côtés ${numberText(a)}, ${numberText(b)}, ${numberText(c)}.\n1) Vérification : ${numberText(a)}² + ${numberText(b)}² = ${numberText(a * a)} + ${numberText(b * b)} = ${numberText(a * a + b * b)}.\n2) Et ${numberText(c)}² = ${numberText(c * c)}.\n3) Comme ${numberText(a * a + b * b)} = ${numberText(c * c)}, le triangle est rectangle et l’hypoténuse est ${numberText(c)}.\nRésultat : hypoténuse = ${numberText(c)}.`
+          : `Given sides ${numberText(a)}, ${numberText(b)}, ${numberText(c)}.\n1) Check: ${numberText(a)}² + ${numberText(b)}² = ${numberText(a * a)} + ${numberText(b * b)} = ${numberText(a * a + b * b)}.\n2) ${numberText(c)}² = ${numberText(c * c)}.\n3) Since ${numberText(a * a + b * b)} = ${numberText(c * c)}, it is a right triangle and the hypotenuse is ${numberText(c)}.\nAnswer: hypotenuse = ${numberText(c)}.`;
+    } else {
+      reply = ar
+        ? `المعطيات: ${numberText(a)}، ${numberText(b)}، ${numberText(c)}.\n1) نطبق فيثاغورس: a² + b² = c².\n2) ${numberText(a)}² + ${numberText(b)}² = ${numberText(a * a + b * b)}، بينما ${numberText(c)}² = ${numberText(c * c)}.\n3) النتيجتان ما متساويتاش، إذن هذي الأضلاع ما تشكلش مثلثاً قائماً.\nإذا كان الوتر هو ${numberText(c)}، الضلع الناقص يحسب بـ b = √(c² − a²).`
+        : fr
+          ? `Données : ${numberText(a)}, ${numberText(b)}, ${numberText(c)}.\n1) Pythagore : a² + b² = c².\n2) ${numberText(a)}² + ${numberText(b)}² = ${numberText(a * a + b * b)}, alors que ${numberText(c)}² = ${numberText(c * c)}.\n3) Les résultats ne sont pas égaux : ces côtés ne forment pas un triangle rectangle.`
+          : `Given ${numberText(a)}, ${numberText(b)}, ${numberText(c)}.\n1) Pythagoras: a² + b² = c².\n2) ${numberText(a)}² + ${numberText(b)}² = ${numberText(a * a + b * b)}, while ${numberText(c)}² = ${numberText(c * c)}.\n3) They are not equal, so these sides do not form a right triangle.`;
+    }
+  }
+  if (!reply && nums.length >= 2) {
+    const a = nums[0];
+    const b = nums[1];
+    const c = Math.sqrt(a * a + b * b);
+    if (Number.isFinite(c)) reply = say(a, b, c);
+  }
+  if (!reply) return null;
+  return { reply, speech: toSpeech(reply), provider: "lesson-pythagoras", refused: false, language: ar ? "ar" : (fr ? "fr" : "en") };
+}
+
 function lessonMessages(text, language) {
   const system = [
     "أنت مساعد الدروس والتمارين في تطبيق خدماتي.",
@@ -1324,13 +1390,15 @@ function lessonMessages(text, language) {
     { role: "user", content: `نص التمرين من الصورة:\n${String(text || "").slice(0, 3000)}\n\nحل التمرين الآن خطوة بخطوة، واكتب النتيجة النهائية في سطر واضح.` },
   ];
 }
-const LESSON_INTENT_RE = /(درس|دروس|تمرين|تمارين|معادلة|رياضيات|فيزياء|علوم|امتحان|تعلم|كورس|اشرح|فسر|احسب|أحسب|حل\s|حلّ|lesson|course|homework|equation|math|physics|science|exam|learn|study|devoir|cours|leçon|lecon|explique|explica|explain|erkläre|erklare|spiega|açıkla|acikla|theor|pythagore|algebra|geometr|grammar|history|photosynthesis|fotosintesis|fotosynthese|fotosintesi|fotosíntese|fotosentez|matemática|matematica|ecuación|ecuacion|physik|gleichung|matematik|denklem|equação)/i;
+const LESSON_INTENT_RE = /(درس|دروس|تمرين|تمارين|معادلة|رياضيات|فيزياء|علوم|امتحان|تعلم|كورس|اشرح|فسر|احسب|أحسب|حل\s|حلّ|فيثاغور|بيتاغور|فيتاغور|الوتر|وتر|مثلث|هندسة|lesson|course|homework|equation|math|physics|science|exam|learn|study|devoir|cours|leçon|lecon|explique|explica|explain|erkläre|erklare|spiega|açıkla|acikla|theor|pythagore|pythagoras|hypotenuse|triangle|algebra|geometr|grammar|history|photosynthesis|fotosintesis|fotosynthese|fotosintesi|fotosíntese|fotosentez|matemática|matematica|ecuación|ecuacion|physik|gleichung|matematik|denklem|equação)/i;
 function looksLikeLesson(text) {
   const q = String(text || "");
-  return LESSON_INTENT_RE.test(q) || /[0-9]\s*[xX]\s*[+\-]/.test(q) || /[0-9]\s*[=]\s*[0-9xX]/.test(q);
+  return LESSON_INTENT_RE.test(q) || /[0-9]\s*[xX]\s*[+\-]/.test(q) || /[0-9]\s*[=]\s*[0-9xX]/.test(q) || /\b\d{1,3}\s*[-–]\s*\d{1,3}\s*[-–]\s*\d{1,3}\b/.test(q);
 }
 
 async function solveLessonText(text, language, budgetMs = 45000) {
+  const pythagoras = pythagorasAnswer(text, language);
+  if (pythagoras) return pythagoras;
   const math = solveLinearEquation(text);
   if (math) return math;
   const lessonText = lessonMessages(text, language);
@@ -1475,9 +1543,15 @@ async function runAIUncached({ question, messages = [], language = "ar", previou
   if (exactApp) {
     return { reply: exactApp, speech: toSpeech(exactApp), provider: "app-guide", refused: false, language: answerLanguage };
   }
-  if (mode === "lessons" && looksLikeLesson(q)) {
+  if (looksLikeLesson(q)) {
     const lesson = await solveLessonText(q, answerLanguage, Math.max(8000, Math.min(45000, deadline - Date.now() - 1000)));
     if (lesson) return lesson;
+  }
+  // Exact, correct answers for common positive/religious questions come before
+  // free models so a model typo can never change the facts.
+  const exactPositive = positiveGuideAnswer(q, answerLanguage);
+  if (exactPositive) {
+    return { reply: exactPositive, speech: toSpeech(exactPositive), provider: "builtin-guide", refused: false, language: answerLanguage };
   }
   const hint = appPromptHint(q);
   const externalMessages = [

@@ -698,6 +698,11 @@
       tr: { title: "Khadamati asistanı", sub: "Usta, rezervasyon, kayıt veya hizmet hakkında sorun." },
       pt: { title: "Assistente Khadamati", sub: "Pergunte sobre profissional, reserva, registro ou serviço." },
     }[lang()] || { title: "مساعد خدماتي", sub: "اسأل عن حرفي، حجز، تسجيل، أو أي خدمة." };
+    const marketCopy = {
+      ar: { shops: "الحوانيت", shopsSub: "تسوّق من حوانيت الجزائر.", cart: "سلة الطلبات", cartSub: "راجع سلعك وأكّد الطلب.", orders: "طلباتي", ordersSub: "تابع طلباتك وحالتها." },
+      fr: { shops: "Boutiques", shopsSub: "Achetez dans les boutiques algériennes.", cart: "Panier", cartSub: "Vérifiez vos articles et confirmez.", orders: "Mes commandes", ordersSub: "Suivez vos commandes." },
+      en: { shops: "Shops", shopsSub: "Shop from Algerian stores.", cart: "Cart", cartSub: "Review items and confirm your order.", orders: "My orders", ordersSub: "Track your orders and status." },
+    }[lang()] || { shops: "الحوانيت", shopsSub: "تسوّق من حوانيت الجزائر.", cart: "سلة الطلبات", cartSub: "راجع سلعك وأكّد الطلب.", orders: "طلباتي", ordersSub: "تابع طلباتك وحالتها." };
     const section = document.createElement("section");
     section.id = "khadamati-account-tools";
     section.dataset.lang = lang();
@@ -710,6 +715,9 @@
         <a class="k-card" href="/ai-helper"><strong>${copy.ai}</strong><span>${copy.aiSub}</span></a>
         <button type="button" class="k-card k-assistant" data-kh-open-assistant><strong>${assistantCopy.title}</strong><span>${assistantCopy.sub}</span></button>
         <a class="k-card" href="/police-ai"><strong>${copy.police}</strong><span>${copy.policeSub}</span></a>
+        <a class="k-card" href="/shops"><strong>${marketCopy.shops}</strong><span>${marketCopy.shopsSub}</span></a>
+        <a class="k-card" href="/cart"><strong>${marketCopy.cart}</strong><span>${marketCopy.cartSub}</span></a>
+        <a class="k-card" href="/my-orders"><strong>${marketCopy.orders}</strong><span>${marketCopy.ordersSub}</span></a>
         <a class="k-card k-admin" href="/admin/"><strong>${copy.admin}</strong><span>${copy.adminSub}</span></a>
       </div>
       <div class="k-voice">
@@ -932,6 +940,200 @@
     } catch { /* observer unavailable */ }
   }
 
+
+  /* ------------------------- professional additions ------------------------- */
+  function ensureNetworkBanner() {
+    let banner = document.getElementById("kh-network-banner");
+    if (banner) return banner;
+    banner = document.createElement("div");
+    banner.id = "kh-network-banner";
+    banner.className = "kh-network-banner";
+    banner.setAttribute("role", "status");
+    banner.innerHTML = '<span>ما عندكش إنترنت. التطبيق يخدم بالمعطيات المحفوظة.</span><button type="button" class="kh-network-retry">إعادة المحاولة</button>';
+    banner.querySelector("button")?.addEventListener("click", () => location.reload());
+    document.body.append(banner);
+    return banner;
+  }
+  function armNetworkStatus() {
+    const show = () => ensureNetworkBanner().classList.add("show");
+    const hide = () => ensureNetworkBanner().classList.remove("show");
+    window.addEventListener("offline", show);
+    window.addEventListener("online", () => {
+      hide();
+      const note = document.createElement("div");
+      note.className = "kh-online-toast";
+      note.textContent = "رجع الإنترنت ✅";
+      document.body.append(note);
+      setTimeout(() => note.remove(), 2600);
+    });
+    // navigator.onLine can be wrong in some mobile browsers; confirm with a
+    // real request before showing an offline banner over the page.
+    setTimeout(async () => {
+      if (navigator.onLine !== false) return;
+      try {
+        const response = await fetch("/api/healthz", { cache: "no-store" });
+        if (response.ok) hide(); else show();
+      } catch { show(); }
+    }, 1500);
+  }
+
+  function timeReminderSlots() {
+    try {
+      const list = JSON.parse(localStorage.getItem("khadamati.slots") || "[]");
+      return Array.isArray(list) ? list.filter((s) => s && s.time) : [];
+    } catch { return []; }
+  }
+  function reminderPanel() {
+    if (location.pathname !== "/time-organizer") return;
+    if (document.getElementById("khadamati-time-reminders")) return;
+    const main = document.querySelector("main") || document.querySelector("h1")?.parentElement;
+    if (!main) return;
+    const panel = document.createElement("section");
+    panel.id = "khadamati-time-reminders";
+    panel.className = "kh-reminder-panel";
+    panel.innerHTML = '<div><strong>تذكير صوتي يومي</strong><p>التطبيق يذكّرك بصوت راجل في نفس الوقت كل يوم، حتى إذا كان الشاشة مطفية (مع إذن الإشعارات).</p></div><div class="kh-reminder-actions"><button type="button" data-kh-enable-notify>🔔 تفعيل الإشعارات</button><button type="button" data-kh-test-reminder>🔊 تجربة الصوت</button></div>';
+    const first = main.querySelector("h1, h2");
+    if (first && first.parentElement) first.parentElement.insertBefore(panel, first.nextSibling);
+    else main.prepend(panel);
+    panel.querySelector("[data-kh-enable-notify]")?.addEventListener("click", async () => {
+      try {
+        if (!("Notification" in window)) { speak("الإشعارات غير مدعومة في هذا المتصفح، بصح التذكير الصوتي يخدم وانت فاتح التطبيق."); return; }
+        const permission = await Notification.requestPermission();
+        speak(permission === "granted" ? "تم تفعيل الإشعارات. راح نذكّرك في وقتك." : "ما تمش تفعيل الإشعارات. تقدر تفعّلها من إعدادات المتصفح.");
+      } catch { speak("ما قدرتش نفعّل الإشعارات. التذكير الصوتي يخدم وانت فاتح التطبيق."); }
+    });
+    panel.querySelector("[data-kh-test-reminder]")?.addEventListener("click", () => {
+      const slots = timeReminderSlots();
+      speak(slots.length ? `تذكير: ${slots[0].title || "وقتك"}` : "تذكير: أضف وقتاً أولاً باش نذكّرك بيه.");
+    });
+  }
+  function armTimeReminders() {
+    reminderPanel();
+    const fired = new Set();
+    const check = () => {
+      reminderPanel();
+      const now = new Date();
+      const hhmm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+      const day = now.toISOString().slice(0, 10);
+      for (const slot of timeReminderSlots()) {
+        if (slot.enabled === false) continue;
+        const key = day + "|" + slot.time + "|" + (slot.title || "");
+        if (slot.time !== hhmm || fired.has(key)) continue;
+        fired.add(key);
+        const text = "تذكير: " + (slot.title || "وقتك");
+        speak(text, { force: true });
+        try {
+          if ("Notification" in window && Notification.permission === "granted") {
+            new Notification("خدماتي · تذكير", { body: slot.title || "وقتك", icon: "/icon-192.png", tag: key });
+          }
+        } catch { /* notification unavailable */ }
+      }
+    };
+    setInterval(check, 15000);
+    check();
+  }
+
+  function armPwaInstall() {
+    let deferred = null;
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      deferred = event;
+      injectInstallButton();
+    });
+    window.addEventListener("appinstalled", () => {
+      document.getElementById("kh-install-app")?.remove();
+      speak("تم تثبيت خدماتي على جهازك ✅");
+    });
+    function injectInstallButton() {
+      const tools = document.getElementById("khadamati-account-tools");
+      if (!tools || document.getElementById("kh-install-app")) return;
+      const button = document.createElement("button");
+      button.id = "kh-install-app";
+      button.type = "button";
+      button.className = "kh-install-app";
+      button.textContent = "📲 تثبيت خدماتي على الهاتف";
+      button.addEventListener("click", async () => {
+        if (!deferred) {
+          speak("من قائمة المتصفح اختار «إضافة إلى الشاشة الرئيسية» باش تثبّت خدماتي.");
+          return;
+        }
+        deferred.prompt();
+        try { await deferred.userChoice; } catch { /* ignore */ }
+        deferred = null;
+        button.remove();
+      });
+      tools.append(button);
+    }
+    setInterval(injectInstallButton, 1800);
+  }
+
+  function armWorkerSort() {
+    if (!/^\/(services|local-services)\/?$/.test(location.pathname)) return;
+    let scheduled = false;
+    const apply = () => {
+      scheduled = false;
+      const cards = Array.from(document.querySelectorAll("article.worker-card"));
+      if (!cards.length) return;
+      const grid = cards[0].parentElement;
+      if (!grid) return;
+      let bar = document.getElementById("kh-worker-sort");
+      if (!bar) {
+        bar = document.createElement("div");
+        bar.id = "kh-worker-sort";
+        bar.className = "kh-worker-sort";
+        bar.innerHTML = '<label>ترتيب الحرفيين<select data-kh-sort><option value="default">الافتراضي</option><option value="price-asc">الأقل سعراً</option><option value="price-desc">الأعلى سعراً</option><option value="rating">الأعلى تقييماً</option></select></label><label>أدنى تقييم<select data-kh-rating><option value="0">الكل</option><option value="4">4 نجوم وأكثر</option><option value="4.5">4.5 وأكثر</option></select></label>';
+        grid.parentElement.insertBefore(bar, grid);
+        bar.querySelector("[data-kh-sort]")?.addEventListener("change", schedule);
+        bar.querySelector("[data-kh-rating]")?.addEventListener("change", schedule);
+      }
+      const sort = bar.querySelector("[data-kh-sort]")?.value || "default";
+      const minRating = Number(bar.querySelector("[data-kh-rating]")?.value || 0);
+      cards.forEach((card, index) => {
+        if (!card.dataset.khOrder) card.dataset.khOrder = String(index);
+        const text = card.innerText || "";
+        const priceMatch = text.match(/([\d.,\u0660-\u0669]+)\s*د/);
+        const ratingMatch = text.match(/\b([0-5](?:[.,]\d)?)\b/);
+        const priceRaw = priceMatch ? priceMatch[1].replace(/\s/g, "").replace(/\./g, "").replace(",", ".") : "";
+        card.dataset.khPrice = String(priceRaw && Number.isFinite(Number(priceRaw)) ? Number(priceRaw) : 0);
+        card.dataset.khRating = String(ratingMatch ? Number(ratingMatch[1].replace(",", ".")) : 0);
+        card.hidden = minRating > 0 && Number(card.dataset.khRating) < minRating;
+      });
+      const sorted = cards.slice().sort((a, b) => {
+        if (sort === "price-asc") return Number(a.dataset.khPrice) - Number(b.dataset.khPrice);
+        if (sort === "price-desc") return Number(b.dataset.khPrice) - Number(a.dataset.khPrice);
+        if (sort === "rating") return Number(b.dataset.khRating) - Number(a.dataset.khRating);
+        return Number(a.dataset.khOrder) - Number(b.dataset.khOrder);
+      });
+      const current = Array.from(grid.children).filter((node) => node.matches && node.matches("article.worker-card"));
+      if (sorted.every((card, index) => current[index] === card)) return;
+      sorted.forEach((card) => grid.append(card));
+    };
+    const schedule = () => {
+      if (scheduled) return;
+      scheduled = true;
+      requestAnimationFrame(apply);
+    };
+    try { new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true }); } catch { /* ignore */ }
+    apply();
+    setInterval(apply, 2500);
+  }
+
+  function hideStray404() {
+    document.querySelectorAll("h1").forEach((heading) => {
+      if (String(heading.textContent || "").trim() === "الصفحة غير موجودة") heading.remove();
+    });
+  }
+  function fixRouteTitles() {
+    const map = {
+      "/sign-up": "إنشاء حساب · خدماتي",
+      "/sign-in": "تسجيل الدخول · خدماتي",
+      "/shops": "الحوانيت · خدماتي",
+      "/my-shop": "حانوتي · خدماتي",
+      "/support": "مساعد خدماتي · خدماتي",
+    };
+    if (map[location.pathname]) document.title = map[location.pathname];
+  }
+
   function init() {
     try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch { /* ignore */ }
     if (location.pathname === "/" && !location.hash) {
@@ -968,6 +1170,12 @@
       }, 250);
     }
     decorateBrand();
+    armNetworkStatus();
+    armTimeReminders();
+    armPwaInstall();
+    armWorkerSort();
+    hideStray404();
+    fixRouteTitles();
     armAccountTools();
     armAdminShortcut();
     injectBottomNav();
@@ -977,7 +1185,7 @@
     syncRegionSummary();
     syncProfileBrand();
     stripPageEmoji();
-    setInterval(() => { syncCountryBackground(); syncRegionButton(); refreshInjected(); stripPageEmoji(); }, 1200);
+    setInterval(() => { syncCountryBackground(); syncRegionButton(); refreshInjected(); stripPageEmoji(); hideStray404(); fixRouteTitles(); reminderPanel(); }, 1200);
   }
 
   if (document.readyState === "loading") {

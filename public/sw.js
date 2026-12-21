@@ -1,6 +1,6 @@
 // Khadamati PWA service worker.
 // Network-first for pages, cache-first for versioned static files, never cache API.
-const SW_VERSION = "khadamati-sw-2026-12-29-pwa20";
+const SW_VERSION = "khadamati-sw-2026-12-29-pwa23";
 const CACHE = "khadamati-" + SW_VERSION;
 const CORE = [
   "/",

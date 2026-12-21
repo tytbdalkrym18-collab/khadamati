@@ -213,7 +213,7 @@ const ASSISTANT_COPY = {
     appInfo: 'خدماتي تطبيق جزائري للخدمات المحلية: تلقى حرفيين قريبين منك، تشوف التقييمات، وتتواصل معاهم وتحجز بسهولة.',
     noWorkers: 'ما لقيتش حرفيين مطابقين حالياً. وسّع المدينة أو الميزانية أو التقييم، ونعاونك تلقى البديل المناسب.',
     found: 'لقيتلك {n} حرفيين جاهزين للخدمة! تقدر تحجز مع أي واحد فيهم مباشرة من هنا.',
-    blocked: 'سمحلي يا خويا، أنا هنا غير للخير والمشاكل الإيجابية. سقسيني على درس ولا مشكل إيجابي ونعاونك بكل فرح!',
+    blocked: 'ما نقدرش نساعدك في هذي، بصح نقدر نعاونك في حاجة مليحة. تحب نحكيو على تنظيم الوقت، الصلاة، الدراسة، الخدمة، ولا العائلة؟',
     lesson: 'سؤال ممتاز! قسّم الدرس إلى ثلاث خطوات بسيطة: اكتب المعطيات أولاً، طبّق القاعدة الأساسية، ثم راجع النتيجة بهدوء.',
   },
   fr: {
@@ -338,7 +338,7 @@ const POSITIVE_RE = /(مشكل|مشاكل|نفسي|حزين|قلق|طموح|هد
 const OUT_TOPIC_RE = /(weather|طقس|الطقس|politics|سياسة|election|انتخابات|sport|رياضة|football|كرة|recipe|وصفة|capital|عاصمة|crypto|bitcoin|stock|بورصة|write\s+(code|a\s+poem)|برمجة|poem|شعر|movie|فيلم|music|أغنية|اغنية|translate|ترجمة|news|أخبار|اخبار)/i;
 const SERVICE_RE = /(khadamati|خدماتي|حرفي|حرفيين|artisan|worker|plumber|plomb|electrician|electr|handyman|technician|سباك|سبّاك|كهرب|clim|تكييف|menuis|نجار|coiff|حلاق|lavage|غسيل|livraison|توصيل|dépannage|depannage|تصليح|booking|حجز|service|خدمة|prix|سعر|ville|مدينة|job|عمل|طلب|help|مساعد|ساعدني)/i;
 const SERVICE_INTENT_RE = /(خدماتي|حرفي|حرفيين|مهني|سباك|سبّاك|كهرب|تكييف|حلاق|نجار|غسيل|تصليح|توصيل|حجز|احجز|أحجز|سعر|أسعار|بقداش|بشحال|شحال|ثمن|دولة|دول|بلد|حساب|تسجيل|نسجل|نسجّل|سجّل|سجل|دفع|فلوس|واتساب|تواصل|وقت|مواعيد|خلفية|صوت|لغة|حانوت|حوانيت|متجر|تاجر|سلعة|منتج|khadamati|worker|craftsman|artisan|plumber|electrician|booking|book|price|country|account|register|sign|payment|contact|time|background|voice|language|shop|store|boutique|product|service|prestataire|devis|prix|réserver|reservation|inscription|compte|pays|paiement|temps|fond|voix|langue|cliente|client|customer|kunde|müşteri|musteri)/i;
-const LESSON_RE = /(درس|دروس|تمرين|تمارين|معادلة|رياضيات|فيزياء|علوم|امتحان|تعلم|lesson|course|homework|equation|math|physics|science|exam|learn|study|devoir|cours|leçon|lecon|explique|explica|explain|erkläre|erklare|spiega|açıkla|acikla|théor|theor|pythagore|algebra|geometr|grammar|history|fotosíntesis|fotosintesis|photosynthesis|fotosynthese|fotosintesi|fotosíntese|fotosentez|matemática|matematica|ecuación|ecuacion|physik|gleichung|matematik|denklem|matemática|equação)/i;
+const LESSON_RE = /(درس|دروس|تمرين|تمارين|معادلة|رياضيات|فيزياء|علوم|امتحان|تعلم|اشرح|فسر|احسب|أحسب|فيثاغور|بيتاغور|فيتاغور|الوتر|مثلث|هندسة|lesson|course|homework|equation|math|physics|science|exam|learn|study|devoir|cours|leçon|lecon|explique|explica|explain|erkläre|erklare|spiega|açıkla|acikla|théor|theor|pythagore|pythagoras|hypotenuse|triangle|algebra|geometr|grammar|history|fotosíntesis|fotosintesis|photosynthesis|fotosynthese|fotosintesi|fotosíntese|fotosentez|matemática|matematica|ecuación|ecuacion|physik|gleichung|matematik|denklem|matemática|equação)/i;
 function copyFor(lang) { return ASSISTANT_COPY[normalizeLanguage(lang, 'ar')] || ASSISTANT_COPY.en; }
 function hasSecretRequest(text) { return SECRET_RE.test(String(text || '')); }
 function isOutOfScope(text, mode) {
@@ -958,6 +958,28 @@ export async function handler(event) {
     const budgetDzd = typeof body.budgetDzd === 'number' && body.budgetDzd > 0 ? body.budgetDzd : null;
     const minimumRating = typeof body.minimumRating === 'number' ? body.minimumRating : 0;
     const rejected = Array.isArray(body.rejectedWorkerIds) ? body.rejectedWorkerIds : [];
+
+    if (LESSON_RE.test(lastUser) || body.mode === 'lessons' || /[0-9]\s*[xX]\s*[+\-]/.test(lastUser) || /\b\d{1,3}\s*[-–]\s*\d{1,3}\s*[-–]\s*\d{1,3}\b/.test(lastUser)) {
+      const lessonResult = await runAI({
+        question: lastUser,
+        messages,
+        language,
+        previousAnswers: [],
+        mode: 'lessons',
+      });
+      return json(200, {
+        reply: lessonResult.reply,
+        speech: lessonResult.speech,
+        language: lessonResult.language || language,
+        refused: !!lessonResult.refused,
+        provider: lessonResult.provider,
+        category: '',
+        city: '',
+        budgetDzd: null,
+        minimumRating: 0,
+        candidates: [],
+      });
+    }
 
     if (hasSecretRequest(lastUser)) {
       return json(200, { reply: copy.secret, language, refused: true, category: '', city: '', budgetDzd: null, minimumRating: 0, candidates: [] });
@@ -1863,7 +1885,7 @@ const SUPPORT_EXTRA = {
     workerIntro: "هاذو الحرفيين المتوفرين حالياً:",
     priceIntro: "الأسعار تبدأ من {min} دج، وتختلف حسب الخدمة والمدينة. الحجز مجاني للعميل، وتدفع للحرفي مباشرة بعد الاتفاق.",
     problem: "نشكرك على ثقتك 🌟 كل مشكل له حل: ١) قسّم المشكل لأجزاء صغيرة. ٢) ابدأ بالجزء اللي تقدر عليه اليوم. ٣) اطلب المساعدة من شخص تثق فيه. ٤) خُد نفس وقدّم خطوة صغيرة كل يوم. انت أقوى مما تظن 👏",
-    lesson: "الدروس والتمارين والمسائل عند «مساعد الدروس» 📚 — اضغط على بطاقته في الرئيسية أو صفحة الذكاء الاصطناعي، واكتب التمرين بالأرقام وهو يحلّه معاك خطوة بخطوة.",
+    lesson: "اكتب التمرين أو السؤال كامل بالأرقام، وأنا نحلّه معاك خطوة بخطوة هنا مباشرة: المعطيات، القاعدة، الحساب، والنتيجة النهائية. إذا كانت صورة، استعمل زر الكاميرا في صفحة الذكاء الاصطناعي.",
   },
   fr: {
     country: `Khadamati prend en charge ${COUNTRIES.length} pays et ${new Set(COUNTRIES.map((c) => c.currency)).size} devises. Appuyez sur le bouton pays en haut (drapeau / devise), choisissez votre pays : la devise et la langue se mettent à jour.`,

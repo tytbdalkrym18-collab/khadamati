@@ -171,15 +171,12 @@ const KB = {
     },
     encourage: "انت في الطريق الصحيح، بعزيمتك توصل 👏",
     refuse: [
-      "نعتذر 🙏 ما نقدرش نعاون في هذي الحاجة، بصح راني هنا باش نعاونك في الخير.",
+      "ما نقدرش نساعدك في هذي، بصح نقدر نعاونك في حاجة مليحة.",
+      "نقترحلك موضوع مفيد: تنظيم الوقت، الصلاة، الدراسة، الخدمة، ولا العائلة.",
       "نقدر نعاونك: نلقاو حرفي، نحلّو درس، ننظّمو وقتك، ولا نصيحة إيجابية لحياتك.",
       "قولي واش تحتاج ونكون معاك.",
     ],
     clarify: (text) => `ما فهمتش قصدك بالضبط من «${text}». وضّحلي أكثر: تقصد سباك، كهربائي، تكييف؟ ولا تحب نحسبلك سعر، ولا نشرحلك كيفاش تحجز؟`,
-    pointLesson: [
-      "الدروس عند «مساعد الدروس» 📚",
-      "اضغط على الزر تاع «مساعد الدروس» جنب هذا الزر، ونحل معاك التمرين خطوة بخطوة.",
-    ],
     pointApp: [
       "الحرفيين والحجز عند «مساعد خدماتي» 🤝",
       "اضغط على زر «مساعد خدماتي» ونقترحلك أحسن حرفي، ونجاوبك على الأسعار والحجز.",
@@ -302,10 +299,6 @@ const KB = {
       "Dites-moi ce dont vous avez besoin, je suis avec vous.",
     ],
     clarify: (text) => `Je n'ai pas bien saisi « ${text} ». Précisez : plombier, électricien, climatisation ? Ou voulez-vous un prix, ou savoir comment réserver ?`,
-    pointLesson: [
-      "Les cours, c'est avec « l'assistant des cours » 📚",
-      "Appuyez sur le bouton « Assistant Cours » à côté de ce bouton et je résous l'exercice pas à pas.",
-    ],
     pointApp: [
       "Les artisans et la réservation, c'est avec « l'assistant Khadamati » 🤝",
       "Appuyez sur « Assistant Khadamati » : je vous propose le meilleur artisan et je réponds sur les prix et la réservation.",
@@ -428,10 +421,6 @@ const KB = {
       "Tell me what you need and I'm with you.",
     ],
     clarify: (text) => `I did not quite catch “${text}”. Tell me more: plumber, electrician, air conditioning? Or do you want a price, or how to book?`,
-    pointLesson: [
-      "Lessons are with the “Lessons Assistant” 📚",
-      "Tap the “Lessons Assistant” button next to this one and I will solve the exercise step by step.",
-    ],
     pointApp: [
       "Craftsmen and booking are with the “Khadamati Assistant” 🤝",
       "Tap “Khadamati Assistant” and I will suggest the best craftsman and answer about prices and booking.",
@@ -602,9 +591,73 @@ function make(kind, messages, workerId, category) {
   };
 }
 
+// Solve Pythagoras directly, including a missing side and the 3-4-5 example.
+function solvePythagoras(text, lang) {
+  const q = String(text || "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[−–—]/g, "-");
+  if (!/(فيثاغور|بيتاغور|فيتاغور|pythagor|hypotenus|الوتر|وتر|مثلث\s*قائم|right\s*triangle)/i.test(q)) return null;
+  const nums = (q.match(/-?\d+(?:[.,]\d+)?/g) || []).map((v) => Number(String(v).replace(",", "."))).filter((v) => Number.isFinite(v) && v > 0);
+  const n = (v) => String(Math.round(v * 10000) / 10000);
+  const ar = lang === "ar";
+  const fr = lang === "fr";
+  if (!nums.length) {
+    if (ar) return [
+      "نظرية فيثاغورس تخص المثلث القائم فقط: الضلعان القصيران a و b، والوتر c مقابل الزاوية القائمة.",
+      "القاعدة: a² + b² = c².",
+      "مثال 3-4-5 خطوة بخطوة: 3² + 4² = 9 + 16 = 25، والجذر التربيعي 25 هو 5، إذن الوتر = 5.",
+      "اكتب أرقامك (مثلاً: مثلث 6 و 8 احسب الوتر) ونحل بأرقامك.",
+    ];
+    if (fr) return [
+      "Le théorème de Pythagore concerne le triangle rectangle : a et b sont les côtés de l’angle droit, c est l’hypoténuse.",
+      "Règle : a² + b² = c².",
+      "Exemple 3-4-5 : 3² + 4² = 9 + 16 = 25, racine carrée = 5, donc l’hypoténuse = 5.",
+      "Envoyez vos nombres (ex. triangle 6 et 8, calcule l’hypoténuse).",
+    ];
+    return [
+      "Pythagoras applies to a right triangle: a and b are the legs, c is the hypotenuse opposite the right angle.",
+      "Rule: a² + b² = c².",
+      "Example 3-4-5: 3² + 4² = 9 + 16 = 25, square root = 5, so hypotenuse = 5.",
+      "Send your numbers (e.g. triangle 6 and 8, find the hypotenuse).",
+    ];
+  }
+  const hypMatch = q.match(/(?:الوتر|hypotenuse)\s*(?:=|:|هو|يساوي|is|est)?\s*(-?\d+(?:[.,]\d+)?)/i);
+  const hyp = hypMatch ? Number(String(hypMatch[1]).replace(",", ".")) : null;
+  if (hyp && nums.length >= 2) {
+    const a = nums.find((v) => v !== hyp);
+    if (a && hyp > a) {
+      const b = Math.sqrt(hyp * hyp - a * a);
+      if (Number.isFinite(b)) {
+        if (ar) return ["المعطيات: الوتر c = " + n(hyp) + "، والضلع a = " + n(a) + ".", "1) b² = c² − a² = " + n(hyp) + "² − " + n(a) + "² = " + n(hyp * hyp - a * a) + ".", "2) b = √" + n(hyp * hyp - a * a) + " = " + n(b) + ".", "النتيجة: الضلع الناقص = " + n(b) + "."];
+        if (fr) return ["Données : hypoténuse c = " + n(hyp) + ", côté a = " + n(a) + ".", "1) b² = c² − a² = " + n(hyp * hyp - a * a) + ".", "2) b = √" + n(hyp * hyp - a * a) + " = " + n(b) + ".", "Résultat : côté manquant = " + n(b) + "."];
+        return ["Given: hypotenuse c = " + n(hyp) + ", side a = " + n(a) + ".", "1) b² = c² − a² = " + n(hyp * hyp - a * a) + ".", "2) b = √" + n(hyp * hyp - a * a) + " = " + n(b) + ".", "Answer: missing side = " + n(b) + "."];
+      }
+    }
+  }
+  if (nums.length >= 3) {
+    const [a, b, c] = nums.slice(0, 3).sort((x, y) => x - y);
+    if (Math.abs(a * a + b * b - c * c) < 1e-6) {
+      if (ar) return ["نتحقق من الأضلاع " + n(a) + " و " + n(b) + " و " + n(c) + ":", "1) " + n(a) + "² + " + n(b) + "² = " + n(a * a) + " + " + n(b * b) + " = " + n(a * a + b * b) + ".", "2) " + n(c) + "² = " + n(c * c) + ".", "3) المجموع يساوي مربع أكبر ضلع، إذن المثلث قائم والوتر = " + n(c) + "."];
+      if (fr) return ["Vérification des côtés " + n(a) + ", " + n(b) + ", " + n(c) + " :", n(a) + "² + " + n(b) + "² = " + n(a * a + b * b) + " et " + n(c) + "² = " + n(c * c) + ".", "Le triangle est rectangle, hypoténuse = " + n(c) + "."];
+      return ["Check sides " + n(a) + ", " + n(b) + ", " + n(c) + ":", n(a) + "² + " + n(b) + "² = " + n(a * a + b * b) + " and " + n(c) + "² = " + n(c * c) + ".", "It is a right triangle, hypotenuse = " + n(c) + "."];
+    }
+  }
+  if (nums.length >= 2) {
+    const a = nums[0];
+    const b = nums[1];
+    const c = Math.sqrt(a * a + b * b);
+    if (Number.isFinite(c)) {
+      if (ar) return ["المعطيات: a = " + n(a) + "، b = " + n(b) + ".", "1) نطبق: a² + b² = c².", "2) نعوض: " + n(a) + "² + " + n(b) + "² = " + n(a * a) + " + " + n(b * b) + " = " + n(a * a + b * b) + ".", "3) c = √" + n(a * a + b * b) + " = " + n(c) + ".", "النتيجة: الوتر = " + n(c) + "."];
+      if (fr) return ["Données : a = " + n(a) + ", b = " + n(b) + ".", "a² + b² = " + n(a * a + b * b) + ", donc c = √" + n(a * a + b * b) + " = " + n(c) + ".", "Résultat : hypoténuse = " + n(c) + "."];
+      return ["Given: a = " + n(a) + ", b = " + n(b) + ".", "a² + b² = " + n(a * a + b * b) + ", so c = √" + n(a * a + b * b) + " = " + n(c) + ".", "Answer: hypotenuse = " + n(c) + "."];
+    }
+  }
+  return null;
+}
+
 // Solve a numeric exercise / linear equation step by step (returns steps array, or null).
 function solveLesson(text, lang) {
   const q = String(text || "").trim();
+  const pythagoras = solvePythagoras(q, lang);
+  if (pythagoras) return pythagoras;
 
   const eq = q.match(/(-?\d*)\s*[xX]\s*([+\-])\s*(\d+)\s*=\s*(-?\d+)/);
   if (eq) {
@@ -735,8 +788,10 @@ export function buildAssistantReply(text, ctx = {}) {
     return make("life", [...(K.life[topic] || K.life.generic), K.encourage], null, contextCategory);
   }
 
-  // 9) a lesson / exercise -> this assistant is ONLY for the app; point to the Lessons Assistant.
-  if (solveLesson(text, lang) || isLesson(q)) return make("point", K.pointLesson, null, contextCategory);
+  // 9) a lesson / exercise -> solve it directly here, never redirect to another card.
+  const solvedHere = solveLesson(text, lang);
+  if (solvedHere) return make("lesson", [...solvedHere, K.lessonFollowup], null, contextCategory);
+  if (isLesson(q)) return make("lesson", [...K.mathExample, K.lessonFollowup], null, contextCategory);
 
   // 10) "find another one" -> a DIFFERENT worker from the previous suggestion.
   if (isFindAnother(q)) {

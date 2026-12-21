@@ -10,7 +10,8 @@
     orders: "khadamati.shop-orders.v1",
     session: "khadamati.shop-session.v1",
     seed: "khadamati.shops.seeded.v1",
-    customer: "khadamati.shop-customer.v1"
+    customer: "khadamati.shop-customer.v1",
+    cart: "khadamati.shop-cart.v1"
   };
   const state = {
     routeKey: "",
@@ -22,6 +23,7 @@
     logoDraft: "",
     orderOpen: false,
     orderSuccess: null,
+    cartSuccess: null,
     confirm: null,
     needsRender: false,
     toastTimer: 0
@@ -70,6 +72,18 @@
   function getShops() { ensureDemo(); const list = read(KEYS.shops, []); return Array.isArray(list) ? list : []; }
   function getProducts() { ensureDemo(); const list = read(KEYS.products, []); return Array.isArray(list) ? list : []; }
   function getOrders() { const list = read(KEYS.orders, []); return Array.isArray(list) ? list : []; }
+  function getCart() { const list = read(KEYS.cart, []); return Array.isArray(list) ? list.filter(function (item) { return item && item.id && Number(item.quantity) > 0; }) : []; }
+  function saveCart(list) { write(KEYS.cart, Array.isArray(list) ? list : []); }
+  function cartCount() { return getCart().reduce(function (sum, item) { return sum + Number(item.quantity || 0); }, 0); }
+  function addToCart(product) {
+    const cart = getCart();
+    const found = cart.find(function (item) { return item.id === product.id; });
+    if (found) found.quantity = Math.min(Number(product.quantity || 99), Number(found.quantity || 1) + 1);
+    else cart.unshift({ id: product.id, quantity: 1 });
+    saveCart(cart);
+    toast("تزادت للسلة 🛒", "ok");
+    requestRender();
+  }
   function saveShops(list) { write(KEYS.shops, list); }
   function saveProducts(list) { write(KEYS.products, list); }
   function saveOrders(list) { write(KEYS.orders, list); }
@@ -270,6 +284,8 @@
     const path = location.pathname.replace(/\/+$/, "") || "/";
     if (path === "/shops") return { key: "shops", view: "shops" };
     if (path === "/my-shop") return { key: "seller", view: "seller" };
+    if (path === "/cart") return { key: "cart", view: "cart" };
+    if (path === "/my-orders") return { key: "orders", view: "orders" };
     let m = path.match(/^\/shops\/([^/]+)\/product\/([^/]+)$/);
     if (m) return { key: path, view: "product", shopId: decodeURIComponent(m[1]), productId: decodeURIComponent(m[2]) };
     m = path.match(/^\/shops\/([^/]+)$/);
@@ -315,12 +331,13 @@
     const isSeller = info.view === "seller";
     const isProduct = info.view === "product";
     const isShop = info.view === "shop";
-    const title = isSeller ? "حانوتي" : isProduct ? "تفاصيل السلعة" : isShop ? "واجهة الحانوت" : "الحوانيت";
-    const sub = isSeller ? "إدارة حانوتك وسلعك وطلبات الزبائن" : isProduct ? "اطلب، اتصل، أو راسل التاجر" : isShop ? "واجهة الحانوت والمنتجات" : "سوق الحوانيت في خدماتي";
+    const title = isSeller ? "حانوتي" : isProduct ? "تفاصيل السلعة" : isShop ? "واجهة الحانوت" : info.view === "cart" ? "سلة الطلبات" : info.view === "orders" ? "طلباتي" : "الحوانيت";
+    const sub = isSeller ? "إدارة حانوتك وسلعك وطلبات الزبائن" : isProduct ? "اطلب، اتصل، أو راسل التاجر" : isShop ? "واجهة الحانوت والمنتجات" : info.view === "cart" ? "راجع سلعك وأكّد الطلب" : info.view === "orders" ? "طلباتك وحالة كل طلب" : "سوق الحوانيت في خدماتي";
     const action = isSeller
       ? '<a href="/shops" data-khs-link class="khs-top-action">الحوانيت</a>'
       : '<a href="/my-shop" data-khs-link class="khs-top-action">حانوتي</a>';
-    return '<header class="khs-top"><button type="button" class="khs-top-back" data-khs-action="back" aria-label="رجوع">→</button><div class="khs-top-title"><strong>' + title + '</strong><small>' + sub + '</small></div>' + action + '</header>';
+    const cart = '<a href="/cart" data-khs-link class="khs-top-action">🛒 السلة (' + cartCount() + ')</a>';
+    return '<header class="khs-top"><button type="button" class="khs-top-back" data-khs-action="back" aria-label="رجوع">→</button><div class="khs-top-title"><strong>' + title + '</strong><small>' + sub + '</small></div><div class="khs-top-actions">' + cart + action + '</div></header>';
   }
   function ensurePage() {
     let page = document.getElementById("khadamati-shops-page");
@@ -339,6 +356,8 @@
     if (info.view === "shops") body = renderShops();
     else if (info.view === "shop") body = renderShop(info);
     else if (info.view === "product") body = renderProduct(info);
+    else if (info.view === "cart") body = renderCart();
+    else if (info.view === "orders") body = renderMyOrders();
     else body = renderSeller();
     page.innerHTML = topBar(info) + body + confirmMarkup();
   }
@@ -369,6 +388,7 @@
       state.logoDraft = "";
       state.orderOpen = false;
       state.orderSuccess = null;
+      state.cartSuccess = null;
       state.confirm = null;
       window.scrollTo(0, 0);
     }
@@ -376,6 +396,8 @@
     if (page.dataset.key !== info.key || state.needsRender) render(info);
     try {
       if (info.view === "seller") document.title = "حانوتي · خدماتي";
+      else if (info.view === "cart") document.title = "سلة الطلبات · خدماتي";
+      else if (info.view === "orders") document.title = "طلباتي · خدماتي";
       else if (info.view === "product") {
         const product = findProduct(info.productId);
         document.title = (product ? product.name : "السلعة") + " · خدماتي";
@@ -454,6 +476,7 @@
         '<div class="khs-product-price"><span class="khs-price">' + money(product.price) + '</span>' + (product.oldPrice ? '<span class="khs-old-price">' + money(product.oldPrice) + '</span>' : '') + '</div>' +
         '<div class="khs-product-meta">' + esc(product.category) + ' · ' + (product.soldOut || product.quantity < 1 ? "كملت" : "متوفر") + '</div>' +
         '<a class="khs-btn khs-btn-soft" href="/shops/' + encodeURIComponent(product.shopId) + '/product/' + encodeURIComponent(product.id) + '" data-khs-link>' + (product.soldOut || product.quantity < 1 ? "شوف التفاصيل" : "اطلب الآن") + '</a>' +
+        (product.soldOut || product.quantity < 1 ? '' : '<button type="button" class="khs-btn khs-btn-green" data-khs-action="add-cart" data-id="' + esc(product.id) + '">+ سلة</button>') +
       '</div></article>';
   }
 
@@ -465,7 +488,43 @@
     const customer = read(KEYS.customer, {});
     const orderPanel = state.orderSuccess ? '<div class="khs-panel"><h2>تم إرسال طلبك ✅</h2><p>رقم الطلب: <strong>' + esc(state.orderSuccess.id) + '</strong><br>التاجر راح يتواصل معاك على الهاتف. تقدر تتصل بيه مباشرة من الأزرار تحت.</p><div class="khs-actions-stack"><a class="khs-btn khs-btn-green" href="' + waHref(shop.whatsapp || shop.phone, "سلام، عندي طلب رقم " + state.orderSuccess.id) + '" target="_blank" rel="noopener">راسل التاجر على واتساب</a><a class="khs-btn khs-btn-ghost" href="' + telHref(shop.phone) + '">اتصال بالتاجر</a></div></div>' : '';
     const orderForm = state.orderOpen && available ? '<div class="khs-panel"><h2>اطلب الآن</h2><p>عمّر معلوماتك، والتاجر يتواصل معاك لتأكيد الطلب والتوصيل.</p><form class="khs-form" data-khs-form="order"><input type="hidden" name="productId" value="' + esc(product.id) + '"><input type="hidden" name="shopId" value="' + esc(shop.id) + '"><div class="khs-two"><label class="khs-field"><span>الاسم الكامل</span><input name="customerName" required autocomplete="name" value="' + esc(customer.name || "") + '" placeholder="اسمك الكامل"></label><label class="khs-field"><span>رقم الهاتف</span><input name="phone" required inputmode="tel" autocomplete="tel" value="' + esc(customer.phone || "") + '" placeholder="05xxxxxxxx"></label></div><div class="khs-two"><label class="khs-field"><span>الولاية</span><select name="wilaya" required>' + wilayaOptions(customer.wilaya || shop.wilaya) + '</select></label><label class="khs-field"><span>الكمية</span><input name="quantity" type="number" min="1" max="' + Math.max(1, Number(product.quantity)) + '" value="1" inputmode="numeric"></label></div><label class="khs-field"><span>ملاحظة (اختياري)</span><textarea name="note" placeholder="اللون، المقاس، عنوان التوصيل..."></textarea></label><p class="khs-error" data-khs-error hidden></p><div class="khs-two"><button class="khs-btn khs-btn-green" type="submit">إرسال الطلب</button><button class="khs-btn khs-btn-ghost" type="button" data-khs-action="close-order">إلغاء</button></div></form></div>' : '';
-    return '<div class="khs-wrap"><div class="khs-detail-layout"><div>' + productMedia(product, true) + '</div><div class="khs-detail-copy"><h1>' + esc(product.name) + '</h1><div class="khs-detail-price"><span class="khs-price">' + money(product.price) + '</span>' + (product.oldPrice ? '<span class="khs-old-price">' + money(product.oldPrice) + '</span>' : '') + '<span class="khs-tag ' + (available ? "green" : "orange") + '">' + (available ? "متوفر · " + Number(product.quantity) + " قطعة" : "كملت") + '</span></div><p>' + esc(product.description || "ما كاينش وصف إضافي.") + '</p><div class="khs-seller-box">' + shopLogo(shop) + '<div><strong>' + esc(shop.name) + '</strong><small>📍 ' + esc(shop.wilaya) + (shop.commune ? ' · ' + esc(shop.commune) : '') + '</small><small>التوصيل والدفع يتمان بالاتفاق مع التاجر.</small></div></div><div class="khs-actions-stack">' + (available ? '<button type="button" class="khs-btn khs-btn-green" data-khs-action="open-order">اطلب الآن</button>' : '<button type="button" class="khs-btn" disabled>كملت — غير متوفر حالياً</button>') + '<a class="khs-btn khs-btn-ghost" href="' + telHref(shop.phone) + '">اتصال</a><a class="khs-btn khs-btn-primary" href="' + waHref(shop.whatsapp || shop.phone, "سلام، مهتم بسلعة: " + product.name) + '" target="_blank" rel="noopener">واتساب</a></div></div></div>' + orderPanel + orderForm + '</div>';
+    return '<div class="khs-wrap"><div class="khs-detail-layout"><div>' + productMedia(product, true) + '</div><div class="khs-detail-copy"><h1>' + esc(product.name) + '</h1><div class="khs-detail-price"><span class="khs-price">' + money(product.price) + '</span>' + (product.oldPrice ? '<span class="khs-old-price">' + money(product.oldPrice) + '</span>' : '') + '<span class="khs-tag ' + (available ? "green" : "orange") + '">' + (available ? "متوفر · " + Number(product.quantity) + " قطعة" : "كملت") + '</span></div><p>' + esc(product.description || "ما كاينش وصف إضافي.") + '</p><div class="khs-seller-box">' + shopLogo(shop) + '<div><strong>' + esc(shop.name) + '</strong><small>📍 ' + esc(shop.wilaya) + (shop.commune ? ' · ' + esc(shop.commune) : '') + '</small><small>التوصيل والدفع يتمان بالاتفاق مع التاجر.</small></div></div><div class="khs-actions-stack">' + (available ? '<button type="button" class="khs-btn khs-btn-green" data-khs-action="open-order">اطلب الآن</button><button type="button" class="khs-btn khs-btn-primary" data-khs-action="add-cart" data-id="' + esc(product.id) + '">+ أضف للسلة</button>' : '<button type="button" class="khs-btn" disabled>كملت — غير متوفر حالياً</button>') + '<a class="khs-btn khs-btn-ghost" href="' + telHref(shop.phone) + '">اتصال</a><a class="khs-btn khs-btn-primary" href="' + waHref(shop.whatsapp || shop.phone, "سلام، مهتم بسلعة: " + product.name) + '" target="_blank" rel="noopener">واتساب</a></div></div></div>' + orderPanel + orderForm + '</div>';
+  }
+
+  function cartLines() {
+    return getCart().map(function (item) {
+      const product = findProduct(item.id);
+      const shop = product ? findShop(product.shopId) : null;
+      return product && shop ? { item: item, product: product, shop: shop } : null;
+    }).filter(Boolean);
+  }
+  function renderCart() {
+    const lines = cartLines();
+    const customer = read(KEYS.customer, {});
+    if (state.cartSuccess) {
+      return '<div class="khs-wrap"><div class="khs-panel khs-order-success"><h2>تم إرسال طلبك ✅</h2><p>طلباتك وصلت للتجار: <strong>' + esc(state.cartSuccess.ids.join("، ")) + '</strong><br>التاجر راح يتواصل معاك على الهاتف لتأكيد التوصيل والدفع.</p><div class="khs-actions-stack"><a class="khs-btn khs-btn-primary" href="/my-orders" data-khs-link>تابع طلباتي</a><a class="khs-btn khs-btn-ghost" href="/shops" data-khs-link>كمّل التسوق</a></div></div></div>';
+    }
+    if (!lines.length) {
+      return '<div class="khs-wrap"><section class="khs-hero"><p class="khs-eyebrow">سلة الطلبات</p><h1>السلة</h1></section><div class="khs-empty"><strong>السلة فارغة 🛒</strong><p>زيد سلع من الحوانيت، وبعدها أكّد الطلب من هنا.</p><a class="khs-btn khs-btn-primary" href="/shops" data-khs-link>تصفح الحوانيت</a></div></div>';
+    }
+    const total = lines.reduce(function (sum, line) { return sum + Number(line.product.price || 0) * Number(line.item.quantity || 1); }, 0);
+    const rows = lines.map(function (line) {
+      const p = line.product;
+      return '<article class="khs-cart-line"><div class="khs-row-thumb">' + (p.image ? '<img src="' + esc(p.image) + '" alt="">' : esc(productEmoji(p))) + '</div><div class="khs-row-copy"><strong>' + esc(p.name) + '</strong><small>' + esc(line.shop.name) + ' · ' + money(p.price) + '</small><div class="khs-qty"><button type="button" data-khs-action="cart-dec" data-id="' + esc(p.id) + '" aria-label="نقص">−</button><span>' + Number(line.item.quantity) + '</span><button type="button" data-khs-action="cart-inc" data-id="' + esc(p.id) + '" aria-label="زيد">+</button><button type="button" class="khs-remove" data-khs-action="cart-remove" data-id="' + esc(p.id) + '">حذف</button></div></div><strong class="khs-line-total">' + money(Number(p.price) * Number(line.item.quantity)) + '</strong></article>';
+    }).join("");
+    return '<div class="khs-wrap"><section class="khs-hero khs-cart-hero"><p class="khs-eyebrow">سلة الطلبات</p><h1>راجع سلعك</h1><p>عدّل الكميات، وبعدها عمّر معلوماتك وأكّد الطلب. الدفع والتوصيل بالاتفاق مع التاجر.</p></section><div class="khs-cart-layout"><section class="khs-panel"><h2>سلع السلة (' + lines.length + ')</h2><div class="khs-list">' + rows + '</div><div class="khs-cart-total"><span>المجموع</span><strong>' + money(total) + '</strong></div></section><section class="khs-panel"><h2>معلومات الطلب</h2><form class="khs-form" data-khs-form="cart-order"><label class="khs-field"><span>الاسم الكامل</span><input name="customerName" required autocomplete="name" value="' + esc(customer.name || "") + '" placeholder="اسمك الكامل"></label><div class="khs-two"><label class="khs-field"><span>رقم الهاتف</span><input name="phone" required inputmode="tel" autocomplete="tel" value="' + esc(customer.phone || "") + '" placeholder="05xxxxxxxx"></label><label class="khs-field"><span>الولاية</span><select name="wilaya" required>' + wilayaOptions(customer.wilaya || "") + '</select></label></div><label class="khs-field"><span>ملاحظة (اختياري)</span><textarea name="note" placeholder="عنوان التوصيل، اللون، المقاس..."></textarea></label><p class="khs-error" data-khs-error hidden></p><button class="khs-btn khs-btn-primary khs-btn-block" type="submit">تأكيد الطلب</button></form></section></div></div>';
+  }
+  function renderMyOrders() {
+    const orders = getOrders();
+    if (!orders.length) {
+      return '<div class="khs-wrap"><section class="khs-hero"><p class="khs-eyebrow">طلباتي · كل طلباتي</p><h1>طلباتي</h1></section><div class="khs-empty"><strong>ما عندكش طلبات بعد</strong><p>كي تطلب من أي حانوت، طلبك يبان هنا مع حالته.</p><a class="khs-btn khs-btn-primary" href="/shops" data-khs-link>تصفح الحوانيت</a></div></div>';
+    }
+    const cards = orders.map(function (order) {
+      const shop = findShop(order.shopId);
+      const product = findProduct(order.productId);
+      return '<article class="khs-order-card"><div class="khs-order-head"><strong>' + esc(order.productName || "طلب") + ' · ' + Number(order.quantity || 1) + ' قطعة</strong><span class="khs-tag ' + (order.status === "done" ? "green" : "orange") + '">' + (order.status === "done" ? "تم" : "جديد") + '</span></div><p>🏪 ' + esc(shop ? shop.name : "حانوت") + ' · ' + money(Number(order.quantity || 1) * Number(product ? product.price : 0)) + '<br>📅 ' + esc(String(order.createdAt || "").slice(0, 10)) + ' · 📍 ' + esc(order.wilaya || "") + '</p><div class="khs-row-actions" style="justify-content:flex-start;margin-top:6px">' + (shop ? '<a class="khs-btn khs-btn-green" href="' + waHref(shop.whatsapp || shop.phone, "سلام، بخصوص طلبي رقم " + order.id) + '" target="_blank" rel="noopener">واتساب التاجر</a><a class="khs-btn khs-btn-ghost" href="' + telHref(shop.phone) + '">اتصال</a>' : '') + (product && !product.soldOut && Number(product.quantity) > 0 ? '<button type="button" class="khs-btn khs-btn-soft" data-khs-action="reorder" data-id="' + esc(product.id) + '">أعد الطلب</button>' : '') + '</div></article>';
+    }).join("");
+    return '<div class="khs-wrap"><section class="khs-hero"><p class="khs-eyebrow">طلباتي · كل طلباتي</p><h1>طلباتي</h1><p>تابع طلباتك من الحوانيت، وحالة كل طلب. للاستفسار راسل التاجر مباشرة.</p></section><div class="khs-list">' + cards + '</div></div>';
   }
 
   function uploadBox(kind, src, label, emoji) {
@@ -567,6 +626,32 @@
     if (action === "category") { event.preventDefault(); state.category = button.getAttribute("data-category") || ""; requestRender(); return; }
     if (action === "clear-filters") { event.preventDefault(); state.search = ""; state.category = ""; requestRender(); return; }
     if (action === "open-order") { event.preventDefault(); state.orderOpen = true; state.orderSuccess = null; requestRender(); return; }
+    if (action === "add-cart") {
+      event.preventDefault();
+      const product = findProduct(id);
+      if (!product || product.soldOut || Number(product.quantity) < 1) { toast("هذي السلعة كملت.", "error"); return; }
+      addToCart(product); return;
+    }
+    if (action === "cart-inc" || action === "cart-dec" || action === "cart-remove") {
+      event.preventDefault();
+      const product = findProduct(id);
+      const cart = getCart();
+      const line = cart.find(function (item) { return item.id === id; });
+      if (!line) return;
+      if (action === "cart-remove") {
+        saveCart(cart.filter(function (item) { return item.id !== id; }));
+      } else {
+        line.quantity = action === "cart-inc" ? Math.min(Number(product ? product.quantity : 99), Number(line.quantity) + 1) : Math.max(0, Number(line.quantity) - 1);
+        saveCart(cart.filter(function (item) { return Number(item.quantity) > 0; }));
+      }
+      requestRender(); return;
+    }
+    if (action === "reorder") {
+      event.preventDefault();
+      const product = findProduct(id);
+      if (product) addToCart(product);
+      return;
+    }
     if (action === "close-order") { event.preventDefault(); state.orderOpen = false; requestRender(); return; }
     if (action === "add-product") {
       event.preventDefault();
@@ -703,6 +788,41 @@
       state.sellerView = "dashboard"; state.editingProduct = ""; state.productImage = "";
       requestRender();
       toast(editing ? "تحفظت السلعة." : "تزادت السلعة في حانوتك.", "ok");
+      return;
+    }
+    if (kind === "cart-order") {
+      const lines = cartLines();
+      if (!lines.length) { formError(form, "السلة فارغة."); return; }
+      const customerName = String(data.customerName || "").trim();
+      const phone = String(data.phone || "").trim();
+      const wilaya = String(data.wilaya || "").trim();
+      if (!customerName) { formError(form, "اكتب اسمك الكامل."); return; }
+      if (digits(phone).length < 8) { formError(form, "اكتب رقم هاتف صحيح."); return; }
+      if (!wilaya) { formError(form, "اختار الولاية."); return; }
+      const created = [];
+      const products = getProducts();
+      lines.forEach(function (line) {
+        const product = line.product;
+        if (!product || product.soldOut || Number(product.quantity) < 1) return;
+        const quantity = Math.max(1, Math.min(Number(line.item.quantity || 1), Number(product.quantity)));
+        const order = {
+          id: newId("order"), shopId: line.shop.id, productId: product.id, productName: product.name,
+          customerName: customerName, phone: phone, wilaya: wilaya, quantity: quantity,
+          note: String(data.note || "").trim(), status: "new", createdAt: new Date().toISOString()
+        };
+        created.push(order);
+        product.quantity = Math.max(0, Number(product.quantity) - quantity);
+        if (product.quantity < 1) product.soldOut = true;
+        syncOrder(order);
+      });
+      if (!created.length) { formError(form, "السلع اللي في السلة ما بقاتش متوفرة."); return; }
+      saveOrders(created.concat(getOrders()));
+      saveProducts(products);
+      write(KEYS.customer, { name: customerName, phone: phone, wilaya: wilaya });
+      saveCart([]);
+      state.cartSuccess = { ids: created.map(function (order) { return order.id; }) };
+      requestRender();
+      toast("وصل الطلب للتاجر ✅", "ok");
       return;
     }
     if (kind === "order") {

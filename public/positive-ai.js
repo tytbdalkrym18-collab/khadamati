@@ -3,7 +3,7 @@
   "use strict";
 
   // A new build must never show an old saved answer.
-  const AI_VERSION = "2026-12-29-ai16";
+  const AI_VERSION = "2026-12-29-ai19";
   try {
     const versionKey = "khadamati.ai.version";
     if (localStorage.getItem(versionKey) !== AI_VERSION) {
@@ -303,6 +303,81 @@
     return String(document.documentElement.lang || "ar").startsWith("ar") ? "ar" : String(document.documentElement.lang || "ar");
   }
 
+  function aiPage() {
+    return !!document.querySelector('[data-testid="input-ai-question"]');
+  }
+
+  function lessonsMode() {
+    const button = document.querySelector('[data-testid="button-ai-mode-lessons"]');
+    return !!button && String(button.className || "").includes("bg-[#FF6B00]");
+  }
+
+  const LESSON_LIKE = /(درس|دروس|تمرين|تمارين|معادلة|رياضيات|فيزياء|علوم|امتحان|اشرح|فسر|احسب|أحسب|حل\s|حلّ|فيثاغور|بيتاغور|فيتاغور|الوتر|وتر|مثلث|هندسة|lesson|course|homework|equation|math|physics|science|exam|learn|study|devoir|cours|leçon|lecon|explique|explica|explain|erkläre|erklare|spiega|açıkla|acikla|theor|pythagore|pythagoras|hypotenuse|triangle|algebra|geometr|grammar|history|photosynthesis|fotosintesis|fotosynthese|fotosintesi|fotosíntese|fotosentez|matemática|matematica|ecuación|ecuacion|physik|gleichung|matematik|denklem|equação)/i;
+  function lessonLike(question) {
+    return LESSON_LIKE.test(String(question || "")) || /\d\s*[xX]\s*[+\-]/.test(String(question || "")) || /\d\s*=\s*\d/.test(String(question || "")) || /\b\d{1,3}\s*[-–]\s*\d{1,3}\s*[-–]\s*\d{1,3}\b/.test(String(question || ""));
+  }
+
+  function localMathAnswer(question, language) {
+    const q = String(question || "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[−–—]/g, "-");
+    const ar = String(language || "ar").toLowerCase().startsWith("ar");
+    const n = (v) => String(Math.round(v * 10000) / 10000);
+    if (/(فيثاغور|بيتاغور|فيتاغور|pythagor|hypotenus|الوتر|وتر|مثلث\s*قائم|right\s*triangle)/i.test(q)) {
+      const nums = (q.match(/-?\d+(?:[.,]\d+)?/g) || []).map((v) => Number(String(v).replace(",", "."))).filter((v) => Number.isFinite(v) && v > 0);
+      if (!nums.length) {
+        return ar
+          ? "نظرية فيثاغورس: a² + b² = c²، حيث c هو الوتر المقابل للزاوية القائمة. مثال 3-4-5: 3² + 4² = 9 + 16 = 25، والجذر = 5، إذن الوتر 5. اكتب أرقامك ونحلهم."
+          : "Pythagoras: a² + b² = c², where c is the hypotenuse opposite the right angle. Example 3-4-5: 3² + 4² = 9 + 16 = 25, root = 5. Send your numbers.";
+      }
+      const hypMatch = q.match(/(?:الوتر|hypotenuse)\s*(?:=|:|هو|يساوي|is|est)?\s*(-?\d+(?:[.,]\d+)?)/i);
+      const hyp = hypMatch ? Number(String(hypMatch[1]).replace(",", ".")) : null;
+      if (hyp && nums.length >= 2) {
+        const a = nums.find((v) => v !== hyp);
+        if (a && hyp > a) {
+          const b = Math.sqrt(hyp * hyp - a * a);
+          if (Number.isFinite(b)) return ar
+            ? `المعطيات: الوتر c = ${n(hyp)} والضلع a = ${n(a)}.\n1) b² = c² − a² = ${n(hyp * hyp - a * a)}.\n2) b = √${n(hyp * hyp - a * a)} = ${n(b)}.\nالنتيجة: الضلع الناقص = ${n(b)}.`
+            : `Given hypotenuse ${n(hyp)} and side ${n(a)}. b² = c² − a² = ${n(hyp * hyp - a * a)}, so b = ${n(b)}.`;
+        }
+      }
+      if (nums.length >= 3) {
+        const [a, b, c] = nums.slice(0, 3).sort((x, y) => x - y);
+        if (Math.abs(a * a + b * b - c * c) < 1e-6) return ar
+          ? `نتحقق: ${n(a)}² + ${n(b)}² = ${n(a * a)} + ${n(b * b)} = ${n(a * a + b * b)}، و ${n(c)}² = ${n(c * c)}. المثلث قائم والوتر = ${n(c)}.`
+          : `Check: ${n(a)}² + ${n(b)}² = ${n(a * a + b * b)} and ${n(c)}² = ${n(c * c)}. Right triangle, hypotenuse = ${n(c)}.`;
+      }
+      if (nums.length >= 2) {
+        const a = nums[0], b = nums[1], c = Math.sqrt(a * a + b * b);
+        return ar
+          ? `المعطيات: a = ${n(a)} و b = ${n(b)}.\n1) a² + b² = c².\n2) ${n(a)}² + ${n(b)}² = ${n(a * a)} + ${n(b * b)} = ${n(a * a + b * b)}.\n3) c = √${n(a * a + b * b)} = ${n(c)}.\nالنتيجة: الوتر = ${n(c)}.`
+          : `Given a = ${n(a)}, b = ${n(b)}. a² + b² = ${n(a * a + b * b)}, so c = ${n(c)}.`;
+      }
+    }
+    const eq = q.match(/(-?\d*)\s*[xX]\s*([+\-])\s*(\d+)\s*=\s*(-?\d+)/);
+    if (eq) {
+      const a = eq[1] === "" || eq[1] === "+" ? 1 : eq[1] === "-" ? -1 : Number(eq[1]);
+      const b = (eq[2] === "-" ? -1 : 1) * Number(eq[3]);
+      const c = Number(eq[4]);
+      if (a) {
+        const rhs = c - b;
+        const x = rhs / a;
+        return ar
+          ? `نحل المعادلة ${eq[0].replace(/\s+/g, " ")}:\n1) ننقل ${b}: ${a}x = ${c} − (${b}) = ${rhs}.\n2) نقسم على ${a}: x = ${rhs} ÷ ${a} = ${x}.\n3) نتحقق: ${a}×${x} + ${b} = ${c}.\nالنتيجة: x = ${x}.`
+          : `Solve ${eq[0]}: move ${b}, ${a}x = ${rhs}, divide by ${a}: x = ${x}.`;
+      }
+    }
+    const arith = q.match(/(\d+(?:\s*[+\-*/×÷]\s*\d+)+)/);
+    if (arith) {
+      try {
+        const expr = arith[1].replace(/×/g, "*").replace(/÷/g, "/");
+        const value = Function('"use strict";return (' + expr + ')')();
+        if (Number.isFinite(value)) return ar
+          ? `نحسب خطوة بخطوة: ${arith[1]} = ${value}.`
+          : `${arith[1]} = ${value}.`;
+      } catch (_error) { /* not arithmetic */ }
+    }
+    return "";
+  }
+
   function autoSpeakEnabled() {
     const checkbox = document.querySelector('[data-testid="checkbox-ai-autospeak"]');
     return !checkbox || !!checkbox.checked;
@@ -430,8 +505,7 @@
   async function serverAnswer(question, language) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 58000);
-    const lessonsButton = document.querySelector('[data-testid="button-ai-mode-lessons"]');
-    const mode = lessonsButton && String(lessonsButton.className || "").includes("bg-[#FF6B00]") ? "lessons" : "";
+    const mode = lessonsMode() || lessonLike(question) ? "lessons" : "";
     try {
       const response = await fetch("/api/ai", {
         method: "POST",
@@ -468,7 +542,11 @@
     if (pendingQuestions.has(key)) return pendingQuestions.get(key);
     const pending = serverAnswer(question, language)
       .then((result) => {
-        if (!result || !result.reply || result.unavailable) return busyResult();
+        if (!result || !result.reply || result.unavailable) {
+          const local = localMathAnswer(question, language) || localGuide(question);
+          if (local) return { reply: local, speech: local, provider: "local-guide", unavailable: false, refused: false };
+          return busyResult();
+        }
         answerCache.set(key, { value: result, expiresAt: Date.now() + ANSWER_CACHE_TTL_MS });
         while (answerCache.size > 40) answerCache.delete(answerCache.keys().next().value);
         return result;
@@ -477,6 +555,38 @@
       .finally(() => pendingQuestions.delete(key));
     pendingQuestions.set(key, pending);
     return pending;
+  }
+
+  function localGuide(question) {
+    const q = String(question || "");
+    if (/(نسجل|تسجيل|سجل|حساب جديد|نولي).*(حرفي|مهني|worker|craftsman|artisan)/.test(q) || /(حرفي|مهني).*(نسجل|تسجيل)/.test(q)) {
+      return "باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «حسابي» في الشريط السفلي. ٢) اضغط «إنشاء حساب»، وعمّر الاسم الكامل، البريد الإلكتروني، وكلمة المرور. ٣) بعد الدخول افتح «حسابي» ← «ملفي المهني». ٤) اختار «التسجيل كحرفي». ٥) عمّر رقم الهاتف، الدولة، الولاية/المدينة، المهنة، السعر، واتساب، والوصف، وزيد صورة إذا حبيت. ٦) وافق على الشروط واضغط «تسجيل خدمتي». ٧) أول دخول فقط تدفع مبلغاً صغيراً واحداً (عادة 100 دج) إذا فعّل المسؤول الدفع. ٨) بعد الدفع يظهر حسابك في البحث ويشتغل الذكاء الاصطناعي؛ وإذا ما دفعتش يبقى مخفي.";
+    }
+    if (/(كيفاش|كيف|واش).*(نحجز|حجز|موعد|book)/.test(q)) {
+      return "باش تحجز: ١) اختار الحرفي من الرئيسية أو من «الحرفيين» أو استعمل البحث. ٢) اضغط «احجز الآن». ٣) عمّر الاسم، الهاتف، العنوان، التاريخ، والوقت. ٤) اضغط «تأكيد الحجز». ٥) يوصلك رقم متابعة. الحجز مجاني للزبون.";
+    }
+    if (/(بقداش|بشحال|شحال|سعر|أسعار|الثمن|prix|price|combien)/.test(q)) {
+      return "كل حرفي يكتب سعره في ملفه. الأمثلة في التطبيق تبدأ من حوالي 1800 دج، والسعر النهائي تتفق عليه مع الحرفي قبل الخدمة. الزبون ما يدفعش للتطبيق.";
+    }
+    if (/(دولة|دول|بلاد|بلد|country|pays|عملة|currency|أدرار|ادرار)/.test(q)) {
+      return "خدماتي يدعم كل الدول والعملات، والجزائر أولاً. أدرار تظهر فقط داخل الجزائر. بدّل الدولة من زر الدولة في الأعلى، والعملة تتبدّل معاها. اللغة من إعدادات اللغة.";
+    }
+    if (/(مشكل|مشكلة|problem).*(حرفي|حجز|خدمة|craftsman|worker)/.test(q)) {
+      return "إذا عندك مشكل مع حرفي: ١) راسل الحرفي على واتساب ووضّح المشكل بالتفصيل. ٢) إذا ما وصلتش لحل، افتح «الحماية / Police AI» وقدّم بلاغاً: اسم الحرفي، رقمه، ووصف المشكل مع صورة إذا أمكن. ٣) ما تدفعش كامل المبلغ قبل ما تكمل الخدمة. ٤) إذا كان الحرفي مزيّفاً أو حسابه مشابه، أبلغنا باش نحظروه وننبهو الحرفيين.";
+    }
+    if (/(اركان|أركان).*(الصلاة|صلاه)|(الصلاة|صلاه).*(اركان|أركان)/.test(q)) {
+      return "أركان الصلاة: ١) النية. ٢) تكبيرة الإحرام. ٣) القيام في الفريضة للقادر. ٤) قراءة الفاتحة. ٥) الركوع. ٦) الرفع من الركوع والاعتدال. ٧) السجود على الأعضاء السبعة. ٨) الجلوس بين السجدتين. ٩) الطمأنينة. ١٠) التشهد الأخير والجلوس له. ١١) التسليم. ١٢) الترتيب. وإذا نسيت ركناً ارجع له وأتم صلاتك.";
+    }
+    if (/(نوض|نقوم|نستيقظ|الاستيقاظ|نصلي|الصلاة).*(الفجر|فجر)|(الفجر|فجر).*(نوض|نقوم|نصلي)/.test(q)) {
+      return "باش تنوض لصلاة الفجر: ١) ارقد بكري وابعد على السهر. ٢) حط المنبه بعيد على السرير. ٣) انوِ في قلبك قبل النوم أنك حاب تنوض تصلي. ٤) اقرأ أذكار النوم واشرب كاس ماء. ٥) استعمل «نظم وقتي» في خدماتي باش يذكّرك بالصوت. ٦) اطلب من واحد في الدار يعاونك، وأكثر من الدعاء.";
+    }
+    if (/(كيفاش|كيف).*(نصلي|أصلي|اصلي|الصلاة)/.test(q)) {
+      return "باش تصلي: ١) توضأ. ٢) استقبل القبلة وانْوِ الصلاة. ٣) كبّر «الله أكبر». ٤) اقرأ الفاتحة وما تيسر. ٥) اركع وقل «سبحان ربي العظيم». ٦) ارفع وقل «سمع الله لمن حمده». ٧) اسجد وقل «سبحان ربي الأعلى». ٨) اجلس بين السجدتين. ٩) أكمل الركعات. ١٠) التشهد الأخير ثم التسليم.";
+    }
+    if (/(قلق|ضغط|توتر|خايف|حزين|محتار|نفسي|دراسة|الدراسة|امتحان)/.test(q)) {
+      return "خطة بسيطة: ١) سمّي المشكل بكلمة واحدة. ٢) قسمه لخطوة صغيرة تقدر تبدأها اليوم. ٣) خصص ١٥ دقيقة بلا هاتف. ٤) سجّل اللي دار. ٥) كافئ نفسك. وإذا كان الضغط قوي، هدر مع شخص تثق فيه أو مختص.";
+    }
+    return "";
   }
 
   async function answerPositive() {
@@ -536,7 +646,7 @@
       return;
     }
     const submit = event.target.closest && event.target.closest('[data-testid="button-ai-submit"]');
-    if (submit && positiveMode()) {
+    if (submit && aiPage()) {
       event.preventDefault();
       event.stopImmediatePropagation();
       answerPositive();
@@ -544,7 +654,7 @@
   }, true);
 
   document.addEventListener("submit", (event) => {
-    if (!positiveMode()) return;
+    if (!aiPage()) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     answerPositive();

@@ -767,3 +767,20 @@ main:has(#khadamati-signup-heading) {
   max-width: 28rem;
   flex: 0 0 auto;
 }
+
+/* Professional additions */
+.kh-network-banner{position:fixed;top:10px;left:50%;transform:translate(-50%,-140%);z-index:10050;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:10px 12px;border-radius:14px;background:#7f1d1d;color:#fff;font-size:13px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.28);transition:transform .25s ease}
+.kh-network-banner.show{transform:translate(-50%,0)}
+.kh-network-retry{min-height:38px;padding:0 12px;border:0;border-radius:10px;background:#fff;color:#7f1d1d;font-weight:900;cursor:pointer}
+.kh-online-toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10050;background:#065f46;color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:900;box-shadow:0 10px 26px rgba(0,0,0,.25)}
+.kh-reminder-panel{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:14px 0 18px;padding:14px;border:1px solid rgba(255,107,0,.35);border-radius:16px;background:rgba(15,23,42,.92);color:#fff}
+.kh-reminder-panel strong{display:block;font-size:15px;font-weight:900}
+.kh-reminder-panel p{margin:4px 0 0;font-size:12px;line-height:1.7;color:#cbd5e1}
+.kh-reminder-actions{display:flex;flex-wrap:wrap;gap:8px}
+.kh-reminder-actions button{min-height:42px;padding:0 12px;border:1px solid rgba(255,255,255,.22);border-radius:11px;background:#ff6b00;color:#fff;font-size:12px;font-weight:900;cursor:pointer}
+.kh-reminder-actions button+button{background:rgba(255,255,255,.1)}
+.kh-install-app{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin-top:10px;border:1px solid rgba(255,107,0,.35);border-radius:12px;background:#fff7ed;color:#9a3412;font-size:14px;font-weight:900;cursor:pointer}
+.kh-worker-sort{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 14px;padding:10px;border:1px solid #e2e8f0;border-radius:14px;background:#fff;box-shadow:0 4px 16px rgba(15,23,42,.06)}
+.kh-worker-sort label{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#334155}
+.kh-worker-sort select{min-height:38px;max-width:180px;padding:0 8px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;color:#0f172a;font-size:12px;font-weight:800}
+@media (max-width:380px){.kh-worker-sort label{width:100%;justify-content:space-between}.kh-worker-sort select{max-width:56%}}
