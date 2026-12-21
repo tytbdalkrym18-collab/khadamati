@@ -835,9 +835,6 @@ const HORDE_POOL = [
   "koboldcpp/Llama-3.2-3B-Instruct",
   "koboldcpp/RPBizkit-Gemma4-v2-26B-A4B",
   "koboldcpp/Gemma-4-E4B-it",
-  "koboldcpp/L3-8B-Stheno-v3.2",
-  "koboldcpp/mini-magnum-12b-v1.1",
-  "koboldcpp/Rocinante-X-12B",
 ];
 
 function hordePrompt(messages) {
