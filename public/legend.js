@@ -598,6 +598,21 @@
   };
   const PERSONAL_APP_RE = /(خدماتي|تطبيق|حسابي|تسجيل|حجز|حرفي|حرفيين|حانوت|حوانيت|سلعة|منتج|درس|دروس|تمرين|معادلة|موقع|رابط|زر|صفحة|khadamati|app|account|register|booking|worker|shop|product|lesson|page|button)/i;
   const PERSONAL_RE = /(مشكل|مشكلة|حزين|قلق|ضغط|تعب|مانقدرش|ما نقدرش|محتار|خايف|وحيد|زعلان|نفسي|عمل|خدمة|فلوس|دراسة|عائلة|صحة|problem|sad|anxious|stress|tired|can't|confused|lonely|work|job|money|family|study|health)/i;
+  const state = {
+    messages: [],
+    history: [],
+    busy: false,
+    lastSpoken: "",
+    lastQuestion: "",
+    lastAnswer: "",
+    recognition: null,
+    lastPath: location.pathname,
+  };
+
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+  const shell = () => window.KhadamatiShell;
+
   function lang() {
     const value = String(document.documentElement.lang || "").toLowerCase();
     for (const code of ["fr", "en", "es", "de", "it", "tr", "pt"]) {
