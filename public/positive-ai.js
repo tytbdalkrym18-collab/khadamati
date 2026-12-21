@@ -249,9 +249,6 @@
           }), { status: 200, headers: { "content-type": "application/json" } });
         }
       }
-      if (/\/api\/assistant\/speech(?:\?|$)/.test(url)) {
-        return new Response("", { status: 404 });
-      }
       return nativeFetch(input, init);
     };
   }
