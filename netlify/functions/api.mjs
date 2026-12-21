@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { runAI } = require('../../public/api/ai-core.js');
+const { EdgeTTS } = require('node-edge-tts');
 import { WORLD_COUNTRIES } from '../../public/world-data.js';
 
 const ADMIN_EMAIL = 'khadamati.dz.admin@gmail.com';
@@ -476,6 +477,42 @@ export async function handler(event) {
 
   if (normalizedPath.startsWith('/api/admin/') && !hasValidAdminToken(event)) {
     return json(401, { ok: false, error: 'admin_auth_required' });
+  }
+
+  if (normalizedPath === '/api/tts' && (method === 'POST' || method === 'GET')) {
+    const text = String(body.text || query.text || '').trim().slice(0, 900);
+    if (text.length < 2) return json(400, { error: 'text is required' });
+    const voices = [
+      { voice: 'ar-DZ-IsmaelNeural', lang: 'ar-DZ' },
+      { voice: 'ar-SA-HamedNeural', lang: 'ar-SA' },
+    ];
+    let lastError = null;
+    for (const item of voices) {
+      try {
+        const tts = new EdgeTTS({ voice: item.voice, lang: item.lang, outputFormat: 'audio-24khz-48kbitrate-mono-mp3', timeout: 25000 });
+        const chunks = [];
+        for await (const chunk of tts.streamAudio(text)) {
+          if (Buffer.isBuffer(chunk)) chunks.push(chunk);
+        }
+        if (!chunks.length) throw new Error('Empty audio');
+        const audio = Buffer.concat(chunks);
+        return {
+          statusCode: 200,
+          headers: {
+            'Content-Type': 'audio/mpeg',
+            'Content-Length': String(audio.length),
+            'Cache-Control': 'public, max-age=86400, s-maxage=86400',
+            'X-Khadamati-Voice': item.voice,
+            'Access-Control-Allow-Origin': '*',
+          },
+          body: audio.toString('base64'),
+          isBase64Encoded: true,
+        };
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    return json(502, { error: 'TTS unavailable', detail: lastError && lastError.message ? lastError.message : 'unknown' });
   }
 
   if (normalizedPath === '/api/ai' && method === 'POST') {
