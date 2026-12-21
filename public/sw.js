@@ -1,7 +1,7 @@
 // Khadamati PWA service worker.
 // Goal: never cache anything, so the app can NEVER get stuck on a stale/old build.
 // It also takes over and deletes caches left behind by any older service worker.
-const SW_VERSION = "khadamati-sw-2026-12-21-ai2";
+const SW_VERSION = "khadamati-sw-2026-12-21-ai3";
 
 // Activate the new worker right away instead of waiting for every tab to close.
 self.addEventListener("install", (event) => {
