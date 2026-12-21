@@ -78,6 +78,75 @@
   window.__khSpeakMale = speakMale;
   window.__khPickMale = pickMale;
 
+  const SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+  let sharedAudio = null;
+  let audioUnlocked = false;
+
+  function cleanSpeech(value) {
+    return String(value || "")
+      .replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/gu, " ")
+      .replace(/[«»*_`#]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function getAudio() {
+    if (!sharedAudio) {
+      sharedAudio = new Audio();
+      sharedAudio.preload = "auto";
+      sharedAudio.setAttribute("playsinline", "");
+    }
+    return sharedAudio;
+  }
+
+  function unlockAudio() {
+    if (audioUnlocked) return;
+    audioUnlocked = true;
+    try {
+      const audio = getAudio();
+      audio.muted = true;
+      audio.src = SILENT_WAV;
+      const playing = audio.play();
+      if (playing && typeof playing.then === "function") {
+        playing.then(() => {
+          try { audio.pause(); audio.currentTime = 0; audio.removeAttribute("src"); audio.muted = false; } catch (_error) { /* ignore */ }
+        }).catch(() => { audio.muted = false; });
+      }
+    } catch (_error) {
+      audioUnlocked = false;
+    }
+  }
+
+  async function speakEdge(text, language) {
+    const clean = cleanSpeech(text);
+    if (!clean) return false;
+    unlockAudio();
+    try {
+      const response = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: clean, language: speechLang(language) }),
+      });
+      if (!response.ok) throw new Error("TTS HTTP " + response.status);
+      const blob = await response.blob();
+      if (!blob.size) throw new Error("TTS empty");
+      const audio = getAudio();
+      const url = URL.createObjectURL(blob);
+      audio.pause();
+      audio.muted = false;
+      audio.src = url;
+      audio.load();
+      await audio.play();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      return true;
+    } catch (_error) {
+      return speakMale(clean, language);
+    }
+  }
+
+  window.__khSpeakEdge = speakEdge;
+  document.addEventListener("pointerdown", unlockAudio, { capture: true, passive: true });
+
   /* Force male settings for every voice in the app, including legacy callers. */
   try {
     const synth = window.speechSynthesis;
@@ -189,6 +258,107 @@
     ],
   };
 
+  const SPEECH_LABEL = {
+    prayer: "الصلاةِ والانتظامِ فيها",
+    work: "العملِ والرزقِ",
+    money: "المالِ والميزانيةِ",
+    family: "العلاقاتِ والعائلةِ",
+    study: "الدراسةِ والمراجعةِ",
+    health: "الصحةِ والراحةِ النفسيةِ",
+    time: "تنظيمِ الوقتِ",
+    self: "الثقةِ والتحفيزِ",
+    general: "الموضوعِ الذي تتحدثُ عنه",
+  };
+
+  const SPEECH_STEPS = {
+    prayer: [
+      "الصلاةُ راحةٌ للقلبِ.",
+      "ابدأْ بفرضٍ واحدٍ فقط في اليومِ.",
+      "حدِّدْ وقتَ الصلاةِ قبلَ أن يبدأَ.",
+      "تَوضَّأْ في مكانٍ نظيفٍ قبلَ الوقتِ.",
+      "ضعْ تذكيراً قبلَ الأَذانِ بعشرِ دقائقَ.",
+      "استحضِرِ النيةَ في قلبِكَ، ثم صلِّ الفرضَ في وقتِهِ.",
+      "بعدَ الصلاةِ سجِّلْ علامةً صغيرةً.",
+      "إذا فاتَكَ فرضٌ، فارجعْ إلى الفرضِ الذي بعدَهُ بلا لومٍ.",
+      "راجعْ نفسَكَ بعدَ أسبوعٍ، وزِدْ فرضاً واحداً إذا كنتَ مرتاحاً.",
+    ],
+    work: [
+      "اكتبْ مهاراتِكَ والخدماتِ التي تُتقنُها في ورقةٍ واحدةٍ.",
+      "جهِّزْ سيرةً قصيرةً وواضحةً، وضعْ رقمَ الهاتفِ في أولِها.",
+      "أخبرْ أصدقاءَكَ وعائلتَكَ أنَّكَ تبحثُ عن عملٍ.",
+      "تقدَّمْ كلَّ يومٍ لفرصةٍ واحدةٍ على الأقلِّ، وسجِّلْ أينَ تقدَّمْتَ.",
+      "راجعْ الردودَ بعدَ أسبوعٍ، وحدِّثْ سيرتَكَ وطريقةَ تقديمِكَ.",
+    ],
+    money: [
+      "اكتبْ كلَّ ما يدخلُ وكلَّ ما يخرجُ لمدةِ سبعةِ أيامٍ.",
+      "قسِّمِ المصروفَ إلى ضروريٍّ وإلى ما يمكنُ تأجيلُهُ.",
+      "أجِّلْ أيَّ شراءٍ غيرِ ضروريٍّ ثمانياً وأربعينَ ساعةً.",
+      "حدِّدْ مبلغاً صغيراً للطوارئِ، واحفظْهُ بعيداً عن المصروفِ اليوميِّ.",
+      "ابحثْ عن دخلٍ صغيرٍ إضافيٍّ يناسبُ مهارةً عندَكَ.",
+    ],
+    family: [
+      "اختَرْ وقتاً هادئاً بلا هاتفٍ وبلا مقاطعةٍ.",
+      "تحدَّثْ عن إحساسِكَ بكلماتٍ هادئةٍ، بلا اتهامٍ للطرفِ الآخرِ.",
+      "استمعْ إلى الطرفِ الآخرِ حتى يُكملَ كلامَهُ.",
+      "اتفقا على حلٍّ صغيرٍ واحدٍ يمكنُ تنفيذُهُ هذا الأسبوعَ.",
+      "راجعا النتيجةَ بعدَ أيامٍ، وغيِّرا ما لم ينجحْ.",
+    ],
+    study: [
+      "قسِّمِ الدرسَ إلى أجزاءٍ صغيرةٍ، وابدأْ بأسهلِ جزءٍ.",
+      "ادرسْ خمساً وعشرينَ دقيقةً بتركيزٍ، ثم استرحْ خمسَ دقائقَ.",
+      "حلَّ تمريناً واحداً بعدَ كلِّ جزءٍ، ولا تكتفِ بالقراءةِ.",
+      "راجعْ ما حفظتَهُ قبلَ النومِ وفي الصباحِ.",
+      "اجعلِ المراجعةَ يوميةً قصيرةً، لا ليلةً واحدةً طويلةً.",
+    ],
+    health: [
+      "خُذْ نفساً عميقاً وبطيئاً، وابتعدْ عن الهاتفِ قليلاً.",
+      "نظِّمْ نومَكَ: وقتٌ ثابتٌ للنومِ ووقتٌ ثابتٌ للاستيقاظِ.",
+      "اشربِ الماءَ وتناولْ شيئاً خفيفاً قبلَ التفكيرِ في حلٍّ كبيرٍ.",
+      "إذا استمرَّ الألمُ أو القلقُ، فاستشرْ طبيباً أو مختصاً.",
+      "اختَرْ خطوةً صغيرةً واحدةً يمكنُكَ تنفيذُها اليومَ.",
+    ],
+    time: [
+      "اكتبْ ثلاثَ أولوياتٍ فقط لليومِ.",
+      "حدِّدْ لكلِّ أولويةٍ وقتاً واضحاً في الهاتفِ.",
+      "قلْ لا للمهامِّ التي لا تخصُّكَ، أو أجِّلْها.",
+      "اتركْ وقتاً للراحةِ والصلاةِ، ولا تحسبْهُ وقتاً ضائعاً.",
+      "راجعْ يومَكَ ليلاً، وعدِّلْ خطةَ الغدِ.",
+    ],
+    self: [
+      "اختَرْ هدفاً واحداً صغيراً يمكنُ إنجازُهُ في أسبوعٍ.",
+      "قسِّمْهُ إلى خطواتٍ صغيرةٍ، وابدأْ بأسهلِ خطوةٍ.",
+      "كافئْ نفسَكَ بعدَ كلِّ خطوةٍ، ولو كانت صغيرةً.",
+      "سجِّلْ تقدمَكَ في ورقةٍ أو في الهاتفِ.",
+      "لا تقارنْ نفسَكَ بالآخرينَ، قارنْ نفسَكَ بنفسِكَ أمسِ.",
+    ],
+    general: [
+      "صِفْ لي بدقةٍ ما حدثَ، ومن أينَ بدأَ الموضوعُ.",
+      "اختَرْ أصغرَ جزءٍ يمكنُكَ التحكمُ فيهِ اليومَ.",
+      "نفِّذْ خطوةً واحدةً صغيرةً دونَ أن تحمِّلَ نفسَكَ كلَّ الشيءِ.",
+      "لاحِظْ بعدَها ما تغيَّرَ، وأكملْ من هناكَ.",
+      "إذا توقفتَ، أخبرني أينَ بالضبطِ لنقسِّمَ الخطوةَ أكثرَ.",
+    ],
+  };
+
+  const SPEECH_CLOSE = {
+    prayer: "الصلاةُ راحةٌ وليستْ ضغطاً. خطوةٌ صغيرةٌ كلَّ يومٍ أفضلُ من نيةٍ كبيرةٍ لا تكتملُ.",
+    work: "كلُّ محاولةٍ تقرِّبُكَ من الفرصةِ. لا تتوقفْ بعدَ أولِ رفضٍ.",
+    money: "التحكمُ في المصروفِ يبدأُ بمعلومةٍ واضحةٍ، لا بالحرمانِ.",
+    family: "الكلمةُ الهادئةُ تفتحُ باباً، والصبرُ يجعلُ الحلَّ يدومُ.",
+    study: "المراجعةُ المنتظمةُ أقوى من ليلةٍ واحدةٍ طويلةٍ.",
+    health: "راحتُكَ مهمةٌ، والخطوةُ الصغيرةُ اليومَ خيرٌ من الانتظارِ.",
+    time: "الوقتُ ينتظمُ بقراراتٍ صغيرةٍ، لا بالضغطِ.",
+    self: "الثقةُ تُبنى بالخطواتِ، لا بالكلامِ.",
+    general: "أنتَ لستَ وحدَكَ، وكلُّ خطوةٍ صغيرةٍ تُحسبُ.",
+  };
+
+  function buildSpeech(topic, repeated) {
+    const intro = repeated
+      ? `نُكملُ من حيثُ توقفنا في ${SPEECH_LABEL[topic]}. هذه المرةَ نركزُ على خطوةٍ جديدةٍ.`
+      : `سمعتُ سؤالَكَ عن ${SPEECH_LABEL[topic]}. هذا موضوعٌ مهمٌّ، وسنحلُّهُ خطوةً بخطوةٍ.`;
+    return [intro, ...SPEECH_STEPS[topic], SPEECH_CLOSE[topic]].join(" ");
+  }
+
   function buildPositive(question, language) {
     const q = String(question || "").trim();
     const topic = detectTopic(q);
@@ -217,7 +387,10 @@
                   : topic === "self"
                     ? "الثقة تتبنى بالخطوات، ماشي بالكلام."
                     : "راك ما راكش وحدك، وكل خطوة صغيرة تحسب.";
-    return `${intro}\n${steps}\n${close}`;
+    return {
+      display: `${intro}\n${steps}\n${close}`,
+      speech: buildSpeech(topic, repeated),
+    };
   }
 
   function parseBody(init) {
@@ -239,9 +412,10 @@
         if (String(body.mode || "").toLowerCase() === "positive") {
           const question = String(body.question || "");
           const language = String(body.language || "ar");
-          const reply = buildPositive(question, language);
+          const result = buildPositive(question, language);
           return new Response(JSON.stringify({
-            reply,
+            reply: result.display,
+            speech: result.speech,
             detectedLanguage: language,
             refused: false,
             language,
@@ -258,10 +432,11 @@
     return !!button && String(button.className || "").includes("bg-[#FF6B00]");
   }
 
-  function makeCard(question, answer, language) {
+  function makeCard(question, answer, speech, language) {
     const card = document.createElement("article");
     card.className = "rounded-xl border border-white/15 bg-white/10 p-4";
     card.setAttribute("data-kh-positive-card", "1");
+    card.setAttribute("data-kh-speech", String(speech || ""));
     const head = document.createElement("div");
     head.className = "flex flex-wrap items-center justify-between gap-2";
     const badge = document.createElement("span");
@@ -296,14 +471,21 @@
     }
   }
 
+  function stopEdge() {
+    if (sharedAudio) {
+      try { sharedAudio.pause(); sharedAudio.currentTime = 0; } catch (_error) { /* ignore */ }
+    }
+    try { window.speechSynthesis?.cancel(); } catch (_error) { /* ignore */ }
+  }
+
   function answerPositive() {
     const input = document.querySelector('[data-testid="input-ai-question"]');
     if (!input) return;
     const question = String(input.value || "").trim();
     if (question.length < 2) return;
     const language = document.documentElement.lang || "ar";
-    const answer = buildPositive(question, language);
-    speakMale(answer, language);
+    const result = buildPositive(question, language);
+    speakEdge(result.speech, language);
     let list = document.querySelector('[data-testid="list-ai-replies"]');
     if (!list) {
       list = document.createElement("div");
@@ -315,7 +497,7 @@
       else if (panel) panel.append(list);
       else return;
     }
-    list.prepend(makeCard(question, answer, language));
+    list.prepend(makeCard(question, result.display, result.speech, language));
     setInput(input, "");
   }
 
@@ -325,15 +507,14 @@
       event.preventDefault();
       event.stopImmediatePropagation();
       const card = speak.closest("[data-kh-positive-card]");
-      const answer = card && card.querySelector("[data-kh-positive-answer]");
-      if (answer) {
+      if (card) {
         const playing = speak.getAttribute("data-playing") === "1";
         if (playing) {
-          try { window.speechSynthesis?.cancel(); } catch (_error) { /* ignore */ }
+          stopEdge();
           speak.removeAttribute("data-playing");
           speak.textContent = "اسمع بالصوت المجاني";
         } else {
-          speakMale(answer.textContent || "", document.documentElement.lang || "ar");
+          speakEdge(card.getAttribute("data-kh-speech") || "", document.documentElement.lang || "ar");
           speak.setAttribute("data-playing", "1");
           speak.textContent = "أوقف الصوت";
         }

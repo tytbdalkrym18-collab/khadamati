@@ -1,4 +1,7 @@
 {
-  "type": "module",
-  "private": true
+  "private": true,
+  "name": "khadamati-one-pro",
+  "dependencies": {
+    "node-edge-tts": "^1.2.12"
+  }
 }
