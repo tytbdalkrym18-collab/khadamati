@@ -28,9 +28,9 @@
   };
 
   const HOME_COPY = {
-    ar: { eyebrow: "سوق خدماتي", title: "الحوانيت 🛍️", sub: "تسوّق من حوانيت الجزائر أو افتح حانوتك وبيع سلعتك.", browse: "تصفح الحوانيت", seller: "حانوتي", note: "طلبك يوصل مباشرة للتاجر — الدفع عند الاتفاق." },
-    fr: { eyebrow: "Marché Khadamati", title: "Boutiques 🛍️", sub: "Achetez dans les boutiques algériennes ou ouvrez la vôtre.", browse: "Voir les boutiques", seller: "Ma boutique", note: "Votre commande arrive directement au vendeur." },
-    en: { eyebrow: "Khadamati market", title: "Shops 🛍️", sub: "Shop from Algerian stores or open your own shop and sell.", browse: "Browse shops", seller: "My shop", note: "Your order goes directly to the seller." }
+    ar: { eyebrow: "سوق خدماتي", title: "الحوانيت", sub: "تسوّق من حوانيت الجزائر أو افتح حانوتك وبيع سلعتك.", browse: "تصفح الحوانيت", seller: "حانوتي", note: "طلبك يوصل مباشرة للتاجر — الدفع عند الاتفاق." },
+    fr: { eyebrow: "Marché Khadamati", title: "Boutiques", sub: "Achetez dans les boutiques algériennes ou ouvrez la vôtre.", browse: "Voir les boutiques", seller: "Ma boutique", note: "Votre commande arrive directement au vendeur." },
+    en: { eyebrow: "Khadamati market", title: "Shops", sub: "Shop from Algerian stores or open your own shop and sell.", browse: "Browse shops", seller: "My shop", note: "Your order goes directly to the seller." }
   };
 
   const DEMO_SHOPS = [
@@ -302,7 +302,7 @@
     section.id = "khadamati-shops-home";
     section.setAttribute("aria-label", c.title);
     section.innerHTML = '<div class="khs-home-card">' +
-      '<div class="khs-home-icon" aria-hidden="true">🛍️</div>' +
+      '<div class="khs-home-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M9 13h6"/></svg></div>' +
       '<div class="khs-home-copy"><span>' + esc(c.eyebrow) + '</span><strong>' + esc(c.title) + '</strong><p>' + esc(c.sub) + '</p><small>' + esc(c.note) + '</small></div>' +
       '<div class="khs-home-actions"><a href="/shops" data-khs-link class="khs-btn khs-btn-primary">' + esc(c.browse) + '</a><a href="/my-shop" data-khs-link class="khs-btn khs-btn-ghost">' + esc(c.seller) + '</a></div>' +
       '</div>';
@@ -427,7 +427,7 @@
       return categoryOk && (!q || haystack.includes(q.toLowerCase()));
     });
     return '<div class="khs-wrap">' +
-      '<section class="khs-hero"><p class="khs-eyebrow">سوق خدماتي · حوانيت الجزائر</p><h1>الحوانيت 🛍️</h1><p>تسوّق من حوانيت الجزائر، ابحث على حانوت أو سلعة، واطلب مباشرة من التاجر. وإذا حبيت تبيع، افتح حانوتك مجاناً.</p><div class="khs-hero-actions"><a href="/my-shop" data-khs-link class="khs-btn khs-btn-primary">افتح حانوتك</a><a href="#khs-shops-list" class="khs-btn khs-btn-ghost">تصفح الحوانيت</a></div></section>' +
+      '<section class="khs-hero"><p class="khs-eyebrow">سوق خدماتي · حوانيت الجزائر</p><h1>الحوانيت</h1><p>تسوّق من حوانيت الجزائر، ابحث على حانوت أو سلعة، واطلب مباشرة من التاجر. وإذا حبيت تبيع، افتح حانوتك مجاناً.</p><div class="khs-hero-actions"><a href="/my-shop" data-khs-link class="khs-btn khs-btn-primary">افتح حانوتك</a><a href="#khs-shops-list" class="khs-btn khs-btn-ghost">تصفح الحوانيت</a></div></section>' +
       '<form class="khs-search" data-khs-form="search"><input name="q" value="' + esc(q) + '" placeholder="ابحث عن حانوت أو سلعة..." aria-label="ابحث عن حانوت أو سلعة" /><button class="khs-btn khs-btn-primary" type="submit">بحث</button></form>' +
       categoryChips(state.category) +
       '<div id="khs-shops-list" class="khs-section-head"><h2>' + (q || state.category ? "نتائج البحث" : "كل الحوانيت") + '</h2><span>' + shops.length + ' حانوت</span></div>' +

@@ -1,30 +1,77 @@
 // Khadamati PWA service worker.
-// Goal: never cache anything, so the app can NEVER get stuck on a stale/old build.
-// It also takes over and deletes caches left behind by any older service worker.
-const SW_VERSION = "khadamati-sw-2026-12-26-ai4";
+// Network-first for pages, cache-first for versioned static files, never cache API.
+const SW_VERSION = "khadamati-sw-2026-12-28-pwa1";
+const CACHE = "khadamati-" + SW_VERSION;
+const CORE = [
+  "/",
+  "/index.html",
+  "/manifest.webmanifest",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/logo.svg",
+  "/styles.css",
+  "/fixes.css",
+  "/legend.css",
+  "/polish.css",
+  "/shops.css",
+  "/fixes.js",
+  "/legend.js",
+  "/shops.js",
+  "/positive-ai.js",
+];
 
-// Activate the new worker right away instead of waiting for every tab to close.
 self.addEventListener("install", (event) => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      await Promise.allSettled(CORE.map((url) => cache.add(url)));
+      await self.skipWaiting();
+    })()
+  );
 });
 
-// On activation: wipe every cache (including ones from the old Replit worker),
-// then take control of all open pages so users get fresh files immediately.
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      try {
-        const keys = await caches.keys();
-        await Promise.all(keys.map((key) => caches.delete(key)));
-      } catch (_e) {
-        /* ignore */
-      }
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)));
       await self.clients.claim();
     })()
   );
 });
 
-// Pass every request straight to the network. No caching = no stale page, no update loop.
-self.addEventListener("fetch", () => {
-  /* network only — intentionally does not call respondWith() */
+async function networkFirst(request, fallback) {
+  const cache = await caches.open(CACHE);
+  try {
+    const response = await fetch(request);
+    if (response && response.ok) cache.put(request, response.clone()).catch(() => {});
+    return response;
+  } catch (_error) {
+    const cached = (await cache.match(request)) || (fallback ? await cache.match(fallback) : null);
+    if (cached) return cached;
+    return new Response("Offline", { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } });
+  }
+}
+
+async function cacheFirst(request) {
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response && response.ok) cache.put(request, response.clone()).catch(() => {});
+  return response;
+}
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname === "/sw.js") return;
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/admin")) return;
+  if (request.mode === "navigate") {
+    event.respondWith(networkFirst(request, "/index.html"));
+    return;
+  }
+  event.respondWith(cacheFirst(request));
 });

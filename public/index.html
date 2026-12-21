@@ -41,37 +41,44 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" crossorigin href="/assets/index-Csz6-SOf.css" />
-    <link rel="stylesheet" href="/fixes.css?v=20261226a" />
-    <link rel="stylesheet" href="/legend.css?v=20261226a" />
-    <link rel="stylesheet" href="/shops.css?v=20261225e" />
+    <link rel="stylesheet" href="/fixes.css?v=20261228a" />
+    <link rel="stylesheet" href="/legend.css?v=20261228a" />
+    <link rel="stylesheet" href="/shops.css?v=20261228a" />
+    <link rel="stylesheet" href="/polish.css?v=20261228a" />
   </head>
   <body>
     <script>
-      // One-time self-heal: drop stale caches / old service workers so a phone
-      // can never stay stuck on a previous build of Khadamati.
+      // Build-aware self-heal: a phone can never stay stuck on an older build.
+      // The session guard prevents a reload loop if storage is unavailable.
       (function () {
+        var BUILD = "20261228a";
         try {
-          var key = "khadamati.cacheReset.20261224a";
-          if (localStorage.getItem(key)) return;
-          localStorage.setItem(key, "1");
+          var key = "khadamati.build";
+          if (localStorage.getItem(key) === BUILD) return;
+          localStorage.setItem(key, BUILD);
+          var doneKey = "khadamati.reloaded." + BUILD;
+          if (sessionStorage.getItem(doneKey) === "1") return;
+          sessionStorage.setItem(doneKey, "1");
+          var jobs = [];
           if ("caches" in window) {
-            caches.keys().then(function (keys) {
-              keys.forEach(function (name) { caches.delete(name); });
-            }).catch(function () {});
+            jobs.push(caches.keys().then(function (keys) {
+              return Promise.all(keys.map(function (name) { return caches.delete(name); }));
+            }).catch(function () {}));
           }
           if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
-            navigator.serviceWorker.getRegistrations().then(function (items) {
-              items.forEach(function (item) { item.unregister(); });
-            }).catch(function () {});
+            jobs.push(navigator.serviceWorker.getRegistrations().then(function (items) {
+              return Promise.all(items.map(function (item) { return item.unregister(); }));
+            }).catch(function () {}));
           }
+          Promise.all(jobs).then(function () { location.reload(); }).catch(function () { location.reload(); });
         } catch (error) { /* storage unavailable */ }
       })();
     </script>
     <div id="root"></div>
     <script type="module" crossorigin src="/assets/index-v3-20261220.js"></script>
-    <script defer src="/fixes.js?v=20261226a"></script>
-    <script defer src="/legend.js?v=20261226a"></script>
-    <script defer src="/shops.js?v=20261225e"></script>
-    <script defer src="/positive-ai.js?v=20261226a"></script>
+    <script defer src="/fixes.js?v=20261228a"></script>
+    <script defer src="/legend.js?v=20261228a"></script>
+    <script defer src="/shops.js?v=20261228a"></script>
+    <script defer src="/positive-ai.js?v=20261228a"></script>
   </body>
 </html>

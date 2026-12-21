@@ -32,10 +32,10 @@
     "turkey", "france", "usa", "qatar", "uae",
   ];
   const BG_EMOJI = {
-    original: "🏠", algeria: "🇩🇿", desert: "🏜️", sea: "🌊", mountains: "⛰️",
-    night: "🌙", islamic: "🕌", gradient: "🎨", morocco: "🇲🇦",
-    tunisia: "🇹🇳", egypt: "🇪🇬", saudi: "🇸🇦", turkey: "🇹🇷",
-    france: "🇫🇷", usa: "🇺🇸", qatar: "🇶🇦", uae: "🇦🇪",
+    original: "أ", algeria: "DZ", desert: "ص", sea: "ب", mountains: "ج",
+    night: "ل", islamic: "ز", gradient: "ت", morocco: "MA",
+    tunisia: "TN", egypt: "EG", saudi: "SA", turkey: "TR",
+    france: "FR", usa: "US", qatar: "QA", uae: "AE",
   };
   const BG_LABELS = {
     ar: { original: "الخلفية الأصلية", algeria: "الجزائر", desert: "الصحراء", sea: "البحر", mountains: "الجبال", night: "الليل", islamic: "زخرفة إسلامية", gradient: "تدرج عصري", morocco: "المغرب", tunisia: "تونس", egypt: "مصر", saudi: "السعودية", turkey: "تركيا", france: "فرنسا", usa: "أمريكا", qatar: "قطر", uae: "الإمارات" },
@@ -136,7 +136,6 @@
   const NAV_ITEMS = [
     { href: "/", label: "الرئيسية", icon: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/>' },
     { href: "/services", label: "الحرفيين", icon: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.7-2.7 2.3-2.3Z"/>' },
-    { href: "/shops", label: "الحوانيت", icon: '<path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M9 13h6"/>' },
     { href: "/profile", label: "حسابي", icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>' },
     { href: "/time-organizer", label: "نظم وقتي", icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' },
     { href: "/ai-helper", label: "الذكاء الاصطناعي", icon: '<path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7Z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8Z"/>' },
@@ -309,8 +308,8 @@
       document.removeEventListener("keydown", fire, true);
     };
     const fire = (event) => {
+      if (!event?.target?.closest?.("[data-kh-open-assistant]")) return;
       cleanup();
-      if (event?.target?.closest?.("[data-kh-stop]")) return;
       if (greetingStarted || window.speechSynthesis?.speaking) return;
       speakGreeting(true);
     };
@@ -387,6 +386,15 @@
       button.appendChild(badge);
     }
     badge.textContent = region.currencyCode || 'DZD';
+    const flag = button.querySelector('span[aria-hidden="true"]');
+    if (flag) flag.style.display = 'none';
+    let code = button.querySelector('.kh-cc-badge');
+    if (!code) {
+      code = document.createElement('span');
+      code.className = 'kh-cc-badge';
+      button.insertBefore(code, badge);
+    }
+    code.textContent = String(region.countryCode || 'DZ').toUpperCase();
     button.setAttribute('aria-label', `${region.countryName || 'الجزائر'} · ${region.currencyCode || 'DZD'} · ${region.languageName || 'العربية'}`);
   }
 
@@ -414,13 +422,23 @@
     const dir = lang() === "ar" ? "rtl" : "ltr";
     if (summary.dataset.khLabel === label && summary.getAttribute("dir") === dir) return;
     const flag = document.createElement("span");
+    flag.className = "kh-cc-badge";
     flag.setAttribute("aria-label", current.countryName || current.countryCode || "Algeria");
-    flag.textContent = flagFor(current.countryCode);
+    flag.textContent = String(current.countryCode || "DZ").toUpperCase();
     const text = document.createElement("span");
     text.textContent = label.replace(/\s+/g, " ").trim();
     summary.replaceChildren(flag, text);
     summary.setAttribute("dir", dir);
     summary.dataset.khLabel = label;
+  }
+
+  function decorateBrand() {
+    document.querySelectorAll(".brand-mark").forEach((mark) => {
+      if (mark.dataset.khMonogram === "1") return;
+      mark.dataset.khMonogram = "1";
+      mark.textContent = "خ";
+      mark.setAttribute("aria-label", "خدماتي");
+    });
   }
 
   function syncProfileBrand() {
@@ -571,7 +589,9 @@
         localStorage.setItem(BG_KEY, chosen);
         localStorage.setItem(BG_MANUAL_KEY, "1");
       } catch { /* storage unavailable */ }
-      if (!autoStopped()) startAutoBackground();
+      clearInterval(autoBackgroundTimer);
+      autoBackgroundTimer = null;
+      setAutoStopped(true);
     }
     document.querySelectorAll("button[data-kh-bg]").forEach((button) => {
       button.classList.toggle("is-active", button.getAttribute("data-kh-bg") === chosen);
@@ -633,9 +653,25 @@
   function backgroundButtons() {
     return BG_ORDER.map((id) => `
       <button type="button" class="k-bg-choice" data-kh-bg="${id}" aria-label="${bgLabel(id)}">
-        <span class="k-bg-emoji">${BG_EMOJI[id] || "🎨"}</span>
+        <span class="k-bg-swatch" data-scene="${id}" aria-hidden="true"></span>
         <span>${bgLabel(id)}</span>
       </button>`).join("");
+  }
+
+  const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u2300-\u27BF\u2B00-\u2BFF\u25A0-\u25FF\uFE0F]/gu;
+  function stripDecorativeEmoji(root) {
+    if (!root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((node) => {
+      const next = node.nodeValue.replace(EMOJI_RE, "").replace(/[ \t]{2,}/g, " ");
+      if (next !== node.nodeValue) node.nodeValue = next;
+    });
+  }
+
+  function stripPageEmoji() {
+    stripDecorativeEmoji(document.body);
   }
 
   function injectAccountTools() {
@@ -696,6 +732,7 @@
         </div>
       </div>`;
 
+    stripDecorativeEmoji(section);
     section.addEventListener("click", (event) => {
       const button = event.target.closest("button");
       if (!button) return;
@@ -763,6 +800,7 @@
   }
 
   function refreshInjected() {
+    decorateBrand();
     injectAccountTools();
     injectAssistantVoiceControls();
     injectBottomNav();
@@ -770,6 +808,7 @@
     injectSignupHeading();
     syncRegionSummary();
     syncProfileBrand();
+    stripPageEmoji();
     syncPageBackground();
   }
 
@@ -855,7 +894,6 @@
     ensureDefaultRegion();
     armVoiceLoading();
     armSpeechCancelGuard();
-    armGreeting();
     initBackground();
     armBackgroundResponses();
     if (new URLSearchParams(location.search).get("assistant") === "1") {
@@ -871,6 +909,7 @@
         }
       }, 250);
     }
+    decorateBrand();
     armAccountTools();
     armAdminShortcut();
     injectBottomNav();
@@ -879,7 +918,8 @@
     syncRegionButton();
     syncRegionSummary();
     syncProfileBrand();
-    setInterval(() => { syncCountryBackground(); syncRegionButton(); refreshInjected(); }, 1200);
+    stripPageEmoji();
+    setInterval(() => { syncCountryBackground(); syncRegionButton(); refreshInjected(); stripPageEmoji(); }, 1200);
   }
 
   if (document.readyState === "loading") {

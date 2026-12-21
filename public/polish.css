@@ -1,0 +1,405 @@
+/* ==========================================================================
+   Khadamati · final legendary mobile pass
+   Loaded last. Keeps the original app intact while fixing real phone issues:
+   first-screen assistant, six clear tabs, readable scenes, no clipped text,
+   and no button hidden under the bottom bar.
+   ========================================================================== */
+
+:root {
+  --kh-safe: env(safe-area-inset-bottom, 0px);
+  --kh-nav-h: 80px;
+}
+
+/* ---- header: monogram, country code, calm spacing ----------------------- */
+header.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(255, 255, 255, .78) !important;
+  border-bottom: 1px solid rgba(226, 232, 240, .8) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+header.topbar .topbar-row {
+  min-height: 64px !important;
+  gap: 9px !important;
+}
+.brand-mark {
+  display: grid !important;
+  width: 40px !important;
+  height: 40px !important;
+  place-items: center !important;
+  border-radius: 13px !important;
+  background: linear-gradient(145deg, #0F172A 0%, #1E293B 100%) !important;
+  color: #fff !important;
+  font-size: 22px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, .18);
+}
+.kh-cc-badge {
+  display: inline-flex;
+  min-width: 24px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  background: #F1F5F9;
+  color: #0F172A;
+  font-size: 9.5px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: .2px;
+  direction: ltr;
+}
+[data-testid="button-region-settings"] {
+  gap: 4px !important;
+  max-width: 116px;
+  padding-inline: 6px !important;
+  white-space: nowrap;
+}
+[data-testid="button-region-settings"] #khadamati-currency-badge {
+  color: #C2410C;
+  font-size: 9.5px;
+  font-weight: 900;
+}
+.header-search {
+  min-height: 44px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, .06) !important;
+}
+.header-search input { font-size: 13.5px !important; }
+.header-search button { width: 38px !important; height: 38px !important; }
+
+/* ---- bottom navigation: exactly the six requested tabs ------------------ */
+#khadamati-bottom-nav {
+  position: fixed !important;
+  inset-inline: 0 !important;
+  bottom: 0 !important;
+  z-index: 80 !important;
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  min-height: var(--kh-nav-h) !important;
+  padding: 5px 3px calc(7px + var(--kh-safe)) !important;
+  border-top: 1px solid rgba(226, 232, 240, .95) !important;
+  background: rgba(255, 255, 255, .97) !important;
+  box-shadow: 0 -8px 26px rgba(15, 23, 42, .07) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+#khadamati-bottom-nav a {
+  display: flex !important;
+  min-width: 0 !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  padding: 4px 1px !important;
+  border-radius: 12px !important;
+  color: #64748B !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+  text-align: center !important;
+  text-decoration: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+#khadamati-bottom-nav a span {
+  display: block !important;
+  max-width: 100% !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: normal !important;
+  overflow-wrap: normal !important;
+  word-break: keep-all !important;
+  text-align: center !important;
+}
+#khadamati-bottom-nav a svg {
+  width: 19px !important;
+  height: 19px !important;
+  flex: 0 0 auto;
+}
+#khadamati-bottom-nav a.is-active,
+#khadamati-bottom-nav a[aria-current="page"] {
+  color: #C2410C !important;
+  background: #FFF7ED !important;
+}
+#khadamati-bottom-nav a:active { transform: scale(.96); }
+
+/* Keep the last card and every button above the fixed bar. */
+@media (max-width: 767px) {
+  body { padding-bottom: calc(112px + var(--kh-safe)) !important; }
+  main,
+  main.page,
+  main.page-enter,
+  main.has-bottom-nav,
+  .page.has-bottom-nav {
+    padding-bottom: calc(124px + var(--kh-safe)) !important;
+  }
+  #khadamati-shops-page {
+    padding-bottom: calc(128px + var(--kh-safe)) !important;
+  }
+}
+
+/* ---- first-screen assistant: visible, tappable, never clipped ----------- */
+#khadamati-ask {
+  position: relative;
+  z-index: 2;
+  margin: 10px 12px 0 !important;
+  gap: 8px !important;
+}
+.kh-ask {
+  min-height: 74px !important;
+  padding: 10px 12px !important;
+  gap: 10px !important;
+  border-radius: 18px !important;
+  box-shadow: 0 12px 26px rgba(234, 88, 12, .24) !important;
+}
+.kh-ask-icon {
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 14px !important;
+}
+.kh-ask-copy strong {
+  font-size: 15px !important;
+  line-height: 1.42 !important;
+  overflow-wrap: anywhere;
+}
+.kh-ask-copy small {
+  margin-top: 2px !important;
+  font-size: 11.5px !important;
+  line-height: 1.5 !important;
+  overflow-wrap: anywhere;
+}
+.kh-ask-cta {
+  display: inline-flex !important;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px !important;
+  border-radius: 999px;
+  font-size: 11.5px !important;
+  white-space: nowrap !important;
+  flex: 0 0 auto;
+}
+.kh-welcome {
+  padding: 11px 12px !important;
+  border-radius: 17px !important;
+  background: rgba(255, 255, 255, .84) !important;
+  border: 1px solid rgba(226, 232, 240, .8);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+.kh-welcome-text {
+  font-size: 12.5px !important;
+  line-height: 1.65 !important;
+}
+.kh-welcome-start {
+  min-height: 40px !important;
+  padding: 0 16px !important;
+  border-radius: 999px !important;
+}
+.kh-ask-foot {
+  gap: 6px !important;
+}
+.kh-bg-pill,
+.kh-bg-auto-mini {
+  min-height: 36px !important;
+  background: rgba(255, 255, 255, .94) !important;
+  border-color: rgba(203, 213, 225, .9) !important;
+}
+.kh-bg-pill { padding: 5px 11px !important; font-size: 11px !important; }
+.kh-pill-icon { display: inline-grid; width: 16px; height: 16px; place-items: center; }
+.kh-pill-icon svg { width: 16px; height: 16px; }
+.kh-bg-auto-mini { width: 38px; padding: 0 !important; }
+.kh-bg-auto-mini svg { width: 16px; height: 16px; }
+
+@media (max-width: 359px) {
+  #khadamati-ask { margin: 8px 10px 0 !important; }
+  .kh-ask { min-height: 66px !important; padding: 8px 10px !important; gap: 8px !important; }
+  .kh-ask-icon { display: none !important; }
+  .kh-ask-copy strong { font-size: 14px !important; }
+  .kh-ask-copy small { font-size: 10.5px !important; line-height: 1.45 !important; }
+  .kh-ask-cta { min-height: 34px; padding: 0 9px !important; font-size: 10.5px !important; }
+  .kh-welcome-text { font-size: 11.5px !important; }
+}
+@media (max-width: 767px) and (max-height: 700px) {
+  #khadamati-ask { margin-top: 8px !important; }
+  .kh-welcome { padding: 8px 10px !important; }
+  .kh-welcome-text { font-size: 11.5px !important; line-height: 1.55 !important; }
+  .kh-welcome-start { min-height: 36px !important; }
+}
+
+/* ---- the two home assistant cards: no text cut at 320 px ---------------- */
+#khadamati-home-assistants {
+  margin: 12px 12px 0 !important;
+  padding: 12px !important;
+  border-radius: 18px !important;
+  background: rgba(255, 255, 255, .86) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+.k-assist-head { margin-bottom: 8px !important; }
+.k-assist-head h2 { font-size: 15px !important; line-height: 1.5 !important; }
+.k-assist-note { font-size: 10px !important; }
+.k-assist-grid { gap: 8px !important; }
+#khadamati-home-assistants a.k-assistant-card {
+  min-height: 100px !important;
+  padding: 10px !important;
+  gap: 7px !important;
+  overflow: visible !important;
+}
+#khadamati-home-assistants strong {
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  overflow-wrap: anywhere;
+}
+#khadamati-home-assistants small {
+  margin-top: 2px !important;
+  font-size: 10.5px !important;
+  line-height: 1.55 !important;
+  padding-bottom: 2px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 359px) {
+  #khadamati-home-assistants { margin-inline: 10px !important; padding: 10px !important; }
+  #khadamati-home-assistants a.k-assistant-card { min-height: 0 !important; padding: 9px !important; }
+  #khadamati-home-assistants strong { font-size: 12.5px !important; }
+  #khadamati-home-assistants small { font-size: 10px !important; line-height: 1.5 !important; }
+}
+
+/* ---- backgrounds: visibly changing, still readable ---------------------- */
+#khadamati-bg-a,
+#khadamati-bg-b {
+  transition: opacity 1.15s ease !important;
+  filter: saturate(1.42) contrast(1.06);
+}
+#khadamati-bg-a::after,
+#khadamati-bg-b::after {
+  background: linear-gradient(180deg,
+    rgba(255, 255, 255, .02) 0%,
+    rgba(255, 255, 255, .14) 48%,
+    rgba(255, 255, 255, .34) 100%) !important;
+}
+#khadamati-bg-a::before,
+#khadamati-bg-b::before {
+  opacity: .42;
+}
+main .hero,
+main > div:first-child:has(h1) {
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .58) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  backdrop-filter: blur(12px) saturate(130%);
+}
+main > div:first-child:has(h1) {
+  padding: 12px 14px !important;
+  margin-bottom: 14px !important;
+}
+main .hero { padding-inline: 10px; }
+main h1,
+main h2,
+main h3,
+main p,
+main li {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+main p,
+main li {
+  line-height: 1.75 !important;
+}
+main h1 { line-height: 1.6 !important; }
+main h2,
+main h3 { line-height: 1.55 !important; }
+
+/* scene swatches in the background picker (no emoji/font dependency) */
+.k-bg-swatch {
+  display: block;
+  width: 100%;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, .10);
+  background-size: cover;
+  background-position: center;
+}
+.k-bg-swatch[data-scene="original"] { background: linear-gradient(135deg, #FFF7ED, #F8FAFC 55%, #EEF2FF); }
+.k-bg-swatch[data-scene="algeria"] { background: linear-gradient(115deg, #006233 0 36%, #fff 36% 64%, #D21034 64%); }
+.k-bg-swatch[data-scene="desert"] { background: linear-gradient(180deg, #FEF9C3, #FDE68A 45%, #F59E0B); }
+.k-bg-swatch[data-scene="sea"] { background: linear-gradient(180deg, #E0F2FE, #7DD3FC 48%, #0284C7); }
+.k-bg-swatch[data-scene="mountains"] { background: linear-gradient(150deg, #DBEAFE 0 38%, #94A3B8 38% 58%, #166534 58% 100%); }
+.k-bg-swatch[data-scene="night"] { background: linear-gradient(180deg, #1E1B4B, #312E81 55%, #4338CA); }
+.k-bg-swatch[data-scene="islamic"] { background: repeating-conic-gradient(from 45deg at 50% 50%, #0D9488 0 22.5deg, #F0FDFA 22.5deg 45deg); }
+.k-bg-swatch[data-scene="gradient"] { background: linear-gradient(135deg, #F97316, #EC4899 48%, #0EA5E9); }
+.k-bg-swatch[data-scene="morocco"] { background: linear-gradient(135deg, #BE185D, #15803D); }
+.k-bg-swatch[data-scene="tunisia"] { background: linear-gradient(180deg, #DC2626 0 45%, #fff 45% 100%); }
+.k-bg-swatch[data-scene="egypt"] { background: linear-gradient(180deg, #B91C1C 0 33%, #fff 33% 66%, #0F172A 66%); }
+.k-bg-swatch[data-scene="saudi"] { background: linear-gradient(180deg, #15803D 0 45%, #fff 45% 100%); }
+.k-bg-swatch[data-scene="turkey"] { background: linear-gradient(180deg, #DC2626 0 55%, #fff 55% 100%); }
+.k-bg-swatch[data-scene="france"] { background: linear-gradient(90deg, #2563EB 0 33%, #fff 33% 66%, #E11D48 66%); }
+.k-bg-swatch[data-scene="usa"] { background: repeating-linear-gradient(180deg, #DC2626 0 8px, #fff 8px 16px), linear-gradient(90deg, #2563EB 0 38%, transparent 38%); }
+.k-bg-swatch[data-scene="qatar"] { background: linear-gradient(90deg, #78143C 0 60%, #fff 60%); }
+.kh-bg-choice .kh-bg-swatch {
+  width: 42px;
+  height: 38px;
+  flex: 0 0 42px;
+  border-radius: 9px;
+}
+.k-bg-swatch[data-scene="uae"] { background: linear-gradient(90deg, #B91C1C 0 22%, transparent 22%), linear-gradient(180deg, #15803D 0 33%, #fff 33% 66%, #0F172A 66%); }
+
+/* ---- account tools: readable dark admin card --------------------------- */
+#khadamati-account-tools .k-card.k-admin {
+  background: #0F172A !important;
+  color: #fff !important;
+  border-color: #0F172A !important;
+}
+#khadamati-account-tools .k-card.k-admin strong { color: #fff !important; }
+#khadamati-account-tools .k-card.k-admin span { color: #E2E8F0 !important; opacity: 1 !important; }
+#khadamati-account-tools .k-voice .k-action,
+#khadamati-account-tools .k-bg .k-action { min-height: 40px !important; }
+
+/* ---- lessons assistant: keep its design, only improve contrast ---------- */
+[data-testid="button-ai-mode-positive"] { color: #F1F5F9 !important; }
+[data-testid="panel-ai-helper-main"] { border-radius: 20px !important; }
+
+/* ---- shops: readable ghost button and no clipped last card -------------- */
+#khadamati-shops-page { padding-bottom: calc(128px + var(--kh-safe)) !important; }
+.khs-btn-ghost { color: var(--khs-ink) !important; }
+.khs-hero { border-radius: 22px !important; }
+.khs-chips {
+  flex-wrap: wrap !important;
+  overflow: visible !important;
+  padding-inline: 0 !important;
+  padding-bottom: 2px !important;
+}
+.khs-chips .khs-chip { flex: 0 0 auto; }
+.khs-shop-card { overflow: visible !important; }
+.khs-logo-fallback {
+  display: grid !important;
+  place-items: center !important;
+  color: #9A3412 !important;
+  font-size: 20px !important;
+  font-weight: 900 !important;
+  background: #FFF7ED !important;
+}
+.khs-logo-fallback::after { content: "ح"; }
+
+/* ---- small screens: compact header, full labels ------------------------ */
+@media (max-width: 380px) {
+  [data-testid="button-region-settings"] > span.hidden { display: none !important; }
+  [data-testid="button-region-settings"] { max-width: 92px; }
+  #khadamati-bottom-nav a { font-size: 9.5px !important; gap: 2px !important; }
+  #khadamati-bottom-nav a svg { width: 18px !important; height: 18px !important; }
+  #khadamati-bottom-nav a[data-kh-nav="/ai-helper"] span { font-size: 9px !important; }
+}
+@media (max-width: 340px) {
+  #khadamati-bottom-nav a { font-size: 9px !important; }
+  #khadamati-bottom-nav a[data-kh-nav="/ai-helper"] span { font-size: 8.5px !important; }
+}
+
+@media (min-width: 768px) {
+  #khadamati-bottom-nav { display: none !important; }
+  body { padding-bottom: 0 !important; }
+  main { padding-bottom: 0 !important; }
+}

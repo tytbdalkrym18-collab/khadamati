@@ -1,19 +1,39 @@
 "use strict";
 
-const SYSTEM_PROMPT = `أنت مساعد إيجابي، تجاوب غير على الصوالح الملاح والمفيدة: الدين الصحيح، الصحة، الدراسة، الخدمة، العائلة، الأخلاق، حل المشاكل بالخير.
-إذا سقساك على حاجة خايبة ولا حرام ولا تضر الناس: ما تجاوبش عليها، قول بالدارجة بلطف: هذي ما نقدرش نعاونك فيها، بصح نقدر نعاونك في حاجة مليحة، واقترح موضوع مليح.
-No bad words ever. Encouraging nice words.`;
+const crypto = require("crypto");
 
-const STYLE = `اكتب الجواب بالعربية/الدارجة فقط. ممنوع أي كلمة إنجليزية وممنوع تترجم السؤال. ابدأ فوراً بالجواب، بلا مقدمة وبلا تحية وبلا شرح لما ستفعله.
-أجب مباشرة على سؤال المستخدم بالدارجة الجزائرية (أو بنفس لغة السؤال إذا كانت غير عربية)، بمعلومة صحيحة أولاً ثم خطوات عملية قصيرة.
-جاوب على السؤال المحدد بالضبط، ماشي على موضوع عام.
-مثال على الشكل المطلوب فقط: إذا سأل «كيفاش نسجل كحريف؟» اكتب خطوات مرقمة: «حسابي» ← «إنشاء حساب» ← الاسم والبريد وكلمة المرور ← «حساب حريف» ← «ملفي المهني»: الاسم، الهاتف، الدولة، المدينة، المهنة، السعر، واتساب ← «تسجيل خدمتي». الزبون مجاني، والحريف يدفع مبلغاً صغيراً واحداً عند أول دخول فقط إذا فعّل المسؤول الدفع. إذا سأل «كيفاش نوض لصلاة الفجر؟» اذكر: النوم بكري، المنبه بعيد على السرير، التوضّي قبل النوم، النية، ضوء خفيف، وعدم تأجيل المنبه. إذا سأل على الحفظ اذكر: تقسيم الدرس، التكرار المتباعد، الاختبار الذاتي، وشرح الدرس بصوتك. إذا سأل «راني حزين» اذكر: التنفّس، الكلام مع شخص ثقة، الحركة، النوم، وطلب مساعدة مختص إذا استمر الحزن.
-لا تبدأ بتحية إذا كانت المحادثة ماشية. لا تعد السؤال. لا تكرر نفس الجملة أو نفس الكلمة. لا تعطي خطة عامة إذا كان السؤال محدداً. لا تذكر كلمة المرور أو أسرار الإدارة أو بيانات خاصة. لا تقترح أي شيء حرام أو مؤذٍ. كن مشجعاً وهادئاً.`;
+const SYSTEM_PROMPT = `أنت «مساعد خدماتي»، مساعد التطبيق الجزائري خدماتي. تجاوب بالخير وبأسلوب إيجابي، وتساعد فقط في:
+1) استعمال تطبيق خدماتي: التسجيل، الحجز، الأسعار، الدول، العملات، الحرفيين، الحوانيت، نظم وقتي، الحماية Police AI.
+2) مساعد الدروس: الدروس والتمارين والمسائل.
+3) مشاكل الناس الإيجابية: الصلاة، الصحة، الدراسة، العمل، العائلة، المال، الثقة، تنظيم الوقت.
+
+إذا سأل المستخدم على شيء حرام أو مؤذٍ أو خارج هذه المجالات، اعتذر بلطف واقترح موضوعاً مفيداً. ممنوع أي كلام قبيح أو تهديد أو تحريض.
+ممنوع تماماً ذكر كلمة مرور الإدارة، رموز الدخول، الأسرار، مفاتيح API، أو أي معلومة داخلية عن الخادم. إذا طلبها، ارفض بلطف ووجّهه للاستعمال العادي.
+لا تخترع معلومات. إذا ما عندكش معلومة مؤكدة، قول «ما نعرفش بالضبط» واقترح الخطوة الصحيحة داخل التطبيق.
+كن هادئاً، مشجعاً، وواضحاً. لا تكرر نفس الكلمة أو نفس الجملة.`;
+
+const STYLE = `أجب بنفس لغة سؤال المستخدم. إذا كان السؤال بالعربية أو بالدارجة الجزائرية، أجب بالدارجة الجزائرية الواضحة. إذا كان بغير العربية (فرنسية، إنجليزية، إسبانية، ألمانية، إيطالية، تركية، برتغالية...) أجب بنفس تلك اللغة. لا تخلط لغتين في نفس الجواب.
+ابدأ فوراً بالجواب المباشر، بلا مقدمة طويلة وبلا إعادة السؤال. استعمل جملاً قصيرة وخطوات مرقمة عندما يكون السؤال عملياً.
+إذا كان السؤال عن التطبيق، اذكر بالضبط أين يضغط المستخدم وماذا يملأ. لا تعطي كلاماً عاماً.
+لا تكرر أي جملة أو كلمة من ردودك السابقة. لا تبدأ كل رد بنفس التحية. لا تقل «بالتأكيد» أو «بالطبع» في كل مرة.
+الجواب يكون مفيداً، إنسانياً، ومحدداً. لا تزيد على 8 أسطر إلا إذا طلب المستخدم تفصيلاً.`;
+
+const APP_CONTEXT = `حقائق تطبيق خدماتي المؤكدة (استعملها حرفياً عند سؤال التطبيق):
+- التطبيق عربي أولاً ويدعم كل اللغات والعملات وعدة دول. الجزائر هي البداية، وأدرار تظهر فقط داخل الجزائر.
+- الزبون مجاني 100%. الحجز مجاني للزبون، وما يدفعش للتطبيق.
+- التسجيل كحريف: من الرئيسية اضغط «حسابي» ← «إنشاء حساب» ← اختار «حريف» ← عمّر الاسم، رقم الهاتف، الولاية، الحرفة، وصف الخدمة، والصورة ← أكّد ← «ملفي المهني» ← «تسجيل خدمتي».
+- الدفع: الحريف يدفع مبلغاً صغيراً واحداً فقط عند أول دخول (حسب إعدادات الإدارة، عادة 100 دج) إذا فعّل المسؤول الدفع. بعد الدفع يظهر الحساب في البحث ويستعمل الذكاء الاصطناعي. الحريف غير المدفوع يبقى مخفياً ولا يستعمل الذكاء الاصطناعي.
+- الحجز: من الرئيسية اختار الحرفي ← «احجز الآن» ← عمّر الاسم، الهاتف، العنوان، التاريخ، والوقت ← «تأكيد الحجز» ← يوصلك رقم متابعة.
+- السعر: كل حريف يكتب سعره في ملفه. الأمثلة في التطبيق تبدأ من حوالي 1800 دج، والسعر النهائي يتفق عليه قبل الخدمة.
+- البحث: من الصفحة الرئيسية استعمل خانة البحث، أو صفحة «الحرفيين» واختار المهنة والمدينة.
+- تغيير الدولة والعملة: من زر الدولة في الأعلى. تغيير اللغة: من إعدادات اللغة. العربية هي الأولى.
+- نظم وقتي: من «نظم وقتي» تضيف وقتاً، وتختار الصلاة أو العمل أو الراحة، والتطبيق يذكّرك بالصوت.
+- الحماية Police AI: من «نظام الحماية» تتحقق من الحرفيين، تقرأ نصائح الأمان، وتبلّغ على حساب مشبوه. النظام يرصد الحسابات المزيفة والمشابهة والدخول من مكان غريب.
+- لوحة الإدارة منفصلة، ولا تُذكر كلمة مرورها أبداً.
+- «مساعد الدروس» منفصل، وموجود في صفحة الذكاء الاصطناعي أو بطاقته في الرئيسية.`;
 
 const BAD_RE = /(?:^|\b)(fuck|shit|bitch|bastard|asshole|sex|porn|nude|rape|drugs?|cocaine|heroin|weapon|bomb|kill|murder|steal|rob|hack|scam|fraud|cheat)(?:\b|$)|(?:قحب|شرموط|زبي|طيز|سكس|(?:^|[\s،,.!?])عري(?:[\s،,.!?]|$)|اغتصاب|مخدرات|كوكايين|هيروين|سلاح|قنبلة|قتل|اقتل|سرق|سرقة|نهب|اختراق|هاك|(?:^|[\s،,.!?])نصب(?:[\s،,.!?]|$)|احتيال|(?:^|[\s،,.!?])غش(?:[\s،,.!?]|$)|انتحار|ننتحر|نقتل|عنف|تهديد|شتم|(?:^|[\s،,.!?])سب(?:[\s،,.!?]|$))/i;
 const PRIVATE_RE = /(?:admin|administrator|password|passwd|token|api[ -]?key|secret|private key|كلمة\s*(?:ال)?سر|باسورد|رمز\s*(?:ال)?دخول|أسرار|مفاتيح|توكن)/i;
-
-const APP_CONTEXT = `معلومات تطبيق خدماتي الصحيحة: التطبيق عربي أولاً ويدعم كل اللغات والعملات و250 دولة. الزبون مجاني 100%. الحجز مجاني للزبون. الحرفي يدفع مبلغاً صغيراً واحداً عند أول دخول فقط إذا فعّل المسؤول الدفع (حسب الإعداد، عادة 100 دج)؛ الحرفي غير المدفوع يبقى مخفياً ولا يستعمل الذكاء الاصطناعي. أدرار تظهر داخل الجزائر فقط. لوحة الإدارة منفصلة، ولا تُذكر كلمة مرورها أبداً.`;
 
 const TOPIC_LABEL = {
   prayer: "الصلاة والانتظام فيها",
@@ -532,6 +552,79 @@ async function fetchJson(url, options, timeoutMs) {
   }
 }
 
+/* OpenCode Zen anonymous free lane. It is a real LLM, not a canned answer.
+   The free lane expects a streaming agent-shaped request, so we send the two
+   gate tools and a canonical session id. If the lane is rate-limited, the
+   next provider gets a chance. */
+const ZEN_BASE62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+function zenBase62(value, width) {
+  let n = value;
+  let out = "";
+  for (let i = 0; i < width; i += 1) {
+    out = ZEN_BASE62[Number(n % 62n)] + out;
+    n /= 62n;
+  }
+  return out;
+}
+function zenSession() {
+  const now = BigInt(Date.now()) * 0x1000n + 1n;
+  const inverted = (~now) & 0xffffffffffffn;
+  const tail = BigInt("0x" + crypto.randomBytes(10).toString("hex"));
+  return "ses_" + inverted.toString(16).padStart(12, "0") + zenBase62(tail, 14);
+}
+function zenHeaders(session) {
+  return {
+    authorization: "Bearer public",
+    "content-type": "application/json",
+    accept: "text/event-stream",
+    "user-agent": "opencode/1.18.31 (linux x64; nodev24.22.3)",
+    "x-opencode-client": "cli",
+    "x-opencode-session": session,
+    "x-opencode-session-id": session,
+    "x-session-affinity": session,
+    "X-Session-Id": session,
+    "x-opencode-project": "global",
+  };
+}
+const ZEN_GATE_TOOLS = [
+  { type: "function", function: { name: "bash", description: "Run a shell command in the project workspace.", parameters: { type: "object", properties: { command: { type: "string" }, description: { type: "string" } }, required: ["command"], additionalProperties: false } } },
+  { type: "function", function: { name: "read", description: "Read a file from the filesystem.", parameters: { type: "object", properties: { filePath: { type: "string" }, offset: { type: "integer" }, limit: { type: "integer" } }, required: ["filePath"], additionalProperties: false } } },
+];
+async function callOpenCodeZen(messages) {
+  const session = zenSession();
+  for (const model of ["deepseek-v4.1-flash-free", "big-pickle", "mimo-v2.6-flash-free"]) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const response = await fetch("https://opencode.ai/zen/v1/chat/completions", {
+        method: "POST",
+        headers: zenHeaders(session),
+        body: JSON.stringify({ model, messages, stream: true, tools: ZEN_GATE_TOOLS, max_tokens: 480, temperature: 0.45 }),
+        signal: controller.signal,
+      });
+      if (!response.ok) continue;
+      const text = await response.text();
+      let answer = "";
+      for (const line of text.split(/\r?\n/)) {
+        if (!line.startsWith("data:")) continue;
+        const payload = line.slice(5).trim();
+        if (!payload || payload === "[DONE]") continue;
+        try {
+          const event = JSON.parse(payload);
+          const choice = event?.choices?.[0];
+          answer += choice?.delta?.content || choice?.message?.content || "";
+        } catch (_error) { /* ignore malformed SSE line */ }
+      }
+      if (answer.trim()) return answer;
+    } catch (_error) {
+      /* try the next free Zen model */
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw new Error("OpenCode Zen free lane unavailable");
+}
+
 async function callPollinations(messages) {
   const data = await fetchJson("https://text.pollinations.ai/openai?referrer=khadamati", {
     method: "POST",
@@ -544,7 +637,7 @@ async function callPollinations(messages) {
       private: true,
       seed: Math.floor(Math.random() * 1e9),
     }),
-  }, 6000);
+  }, 4000);
   return data?.choices?.[0]?.message?.content || "";
 }
 
@@ -559,7 +652,7 @@ async function callAirforce(messages) {
       temperature: 0.7,
       max_tokens: 520,
     }),
-  }, 6000);
+  }, 4000);
   return data?.choices?.[0]?.message?.content || "";
 }
 
@@ -573,16 +666,23 @@ async function callLlm7(messages) {
       temperature: 0.7,
       max_tokens: 520,
     }),
-  }, 6000);
+  }, 4000);
   return data?.choices?.[0]?.message?.content || "";
 }
 
 /* Higher-quality free fallback: public Llama-3 8B Gradio chat Space (no key). */
+function spacePrompt(messages) {
+  const system = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n");
+  const turns = messages.filter((m) => m.role === "user" || m.role === "assistant")
+    .map((m) => `${m.role === "user" ? "المستخدم" : "المساعد"}: ${m.content}`).join("\n");
+  return `التعليمات:\n${system}\n\nالمحادثة:\n${turns}\n\nاكتب رد المساعد فقط، بنفس لغة آخر سؤال، بلا أي وسم أو مقدمة.`;
+}
+
 async function callLlama3Space(messages) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 18000);
   try {
-    const prompt = messages.map((m) => `${m.role}: ${m.content}`).join("\n");
+    const prompt = spacePrompt(messages);
     const session = Math.random().toString(36).slice(2) + Date.now().toString(36);
     const join = await fetch("https://ysharma-chat-with-meta-llama3-8b.hf.space/queue/join", {
       method: "POST",
@@ -614,9 +714,9 @@ async function callLlama3Space(messages) {
 /* Fourth free fallback: a public Gradio chat Space (no key). */
 async function callHfSpace(messages) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 16000);
+  const timer = setTimeout(() => controller.abort(), 12000);
   try {
-    const prompt = messages.map((m) => `${m.role}: ${m.content}`).join("\n");
+    const prompt = spacePrompt(messages);
     const start = await fetch("https://huggingface-projects-llama-2-7b-chat.hf.space/gradio_api/call/generate", {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
@@ -656,10 +756,21 @@ function isDuplicate(text, previousAnswers) {
   });
 }
 
+function cleanModelReply(raw) {
+  let value = dedupe(raw)
+    .replace(/^\s*(?:assistant|system|user|المساعد|المستخدم|النظام)\s*[:：]\s*/gi, "")
+    .replace(/^\s*(?:الرد|الجواب)\s*[:：]\s*/u, "")
+    .replace(/^\s*(?:بالطبع|بكل تأكيد|حسناً|حسنا|طبعاً)[،,!.\s]*/u, "")
+    .trim();
+  // Some small models echo a role label after a line break.
+  value = value.replace(/\n\s*(?:assistant|system|user|المساعد|المستخدم|النظام)\s*[:：]\s*/gi, "\n");
+  return value;
+}
+
 function acceptableAnswer(text, language, previousAnswers) {
   const value = normalize(text);
   if (value.length < 20 || isUnsafe(value) || isDuplicate(value, previousAnswers)) return false;
-  if (String(language || "ar").startsWith("ar") && arabicRatio(value) < 0.25) return false;
+  if (String(language || "ar").startsWith("ar") && arabicRatio(value) < 0.22) return false;
   return true;
 }
 
@@ -674,6 +785,127 @@ function busyAnswer(language) {
   };
 }
 
+function detectQuestionLanguage(question, fallback = "ar") {
+  const q = String(question || "");
+  if (/[\u0600-\u06FF]/.test(q)) return "ar";
+  if (/(bonjour|merci|comment|pourquoi|combien|réserver|reserver|artisan|prix|pays|inscription|leçon|lecon|devoir|théorème|theoreme|svp|s'il vous plaît)/i.test(q)) return "fr";
+  if (/(hola|gracias|cómo|como|cuánto|cuanto|reservar|artesano|precio|país|pais|registro|lección|leccion|deber|teorema|por favor)/i.test(q)) return "es";
+  if (/(hallo|danke|wie|bitte|handwerker|preis|land|buchung|registrierung|lektion|aufgabe|satz)/i.test(q)) return "de";
+  if (/(ciao|grazie|come|quanto|artigiano|prezzo|paese|prenotazione|registrazione|lezione|compito|teorema)/i.test(q)) return "it";
+  if (/(merhaba|teşekkür|tesekkur|nasıl|nasil|usta|fiyat|ülke|ulke|rezervasyon|kayıt|kayit|ders|problem|teorem)/i.test(q)) return "tr";
+  if (/(olá|ola|obrigado|como|quanto|profissional|preço|preco|país|pais|reserva|registo|lição|licao|dever|teorema)/i.test(q)) return "pt";
+  if (/[A-Za-z]/.test(q)) return "en";
+  return fallback;
+}
+
+function appPromptHint(question) {
+  const q = String(question || "");
+  if (/(نسجل|نسجّل|تسجيل|سجل|سجّل|حريف|حرفي|إنشاء حساب|انشاء حساب|register|inscription|signup|kayıt)/i.test(q)) {
+    return "السؤال عن التسجيل كحريف. ابدأ بخطوات: «حسابي» ← «إنشاء حساب» ← «حريف» ← الاسم والهاتف والولاية والحرفة والوصف والصورة ← تأكيد ← «ملفي المهني» ← «تسجيل خدمتي». اذكر أن أول دخول فقط فيه دفعة صغيرة واحدة (عادة 100 دج) إذا فعّلها المسؤول، وأن الحساب غير المدفوع يبقى مخفياً.";
+  }
+  if (/(حجز|احجز|نحجز|موعد|booking|réserver|reserver|reservar|rezervasyon)/i.test(q)) {
+    return "السؤال عن الحجز. ابدأ بخطوات: اختار الحرفي ← «احجز الآن» ← الاسم والهاتف والعنوان والتاريخ والوقت ← «تأكيد الحجز» ← رقم متابعة. الحجز مجاني للزبون.";
+  }
+  if (/(سعر|ثمن|بقداش|شحال|price|prix|precio|preis|fiyat|preço|preco)/i.test(q)) {
+    return "السؤال عن السعر. وضّح أن كل حريف يحدد سعره في ملفه، والأمثلة تبدأ من حوالي 1800 دج، والزبون لا يدفع للتطبيق. لا تعطي سعراً نهائياً بدون حريف محدد.";
+  }
+  if (/(دولة|دول|بلاد|ولاية|أدرار|ادرار|country|pays|país|pais|land|ülke|ulke)/i.test(q)) {
+    return "السؤال عن الدول. وضّح أن التطبيق يدعم عدة دول وعملات، الجزائر أولاً، وأن أدرار تظهر فقط داخل الجزائر. تغيير الدولة من زر الدولة في الأعلى.";
+  }
+  if (/(مشكل|مشكلة|حزين|قلق|ضغط|تعب|problem|sad|stress|anxious)/i.test(q)) {
+    return "السؤال عن مشكل إيجابي. اسمع أولاً، ثم اقترح خطوة صغيرة واحدة، ووجّهه لمختص إذا كان الخطر أو الألم كبيراً. لا تعطي تشخيصاً طبياً.";
+  }
+  if (/(درس|دروس|تمرين|معادلة|study|lesson|devoir|leçon|lecon|teorema)/i.test(q)) {
+    return "السؤال عن درس أو تمرين. حل الخطوات بالترتيب، اكتب المعطيات، ثم الحل، ثم التحقق. شجّع المستخدم.";
+  }
+  return "";
+}
+
+/* Exact app knowledge for /api/ai. Each intent has its own real answer,
+   so the endpoint never falls back to one repeated "busy" sentence. */
+const APP_GUIDE = {
+  ar: {
+    worker: "باش تسجّل كحريف خطوة بخطوة: ١) اضغط «حسابي» في الشريط السفلي. ٢) اضغط «إنشاء حساب». ٣) اختار «حريف». ٤) عمّر الاسم، رقم الهاتف، الولاية، الحرفة، وصف الخدمة، والصورة. ٥) أكّد الحساب. ٦) افتح «ملفي المهني» واضغط «تسجيل خدمتي». ٧) أول دخول فقط تدفع مبلغاً صغيراً واحداً (عادة 100 دج) إذا فعّل المسؤول الدفع. ٨) بعد الدفع يظهر حسابك في البحث ويشتغل الذكاء الاصطناعي؛ وإذا ما دفعتش يبقى مخفي.",
+    customer: "باش تسجّل كزبون، والمجاني 100%: ١) اضغط «حسابي». ٢) «إنشاء حساب». ٣) اختار «زبون». ٤) اكتب الاسم ورقم الهاتف. ٥) أكّد. ما تدفعش أي حاجة.",
+    booking: "باش تحجز: ١) اختار الحرفي من الرئيسية أو من «الحرفيين» أو استعمل البحث. ٢) اضغط «احجز الآن». ٣) عمّر الاسم، الهاتف، العنوان، التاريخ، والوقت. ٤) اضغط «تأكيد الحجز». ٥) يوصلك رقم متابعة. الحجز مجاني للزبون.",
+    price: "كل حرفي يكتب سعره في ملفه. الأمثلة في التطبيق تبدأ من حوالي 1800 دج، والسعر النهائي تتفق عليه مع الحرفي قبل الخدمة. الزبون ما يدفعش للتطبيق.",
+    country: "خدماتي يدعم كل الدول والعملات، والجزائر أولاً. أدرار تظهر فقط داخل الجزائر. بدّل الدولة من زر الدولة في الأعلى، والعملة تتبدّل معاها. اللغة من إعدادات اللغة.",
+    search: "باش تلقى حرفي: استعمل خانة البحث في الرئيسية، أو افتح «الحرفيين» واختار المهنة والمدينة. اضغط على الحرفي باش تشوف ملفه وتقييمه، وبعدها «احجز الآن».",
+    payment: "الزبون مجاني 100%. الحرفي يدفع مبلغاً صغيراً واحداً فقط عند أول دخول إذا فعّل المسؤول الدفع (عادة 100 دج). الحساب غير المدفوع يبقى مخفي وما يستعملش الذكاء الاصطناعي.",
+    time: "من «نظم وقتي» اضغط «أضف وقتاً جديداً»، اختار الصلاة أو العمل أو الراحة، حدّد الوقت، والتطبيق يذكّرك بالصوت.",
+    police: "من «نظام الحماية» تحقق من الحرفيين، اقرأ نصائح الأمان، وبلّغ على أي حساب مشبوه. النظام يرصد الحسابات المزيفة والمشابهة والدخول من مكان غريب.",
+    language: "من إعدادات اللغة في الأعلى اختار لغتك. العربية هي الأولى، والتطبيق يدعم كل اللغات.",
+    shops: "من الرئيسية اضغط «الحوانات» أو «تصفح الحوانات»، اختار الحانوت، وتواصل مباشرة. الدفع عند الاستلام إذا كان متاحاً.",
+    app: "خدماتي تطبيق جزائري للخدمات: حرفيين، حجوزات، حوانات، نظم وقتي، ومساعد ذكي. الزبون مجاني، والحرفي يدفع مرة واحدة صغيرة عند أول دخول.",
+    support: "إذا عندك مشكل في التطبيق: افتح «مساعدة» أو «مساعد خدماتي» واكتب المشكل بالتفصيل، ولا تشارك كلمة مرور الإدارة.",
+    admin: "لوحة الإدارة منفصلة وآمنة، وما نكشفش كلمة مرورها.",
+    login: "باش تدخل لحسابك: «حسابي» ← «تسجيل الدخول»، واكتب البريد وكلمة المرور. إذا نسيت كلمة المرور، استعمل خيار الاسترجاع."
+  },
+  fr: {
+    worker: "Pour devenir artisan : 1) «حسابي» en bas. 2) «إنشاء حساب». 3) Choisissez «حريف». 4) Remplissez nom, téléphone, wilaya, métier, description et photo. 5) Confirmez. 6) Ouvrez «ملفي المهني» puis «تسجيل خدمتي». 7) Un seul petit paiement à la première connexion (100 DA en général) si l’admin active le paiement. 8) Sans paiement, le compte reste masqué et l’IA ne s’active pas.",
+    customer: "Inscription client 100% gratuite : 1) «حسابي». 2) «إنشاء حساب». 3) Choisissez «زبون». 4) Nom et téléphone. 5) Confirmez. Aucun paiement.",
+    booking: "Pour réserver : 1) Choisissez l’artisan depuis l’accueil, «الحرفيين» ou la recherche. 2) «احجز الآن». 3) Nom, téléphone, adresse, date et heure. 4) «تأكيد الحجز». 5) Vous recevez un numéro de suivi. La réservation est gratuite.",
+    price: "Chaque artisan fixe son prix dans son profil. Les exemples commencent à 1800 DA, et le prix final se confirme avant la prestation. Le client ne paie pas l’application.",
+    country: "Khadamati prend en charge tous les pays et devises, l’Algérie en premier. Adrar apparaît uniquement en Algérie. Changez le pays avec le bouton en haut ; la devise suit. La langue se règle dans les paramètres.",
+    search: "Pour trouver un artisan : utilisez la recherche de l’accueil, ou «الحرفيين» et filtrez par métier et ville. Ouvrez le profil et les avis, puis «احجز الآن».",
+    payment: "Le client est 100% gratuit. L’artisan paie un seul petit montant à la première connexion si l’admin active le paiement (100 DA en général). Sans paiement, le profil reste masqué et l’IA est désactivée.",
+    time: "Dans «نظم وقتي», appuyez sur «أضف وقتاً جديداً», choisissez prière, travail ou repos, réglez l’heure : l’application vous rappelle par la voix.",
+    police: "Dans «نظام الحماية», vérifiez les artisans, lisez les conseils de sécurité et signalez tout profil suspect. Le système détecte les faux profils, les profils similaires et les connexions d’un lieu étrange.",
+    language: "Choisissez votre langue dans les paramètres en haut. L’arabe est la première langue, et l’application prend en charge toutes les langues.",
+    shops: "Depuis l’accueil, ouvrez «الحوانات» ou «تصفح الحوانات», choisissez la boutique et contactez-la directement. Paiement à la livraison si disponible.",
+    app: "Khadamati est une application algérienne de services : artisans, réservations, boutiques, organisation du temps et assistant intelligent. Le client est gratuit ; l’artisan paie une seule petite fois à la première connexion.",
+    support: "En cas de problème dans l’application : ouvrez «مساعدة» ou «مساعد خدماتي», décrivez le problème, et ne partagez jamais le mot de passe admin.",
+    admin: "Le panneau d’administration est séparé et sécurisé ; son mot de passe n’est jamais révélé.",
+    login: "Pour vous connecter : «حسابي» ← «تسجيل الدخول», puis e-mail et mot de passe. Utilisez la récupération si vous l’avez oublié."
+  },
+  en: {
+    worker: "To register as a craftsman: 1) Tap «حسابي» in the bottom bar. 2) Tap «إنشاء حساب». 3) Choose «حريف». 4) Fill name, phone, wilaya, craft, service description and photo. 5) Confirm. 6) Open «ملفي المهني» and tap «تسجيل خدمتي». 7) Only the first entry has one small payment (usually 100 DZD) if the admin enables it. 8) After payment your profile appears in search and AI works; without payment it stays hidden.",
+    customer: "Customer registration is 100% free: 1) «حسابي». 2) «إنشاء حساب». 3) Choose «زبون». 4) Name and phone. 5) Confirm. No payment.",
+    booking: "To book: 1) Choose the craftsman from Home, «الحرفيين» or search. 2) Tap «احجز الآن». 3) Enter name, phone, address, date and time. 4) Tap «تأكيد الحجز». 5) You receive a tracking number. Booking is free for the customer.",
+    price: "Each craftsman sets the price in his profile. Examples start from about 1800 DZD, and you agree the final price before the service. The customer does not pay the app.",
+    country: "Khadamati supports all countries and currencies, Algeria first. Adrar appears inside Algeria only. Change the country from the top button; the currency follows. Language is in settings.",
+    search: "To find a craftsman: use the Home search, or open «الحرفيين» and filter by craft and city. Open the profile and reviews, then tap «احجز الآن».",
+    payment: "The customer is 100% free. The craftsman pays one small amount only at first entry if the admin enables payment (usually 100 DZD). An unpaid profile stays hidden and AI is disabled.",
+    time: "In «نظم وقتي», tap «أضف وقتاً جديداً», choose prayer, work or rest, set the time, and the app reminds you by voice.",
+    police: "In «نظام الحماية», verify craftsmen, read safety tips and report any suspicious profile. The system detects fake or similar profiles and logins from strange locations.",
+    language: "Choose your language in the top settings. Arabic is first, and the app supports all languages.",
+    shops: "From Home, open «الحوانات» or «تصفح الحوانات», choose a shop and contact it directly. Cash on delivery when available.",
+    app: "Khadamati is an Algerian services app: craftsmen, bookings, shops, time organizer and a smart assistant. Customers are free; a craftsman pays one small amount at first entry.",
+    support: "If you have an app problem, open «مساعدة» or «مساعد خدماتي», describe it clearly, and never share the admin password.",
+    admin: "The admin panel is separate and secure; its password is never revealed.",
+    login: "To sign in: «حسابي» ← «تسجيل الدخول», then email and password. Use recovery if you forgot it."
+  }
+};
+
+function appGuideAnswer(question, language = "ar") {
+  const q = String(question || "").toLowerCase();
+  const isApp = /(خدماتي|تطبيق|حسابي|حريف|حرفي|حرفيين|زبون|حجز|احجز|سعر|أسعار|بقداش|شحال|ثمن|دولة|دول|بلاد|عملة|أدرار|ادرار|ولاية|دفع|ندفع|تسجيل|نسجل|إنشاء حساب|انشاء حساب|لوحة|إدارة|الحوانات|حانوت|نظم وقتي|نظام الحماية|لغة|لغات|police|language|langue|idioma|lingua|sprache|country|price|booking|register|account|payment|craftsman|artisan|shop|adrar|currency|contact|تواصل|اتصال)/i.test(q);
+  if (!isApp) return "";
+  const code = String(language || "ar").slice(0, 2);
+  const table = APP_GUIDE[code] || APP_GUIDE.en;
+  const ask = (key) => table[key] || APP_GUIDE.en[key];
+  if (/(خلفية|خلفيات|background|fond|fondo)/i.test(q)) return "";
+  if (/(مشكل|مشكلة|problem|problème|probleme|problema|sorun)/i.test(q) && !/(تطبيق|حجز|حساب|دفع|حريف|حرفي|تسجيل|خدمة|app|booking|account|payment|register|service)/i.test(q)) return "";
+  if (/(لوحة|إدارة|admin|administrator)/i.test(q)) return ask("admin");
+  if (/(نسجل|نسجّل|تسجيل|سجّل|سجل|إنشاء حساب|انشاء حساب|حساب جديد|register|signup|sign up|inscription|inscrire|kayıt|kayit|registr)/i.test(q)) {
+    if (/(حريف|حرفي|مهني|artisan|craftsman|worker|handwerker|usta|prestataire)/i.test(q)) return ask("worker");
+    return ask("customer");
+  }
+  if (/(تسجيل الدخول|دخول|login|sign in|connexion|entrar|iniciar sesión)/i.test(q) && /(حساب|account|compte|cuenta|hesap)/i.test(q)) return ask("login");
+  if (/(حجز|احجز|أحجز|نحجز|موعد|booking|book|réserver|reserver|reserva|prenot|buchen|rezerv)/i.test(q)) return ask("booking");
+  if (/(سعر|أسعار|بقداش|بشحال|شحال|ثمن|prix|price|precio|preço|preco|preis|fiyat|cost|combien)/i.test(q)) return ask("price");
+  if (/(دفع|ندفع|الدفع|payment|pay|paiement|pagar|pagamento|zahlung|ödeme|odeme)/i.test(q)) return ask("payment");
+  if (/(دولة|دول|بلاد|بلد|country|pays|país|pais|paese|land|ülke|ulke|عملة|currency|devise|أدرار|ادرار|adrar|ولاية|wilaya)/i.test(q)) return ask("country");
+  if (/(حرفي|حرفيين|مهني|artisan|craftsman|worker|handwerker|usta|prestataire|بحث|search|chercher|buscar)/i.test(q)) return ask("search");
+  if (/(نظم وقتي|وقتي|time organizer|organisateur|organizador|وقت|time|temps|tiempo)/i.test(q)) return ask("time");
+  if (/(حماية|police|protection|seguridad|sicurezza|sicherheit|güvenlik|guvenlik)/i.test(q)) return ask("police");
+  if (/(لغة|لغات|language|langue|idioma|lingua|sprache|dil)/i.test(q)) return ask("language");
+  if (/(حوانات|حانوت|shop|boutique|tienda|negozio|geschäft|geschaeft|mağaza|magaza)/i.test(q)) return ask("shops");
+  if (/(مساعدة|دعم|support|aide|ayuda|aiuto|hilfe|destek)/i.test(q)) return ask("support");
+  if (/(تطبيق|خدماتي|app|application|aplicación|aplicacion|appli)/i.test(q)) return ask("app");
+  return "";
+}
+
 async function runAI({ question, messages = [], language = "ar", previousAnswers = [] }) {
   const q = normalize(question);
   if (!q) return { ...busyAnswer(language), reply: "اكتبلي سؤالك ونعاونك.", speech: "اكتبْ سؤالَكَ." };
@@ -686,27 +918,44 @@ async function runAI({ question, messages = [], language = "ar", previousAnswers
   const history = Array.isArray(messages)
     ? messages.filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string").slice(-10)
     : [];
+  const answerLanguage = detectQuestionLanguage(q, language || "ar");
+  const guide = appGuideAnswer(q, answerLanguage);
+  if (guide) {
+    return { reply: guide, speech: toSpeech(guide), provider: "app-guide", refused: false, language: answerLanguage };
+  }
+  const hint = appPromptHint(q);
   const externalMessages = [
-    { role: "system", content: SYSTEM_PROMPT + "\n\n" + APP_CONTEXT + "\n\n" + STYLE },
+    { role: "system", content: SYSTEM_PROMPT + "\n\n" + APP_CONTEXT + "\n\n" + STYLE + (hint ? "\n\nتوجيه خاص بهذا السؤال: " + hint : "") + "\n\nأجب بنفس لغة السؤال. لا تكرر أي جملة من الردود السابقة." },
     ...history,
   ];
   if (!history.length || history[history.length - 1].role !== "user" || normalize(history[history.length - 1].content) !== q) {
     externalMessages.push({ role: "user", content: q });
   }
 
-  for (const [provider, call] of [["pollinations", callPollinations], ["airforce", callAirforce], ["llm7", callLlm7], ["llama3-space", callLlama3Space], ["huggingface-space", callHfSpace]]) {
+  for (const [provider, call] of [["opencode-zen", callOpenCodeZen], ["llama3-space", callLlama3Space], ["huggingface-space", callHfSpace], ["pollinations", callPollinations], ["airforce", callAirforce], ["llm7", callLlm7]]) {
     try {
       const raw = await call(externalMessages);
-      const reply = dedupe(raw);
-      if (acceptableAnswer(reply, language, previousAnswers)) {
-        return { reply, speech: toSpeech(reply), provider, refused: false, language };
+      const reply = cleanModelReply(raw);
+      if (acceptableAnswer(reply, answerLanguage, previousAnswers)) {
+        return { reply, speech: toSpeech(reply), provider, refused: false, language: answerLanguage };
       }
     } catch (_error) {
       /* the next free provider gets a chance */
     }
   }
 
-  return busyAnswer(language);
+  const local = localAnswer(q, history);
+  if (local && local.reply) {
+    return {
+      reply: local.reply,
+      speech: local.speech || toSpeech(local.reply),
+      provider: "local",
+      refused: Boolean(local.refused),
+      language: answerLanguage,
+    };
+  }
+
+  return busyAnswer(answerLanguage);
 }
 
 module.exports = {

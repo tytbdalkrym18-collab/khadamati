@@ -84,12 +84,13 @@ body.kh-shops-mode main { padding-bottom: 0 !important; }
   box-shadow: var(--khs-shadow);
 }
 .khs-hero::after {
-  content: "🛍️";
+  content: "خ";
   position: absolute;
   inset-inline-start: 12px;
   bottom: -18px;
   font-size: 92px;
-  opacity: .16;
+  font-weight: 900;
+  opacity: .12;
   transform: rotate(-12deg);
   pointer-events: none;
 }
@@ -121,7 +122,7 @@ body.kh-shops-mode main { padding-bottom: 0 !important; }
 .khs-btn:active { transform: scale(.98); }
 .khs-btn-primary { background: linear-gradient(135deg, var(--khs-orange-2), var(--khs-orange)); color: #fff; box-shadow: 0 9px 20px rgba(234, 88, 12, .22); }
 .khs-btn-green { background: linear-gradient(135deg, var(--khs-green-2), var(--khs-green)); color: #fff; box-shadow: 0 9px 20px rgba(4, 120, 87, .20); }
-.khs-btn-ghost { background: rgba(255, 255, 255, .9); border-color: var(--khs-line); }
+.khs-btn-ghost { background: rgba(255, 255, 255, .94); border-color: var(--khs-line); color: var(--khs-ink); }
 .khs-btn-soft { background: #fff7ed; border-color: #fed7aa; color: #9a3412; }
 .khs-btn-danger { background: #fff1f2; border-color: #fecdd3; color: #be123c; }
 .khs-btn-block { width: 100%; }
