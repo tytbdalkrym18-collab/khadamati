@@ -3,7 +3,7 @@
   "use strict";
 
   // A new build must never show an old saved answer.
-  const AI_VERSION = "2026-12-29-ai19";
+  const AI_VERSION = "2026-12-30-ai21";
   try {
     const versionKey = "khadamati.ai.version";
     if (localStorage.getItem(versionKey) !== AI_VERSION) {
@@ -429,11 +429,11 @@
     const head = document.createElement("div");
     head.className = "flex flex-wrap items-center justify-between gap-2";
     const badge = document.createElement("span");
-    const isError = unavailable || provider === "busy" || provider === "error";
+    const isError = unavailable || provider === "error";
     badge.className = isError
       ? "rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-200"
       : "rounded-full bg-[#FF6B00]/20 px-2.5 py-0.5 text-[11px] font-extrabold text-[#FDBA74]";
-    badge.textContent = isError ? "تعذر الجواب مؤقتاً" : "جواب مباشر";
+    badge.textContent = isError ? "تعذر الجواب مؤقتاً" : (provider === "clarify" ? "وضّحلي" : "جواب مباشر");
     if (!isError) {
       const button = document.createElement("button");
       button.type = "button";
@@ -492,14 +492,26 @@
     }
   }
 
-  function busyResult() {
-    return {
-      reply: "المساعد راهو مشغول، عاود بعد شوية.",
-      speech: "المساعدُ راهو مشغولٌ، عاودْ بعدَ شويةٍ.",
-      provider: "busy",
-      unavailable: true,
-      refused: false,
-    };
+  function clarifyText(language) {
+    if (String(language || "ar").toLowerCase().startsWith("fr")) {
+      return "Je n’ai pas bien compris, et je ne veux pas inventer. Précisez en un mot : une leçon/exercice, un problème positif, ou une question sur un service de l’application ?";
+    }
+    if (String(language || "ar").toLowerCase().startsWith("en")) {
+      return "I did not understand exactly, and I will not invent an answer. Tell me in one word: a lesson/exercise, a positive problem, or a question about an app service?";
+    }
+    if (String(language || "ar").toLowerCase().startsWith("es")) return "No entendí bien y no quiero inventar. Dime en una palabra: ¿una lección/ejercicio, un problema positivo o una pregunta sobre un servicio de la app?";
+    if (String(language || "ar").toLowerCase().startsWith("de")) return "Ich habe es nicht genau verstanden und möchte nichts erfinden. Sag mir in einem Wort: eine Lektion/Übung, ein positives Problem oder eine Frage zu einem App-Dienst?";
+    if (String(language || "ar").toLowerCase().startsWith("it")) return "Non ho capito bene e non voglio inventare. Dimmi in una parola: una lezione/esercizio, un problema positivo o una domanda su un servizio dell’app?";
+    if (String(language || "ar").toLowerCase().startsWith("tr")) return "Tam anlamadım ve uydurmak istemiyorum. Tek kelimeyle söyle: ders/alıştırma, olumlu bir sorun veya uygulamadaki bir hizmetle ilgili soru mu?";
+    if (String(language || "ar").toLowerCase().startsWith("pt")) return "Não entendi bem e não quero inventar. Diga numa palavra: uma lição/exercício, um problema positivo ou uma pergunta sobre um serviço da app?";
+    return "ما فهمتش قصدك بالضبط، وما نخترعش جواب. وضّحلي بكلمة واحدة: تحب نحل درس أو تمرين، نساعدك في مشكل إيجابي، ولا تسأل على خدمة في التطبيق؟";
+  }
+
+  function fallbackResult(question, language) {
+    const local = localMathAnswer(question, language) || localGuide(question);
+    if (local) return { reply: local, speech: local, provider: "local-guide", unavailable: false, refused: false };
+    const text = clarifyText(language);
+    return { reply: text, speech: text, provider: "clarify", unavailable: false, refused: false };
   }
 
   async function serverAnswer(question, language) {
@@ -543,15 +555,13 @@
     const pending = serverAnswer(question, language)
       .then((result) => {
         if (!result || !result.reply || result.unavailable) {
-          const local = localMathAnswer(question, language) || localGuide(question);
-          if (local) return { reply: local, speech: local, provider: "local-guide", unavailable: false, refused: false };
-          return busyResult();
+          return fallbackResult(question, language);
         }
         answerCache.set(key, { value: result, expiresAt: Date.now() + ANSWER_CACHE_TTL_MS });
         while (answerCache.size > 40) answerCache.delete(answerCache.keys().next().value);
         return result;
       })
-      .catch(() => busyResult())
+      .catch(() => fallbackResult(question, language))
       .finally(() => pendingQuestions.delete(key));
     pendingQuestions.set(key, pending);
     return pending;
@@ -619,8 +629,8 @@
       if (autoSpeakEnabled() && !result.unavailable && result.provider !== "busy") speakEdge(result.speech, language);
     } catch (_error) {
       loading.remove();
-      const busy = busyResult();
-      const card = makeCard(question, busy.reply, busy.speech, language, "busy", true);
+      const fallback = fallbackResult(question, language);
+      const card = makeCard(question, fallback.reply, fallback.speech, language, fallback.provider, false);
       list.prepend(card);
     } finally {
       busy = false;

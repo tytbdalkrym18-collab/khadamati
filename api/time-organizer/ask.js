@@ -1,6 +1,6 @@
 "use strict";
 
-const { runAI } = require("../../public/api/ai-core.js");
+const { runAI, clarifyAnswer } = require("../../public/api/ai-core.js");
 
 function writeJson(res, result) {
   if (res.writableEnded) return;
@@ -41,6 +41,7 @@ module.exports = async (req, res) => {
       language: body.language,
       previousAnswers: body.previousAnswers,
       image: body.image,
+      ocrText: body.ocrText,
       mode: body.mode || "",
       debug: Boolean(body.debug),
     });
@@ -51,10 +52,7 @@ module.exports = async (req, res) => {
     if (heartbeat) clearInterval(heartbeat);
     res.statusCode = 503;
     return writeJson(res, {
-      reply: "المساعد راهو مشغول، عاود بعد شوية.",
-      speech: "المساعدُ راهو مشغولٌ، عاودْ بعدَ شويةٍ.",
-      provider: "busy",
-      unavailable: true,
+      ...clarifyAnswer(body.language || "ar", body.question || ""),
       error: "AI unavailable",
       detail: String(error && error.message || error),
       debug: { cached: false, error: String(error && error.message || error), attempts: [] },

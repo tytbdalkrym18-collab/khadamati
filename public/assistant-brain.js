@@ -74,6 +74,11 @@ const KB = {
       "2) اضغط «احجز الآن» واملا: الاسم، رقم الهاتف، العنوان، التاريخ والوقت.",
       "3) أكّد الحجز، ويوصلك رقم متابعة باش تتبع طلبك.",
     ],
+    register: [
+      "باش تسجّل كحرفي: «حسابي» ← «إنشاء حساب» ← الاسم والبريد وكلمة المرور.",
+      "بعد الدخول: «حسابي» ← «ملفي المهني» ← «التسجيل كحرفي»، وعمّر الهاتف والولاية والمهنة والسعر وواتساب.",
+      "الزبون مجاني. الحرفي يدفع مبلغاً صغيراً مرة واحدة عند أول دخول فقط إذا فعّل المسؤول الدفع؛ وإذا ما دفعش يبقى مخفي.",
+    ],
     cancel: [
       "باش تلغي ولا تبدّل حجزك:",
       "1) ارجع لملف الحرفي ولا لصفحة الحجز.",
@@ -197,6 +202,11 @@ const KB = {
       "2) Cliquez « Réserver » et remplissez : nom, téléphone, adresse, date et heure.",
       "3) Confirmez : vous recevez un numéro de suivi.",
     ],
+    register: [
+      "Pour devenir artisan : « Mon compte » → « Créer un compte » → nom, e-mail et mot de passe.",
+      "Puis « Mon compte » → « Mon profil pro » → « S'inscrire comme artisan » : téléphone, wilaya, métier, prix et WhatsApp.",
+      "Le client est gratuit. L'artisan paie un petit montant une seule fois à la première connexion si l'admin active le paiement ; sinon son profil reste masqué.",
+    ],
     cancel: [
       "Pour annuler ou modifier votre réservation :",
       "1) Revenez au profil de l'artisan ou à la page de réservation.",
@@ -318,6 +328,11 @@ const KB = {
       "1) Pick the craftsman you like and open the profile.",
       "2) Tap “Book now” and fill in: name, phone, address, date and time.",
       "3) Confirm: you get a tracking code.",
+    ],
+    register: [
+      "To register as a craftsman: “My account” → “Create account” → name, email and password.",
+      "Then “My account” → “Professional profile” → “Register as craftsman”: phone, wilaya, job, price and WhatsApp.",
+      "Customers are free. A craftsman pays one small amount at first entry only if the admin enables payment; otherwise the profile stays hidden.",
     ],
     cancel: [
       "To cancel or change your booking:",
@@ -488,6 +503,9 @@ function isPrice(text) {
   return /شحال|قداش|بشحال|بقداش|سعر|السعر|الثمن|تمن|يخلص|يخلس|prix|tarif|combien|price|how much|cost/.test(normalizeText(text));
 }
 
+function isRegister(text) {
+  return /(?:نسجل|تسجيل|سجل|نفتح|إنشاء|انشاء|حساب جديد|نولي|ولّي).*(?:حرفي|مهني|worker|craftsman|artisan)|(?:حرفي|مهني).*(?:نسجل|تسجيل|حساب)|register.*(?:craftsman|worker|artisan)|(?:devenir|inscrire).*(?:artisan)/.test(normalizeText(text));
+}
 function isBooking(text) {
   return /كيفاش نحجز|كيف نحجز|كيفاش نطلب|نحجز|نحجزو|حجز|احجز|reserver|réserver|reservation|booking|book now|comment réserver|how to book/.test(normalizeText(text));
 }
@@ -756,6 +774,7 @@ export function buildAssistantReply(text, ctx = {}) {
   }
 
   // 2) how to book.
+  if (isRegister(q)) return make("register", K.register, null, contextCategory);
   if (isBooking(q)) return make("booking", K.booking, null, contextCategory);
 
   // 3) how to cancel / change.
@@ -860,10 +879,12 @@ export function buildLessonAssistantReply(text, ctx = {}) {
 
   // app topics (booking, prices, workers, Police AI, time, languages) belong to the app assistant.
   if (
-    isPrice(q) || isBooking(q) || isCancel(q) || isTimeOrg(q) || isPolice(q) ||
+    isPrice(q) || isRegister(q) || isBooking(q) || isCancel(q) || isTimeOrg(q) || isPolice(q) ||
     isLanguages(q) || isWorkersList(q) || isListServices(q) || isFindAnother(q) || detectCategory(q)
   ) {
-    return make("point", K.pointApp, null, "");
+    // Answer app questions directly in the same conversation. Never redirect
+    // the user to another assistant card.
+    return buildAssistantReply(text, ctx);
   }
 
   // a greeting -> welcome + ask for the exercise to solve.

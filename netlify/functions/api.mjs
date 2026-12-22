@@ -523,11 +523,13 @@ export async function handler(event) {
         language: body.language,
         previousAnswers: body.previousAnswers,
         image: body.image,
+        ocrText: body.ocrText,
         mode: body.mode,
       });
       return json(200, result);
     } catch (error) {
-      return json(500, { error: 'AI unavailable', detail: String(error && error.message || error) });
+      const { clarifyAnswer } = await import('../../public/api/ai-core.js');
+      return json(200, { ...clarifyAnswer(body.language || 'ar', body.question || ''), error: 'AI unavailable', detail: String(error && error.message || error) });
     }
   }
 

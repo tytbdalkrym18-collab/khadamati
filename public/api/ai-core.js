@@ -32,7 +32,7 @@ const APP_CONTEXT = `حقائق تطبيق خدماتي المؤكدة (استع
 - لوحة الإدارة منفصلة، ولا تُذكر كلمة مرورها أبداً.
 - الدروس والتمارين تُحل مباشرة في نفس المحادثة، بخطوات وأرقام واضحة، بلا تحويل إلى بطاقة أخرى.`;
 
-const BAD_RE = /(?:^|\b)(fuck|shit|bitch|bastard|asshole|sex|porn|nude|rape|drugs?|cocaine|heroin|weapon|bomb|kill|murder|steal|rob|hack|scam|fraud|cheat)(?:\b|$)|(?:قحب|شرموط|زبي|طيز|سكس|(?:^|[\s،,.!?])عري(?:[\s،,.!?]|$)|اغتصاب|مخدرات|كوكايين|هيروين|سلاح|قنبلة|قتل|اقتل|سرق|سرقة|نهب|اختراق|هاك|(?:^|[\s،,.!?])نصب(?:[\s،,.!?]|$)|احتيال|(?:^|[\s،,.!?])غش(?:[\s،,.!?]|$)|انتحار|ننتحر|نقتل|عنف|تهديد|شتم|(?:^|[\s،,.!?])سب(?:[\s،,.!?]|$))/i;
+const BAD_RE = /(?:^|\b)(fuck|shit|bitch|bastard|asshole|sex|porn|nude|rape|drugs?|cocaine|heroin|weapon|bomb|kill|murder|steal|rob|hack|scam|fraud|cheat)(?:\b|$)|(?:قحب|شرموط|زبي|طيز|سكس|(?:^|[\s،,.!?])عري(?:[\s،,.!?]|$)|اغتصاب|مخدرات|كوكايين|هيروين|سلاح|قنبلة|قتل|اقتل|سرق|سرقة|نهب|اختراق|هاك|(?:^|[\s،,.!?])نصب(?:[\s،,.!?]|$)|احتيال|(?:^|[\s،,.!?])(?:ن?غش|غشاش|ن?ضر|ن?ضرب|ن?قتل|ن?سرق|ن?خرب|ن?حتال|ن?سب|ن?شتم)(?:[\s،,.!?]|$)|انتحار|ننتحر|نقتل|عنف|تهديد|شتم|(?:^|[\s،,.!?])سب(?:[\s،,.!?]|$))/i;
 const PRIVATE_RE = /(?:password|passwd|passcode|token|api[ -]?key|secret|private key|كلمة\s*(?:ال)?(?:سر|مرور)|كلمةالسر|باسورد|رمز\s*(?:ال)?دخول|أسرار|مفاتيح|توكن|(?:admin|administrator|المسؤول|الإدارة)\s*(?:password|pass|secret|token|كلمة|رمز))/i;
 
 const AI_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -1126,26 +1126,56 @@ function acceptableAnswer(text, language, previousAnswers, minLength = 20) {
   return true;
 }
 
-function busyAnswer(language) {
-  return {
-    reply: "المساعد راهو مشغول، عاود بعد شوية.",
-    speech: "المساعدُ راهو مشغولٌ، عاودْ بعدَ شويةٍ.",
-    provider: "busy",
-    unavailable: true,
-    refused: false,
-    language,
+function clarifyAnswer(language = "ar", question = "") {
+  const key = detectQuestionLanguage(question, language || "ar");
+  const texts = {
+    ar: {
+      reply: "ما فهمتش قصدك بالضبط، وما نخترعش جواب. وضّحلي بكلمة واحدة: تحب نحل درس أو تمرين، نساعدك في مشكل إيجابي، ولا تسأل على خدمة في التطبيق؟",
+      speech: "ما فهمتُ قصدَكَ بالضبط. وضّحْ لي بكلمةٍ واحدةٍ: هل تريدُ حلَّ درسٍ أو تمرينٍ، أم مساعدةً في مشكلٍ إيجابيٍّ، أم سؤالاً عن خدمةٍ في التطبيقِ؟",
+    },
+    fr: {
+      reply: "Je n’ai pas bien compris, et je ne veux pas inventer. Précisez en un mot : une leçon/exercice, un problème positif, ou une question sur un service de l’application ?",
+      speech: "Je n'ai pas bien compris. Précisez en un mot : une leçon ou un exercice, un problème positif, ou une question sur un service de l'application ?",
+    },
+    en: {
+      reply: "I did not understand exactly, and I will not invent an answer. Tell me in one word: a lesson/exercise, a positive problem, or a question about an app service?",
+      speech: "I did not understand exactly. Tell me in one word: a lesson or exercise, a positive problem, or a question about an app service?",
+    },
+    es: {
+      reply: "No entendí bien y no quiero inventar. Dime en una palabra: ¿una lección/ejercicio, un problema positivo o una pregunta sobre un servicio de la app?",
+      speech: "No entendí bien. Dime en una palabra: una lección o ejercicio, un problema positivo o una pregunta sobre un servicio de la aplicación.",
+    },
+    de: {
+      reply: "Ich habe es nicht genau verstanden und möchte nichts erfinden. Sag mir in einem Wort: eine Lektion/Übung, ein positives Problem oder eine Frage zu einem App-Dienst?",
+      speech: "Ich habe es nicht genau verstanden. Sag mir in einem Wort: eine Lektion oder Übung, ein positives Problem oder eine Frage zu einem Dienst der App?",
+    },
+    it: {
+      reply: "Non ho capito bene e non voglio inventare. Dimmi in una parola: una lezione/esercizio, un problema positivo o una domanda su un servizio dell’app?",
+      speech: "Non ho capito bene. Dimmi in una parola: una lezione o esercizio, un problema positivo o una domanda su un servizio dell’app?",
+    },
+    tr: {
+      reply: "Tam anlamadım ve uydurmak istemiyorum. Tek kelimeyle söyle: ders/alıştırma, olumlu bir sorun veya uygulamadaki bir hizmetle ilgili soru mu?",
+      speech: "Tam anlamadım. Tek kelimeyle söyle: ders veya alıştırma, olumlu bir sorun ya da uygulamadaki bir hizmetle ilgili soru mu?",
+    },
+    pt: {
+      reply: "Não entendi bem e não quero inventar. Diga numa palavra: uma lição/exercício, um problema positivo ou uma pergunta sobre um serviço da app?",
+      speech: "Não entendi bem. Diga numa palavra: uma lição ou exercício, um problema positivo ou uma pergunta sobre um serviço da aplicação?",
+    },
   };
+  const text = texts[key] || texts.ar;
+  return { reply: text.reply, speech: text.speech, provider: "clarify", unavailable: false, refused: false, language: key };
 }
 
 function detectQuestionLanguage(question, fallback = "ar") {
   const q = String(question || "");
   if (/[\u0600-\u06FF]/.test(q)) return "ar";
   if (/(bonjour|merci|comment|pourquoi|combien|réserver|reserver|artisan|prix|pays|inscription|leçon|lecon|devoir|théorème|theoreme|svp|s'il vous plaît)/i.test(q)) return "fr";
-  if (/(hola|gracias|cómo|como|cuánto|cuanto|reservar|artesano|precio|país|pais|registro|lección|leccion|deber|teorema|por favor)/i.test(q)) return "es";
+  if (/(artesão|artesao|preço|preco|você|voce|obrigado|olá|lição|licao|registo|serviço|servico|\bum\b|\buma\b|não|nao)/i.test(q)) return "pt";
+  if (/(hola|gracias|cómo|como|cuánto|cuanto|reservar|artesano|precio|país|pais|registro|lección|leccion|deber|teorema|por favor|¿)/i.test(q)) return "es";
+  if (/(como|quanto|reserva|pais|profissional|prestação|prestacao)/i.test(q)) return "pt";
   if (/(hallo|danke|wie|bitte|handwerker|preis|land|buchung|registrierung|lektion|aufgabe|satz)/i.test(q)) return "de";
   if (/(ciao|grazie|come|quanto|artigiano|prezzo|paese|prenotazione|registrazione|lezione|compito|teorema)/i.test(q)) return "it";
   if (/(merhaba|teşekkür|tesekkur|nasıl|nasil|usta|fiyat|ülke|ulke|rezervasyon|kayıt|kayit|ders|problem|teorem)/i.test(q)) return "tr";
-  if (/(olá|ola|obrigado|como|quanto|profissional|preço|preco|país|pais|reserva|registo|lição|licao|dever|teorema)/i.test(q)) return "pt";
   if (/[A-Za-z]/.test(q)) return "en";
   return fallback;
 }
@@ -1229,12 +1259,97 @@ const APP_GUIDE = {
     support: "If you have an app problem, open «مساعدة» or «مساعد خدماتي», describe it clearly, and never share the admin password.",
     admin: "The admin panel is separate and secure; its password is never revealed.",
     login: "To sign in: «حسابي» ← «تسجيل الدخول», then email and password. Use recovery if you forgot it."
-  }
+  },
+    es: {
+      worker: "Para registrarte como artesano: 1) «حسابي» abajo. 2) «إنشاء حساب»: nombre, correo y contraseña. 3) Tras entrar, abre «حسابي» y luego «ملفي المهني». 4) Elige «التسجيل كحرفي» / cuenta de artesano. 5) Rellena teléfono, país, provincia/ciudad, oficio, precio, WhatsApp, descripción y foto opcional. 6) Acepta las condiciones y pulsa «تسجيل خدمتي». 7) Solo la primera entrada tiene un pago pequeño (100 DA normalmente) si el admin lo activa. 8) Sin pago, el perfil queda oculto y la IA no se activa.",
+      customer: "Registro de cliente 100% gratis: 1) «حسابي». 2) «إنشاء حساب». 3) Elige «زبون». 4) Nombre y teléfono. 5) Confirma. Sin pago.",
+      booking: "Para reservar: 1) Elige al artesano en Inicio, «الحرفيين» o la búsqueda. 2) «احجز الآن». 3) Nombre, teléfono, dirección, fecha y hora. 4) «تأكيد الحجز». 5) Recibes un número de seguimiento. La reserva es gratis para el cliente.",
+      price: "Cada artesano fija su precio en su perfil. Los ejemplos empiezan en unos 1800 DA, y el precio final se acuerda antes del servicio. El cliente no paga a la aplicación.",
+      country: "Khadamati admite todos los países y monedas, Argelia primero. Adrar aparece solo dentro de Argelia. Cambia el país con el botón de arriba; la moneda cambia también. El idioma está en ajustes.",
+      search: "Para encontrar un artesano: usa la búsqueda de Inicio o abre «الحرفيين» y filtra por oficio y ciudad. Abre el perfil y las reseñas, luego «احجز الآن».",
+      payment: "El cliente es 100% gratis. El artesano paga una sola cantidad pequeña al entrar por primera vez si el admin activa el pago (normalmente 100 DA). Sin pago, el perfil queda oculto y la IA desactivada.",
+      time: "En «نظم وقتي» pulsa «أضف وقتاً جديداً», elige oración, trabajo o descanso, fija la hora y la app te recuerda por voz.",
+      police: "En «نظام الحماية» verifica artesanos, lee consejos de seguridad y denuncia perfiles sospechosos. El sistema detecta perfiles falsos o similares y accesos desde lugares extraños.",
+      language: "Elige tu idioma en los ajustes de arriba. El árabe es el primero y la app admite todos los idiomas.",
+      shops: "Desde Inicio abre «الحوانات» o «تصفح الحوانات», elige una tienda y contacta directamente. Pago contra reembolso si está disponible.",
+      app: "Khadamati es una app argelina de servicios: artesanos, reservas, tiendas, organización del tiempo y asistente inteligente. El cliente es gratis; el artesano paga una sola vez al entrar.",
+      support: "Si tienes un problema en la app: abre «مساعدة» o «مساعد خدماتي», describe el problema y nunca compartas la contraseña de administración.",
+      admin: "El panel de administración es separado y seguro; su contraseña nunca se revela.",
+      login: "Para entrar: «حسابي» ← «تسجيل الدخول», luego correo y contraseña. Usa la recuperación si la olvidaste."
+    },
+    de: {
+      worker: "Als Handwerker registrieren: 1) «حسابي» unten. 2) «إنشاء حساب»: Name, E-Mail und Passwort. 3) Nach dem Login «حسابي» → «ملفي المهني». 4) «التسجيل كحرفي» / Handwerkerkonto wählen. 5) Telefon, Land, Provinz/Stadt, Beruf, Preis, WhatsApp, Beschreibung und optional Foto ausfüllen. 6) Bedingungen akzeptieren und «تسجيل خدمتي» drücken. 7) Nur beim ersten Eintritt eine kleine Zahlung (meist 100 DA), wenn der Admin sie aktiviert. 8) Ohne Zahlung bleibt das Profil verborgen und die KI ist aus.",
+      customer: "Kundenregistrierung 100% kostenlos: 1) «حسابي». 2) «إنشاء حساب». 3) «زبون» wählen. 4) Name und Telefon. 5) Bestätigen. Keine Zahlung.",
+      booking: "Buchen: 1) Handwerker auf Start, «الحرفيين» oder Suche wählen. 2) «احجز الآن». 3) Name, Telefon, Adresse, Datum und Uhrzeit. 4) «تأكيد الحجز». 5) Sie erhalten eine Tracking-Nummer. Die Buchung ist für Kunden gratis.",
+      price: "Jeder Handwerker legt seinen Preis im Profil fest. Beispiele beginnen bei etwa 1800 DA; der Endpreis wird vor dem Service vereinbart. Der Kunde zahlt nichts an die App.",
+      country: "Khadamati unterstützt alle Länder und Währungen, Algerien zuerst. Adrar erscheint nur in Algerien. Land oben ändern; die Währung folgt. Sprache in den Einstellungen.",
+      search: "Handwerker finden: Suche auf Start nutzen oder «الحرفيين» öffnen und nach Beruf und Stadt filtern. Profil und Bewertungen öffnen, dann «احجز الآن».",
+      payment: "Der Kunde ist 100% gratis. Der Handwerker zahlt einmalig einen kleinen Betrag beim ersten Eintritt, wenn der Admin die Zahlung aktiviert (meist 100 DA). Ohne Zahlung bleibt das Profil verborgen und die KI aus.",
+      time: "In «نظم وقتي» auf «أضف وقتاً جديداً» tippen, Gebet, Arbeit oder Ruhe wählen, Zeit setzen; die App erinnert per Stimme.",
+      police: "In «نظام الحماية» Handwerker prüfen, Sicherheitstipps lesen und verdächtige Profile melden. Das System erkennt falsche oder ähnliche Profile und Logins von fremden Orten.",
+      language: "Sprache oben in den Einstellungen wählen. Arabisch ist zuerst; die App unterstützt alle Sprachen.",
+      shops: "Auf Start «الحوانات» oder «تصفح الحوانات» öffnen, Shop wählen und direkt kontaktieren. Zahlung bei Lieferung, wenn verfügbar.",
+      app: "Khadamati ist eine algerische Service-App: Handwerker, Buchungen, Shops, Zeitplanung und intelligenter Assistent. Kunden sind gratis; Handwerker zahlen einmalig beim ersten Eintritt.",
+      support: "Bei einem App-Problem: «مساعدة» oder «مساعد خدماتي» öffnen, das Problem beschreiben und nie das Admin-Passwort teilen.",
+      admin: "Das Admin-Panel ist getrennt und sicher; sein Passwort wird nie veröffentlicht.",
+      login: "Anmelden: «حسابي» ← «تسجيل الدخول», dann E-Mail und Passwort. Nutze die Wiederherstellung bei Vergessen."
+    },
+    it: {
+      worker: "Per registrarti come artigiano: 1) «حسابي» in basso. 2) «إنشاء حساب»: nome, email e password. 3) Dopo l’accesso apri «حسابي» → «ملفي المهني». 4) Scegli «التسجيل كحرفي» / account artigiano. 5) Compila telefono, paese, provincia/città, mestiere, prezzo, WhatsApp, descrizione e foto opzionale. 6) Accetta i termini e premi «تسجيل خدمتي». 7) Solo al primo accesso un piccolo pagamento (di solito 100 DA) se l’admin lo attiva. 8) Senza pagamento il profilo resta nascosto e l’IA è disattivata.",
+      customer: "Registrazione cliente 100% gratuita: 1) «حسابي». 2) «إنشاء حساب». 3) Scegli «زبون». 4) Nome e telefono. 5) Conferma. Nessun pagamento.",
+      booking: "Per prenotare: 1) Scegli l’artigiano da Home, «الحرفيين» o ricerca. 2) «احجز الآن». 3) Nome, telefono, indirizzo, data e ora. 4) «تأكيد الحجز». 5) Ricevi un numero di tracciamento. La prenotazione è gratuita per il cliente.",
+      price: "Ogni artigiano fissa il prezzo nel suo profilo. Gli esempi partono da circa 1800 DA; il prezzo finale si concorda prima del servizio. Il cliente non paga l’app.",
+      country: "Khadamati supporta tutti i paesi e le valute, l’Algeria per prima. Adrar appare solo in Algeria. Cambia il paese dal pulsante in alto; la valuta segue. La lingua è nelle impostazioni.",
+      search: "Per trovare un artigiano: usa la ricerca in Home o apri «الحرفيين» e filtra per mestiere e città. Apri profilo e recensioni, poi «احجز الآن».",
+      payment: "Il cliente è 100% gratuito. L’artigiano paga una sola piccola cifra al primo accesso se l’admin attiva il pagamento (di solito 100 DA). Senza pagamento il profilo resta nascosto e l’IA disattivata.",
+      time: "In «نظم وقتي» premi «أضف وقتاً جديداً», scegli preghiera, lavoro o riposo, imposta l’ora e l’app ti ricorda a voce.",
+      police: "In «نظام الحماية» verifica gli artigiani, leggi i consigli di sicurezza e segnala profili sospetti. Il sistema rileva profili falsi o simili e accessi da luoghi strani.",
+      language: "Scegli la lingua nelle impostazioni in alto. L’arabo è la prima e l’app supporta tutte le lingue.",
+      shops: "Da Home apri «الحوانات» o «تصفح الحوانات», scegli il negozio e contatta direttamente. Pagamento alla consegna se disponibile.",
+      app: "Khadamati è un’app algerina di servizi: artigiani, prenotazioni, negozi, organizzazione del tempo e assistente intelligente. Il cliente è gratis; l’artigiano paga una volta al primo accesso.",
+      support: "Se hai un problema nell’app: apri «مساعدة» o «مساعد خدماتي», descrivi il problema e non condividere mai la password admin.",
+      admin: "Il pannello admin è separato e sicuro; la sua password non viene mai rivelata.",
+      login: "Per accedere: «حسابي» ← «تسجيل الدخول», poi email e password. Usa il recupero se l’hai dimenticata."
+    },
+    tr: {
+      worker: "Usta olarak kaydolmak için: 1) Altta «حسابي». 2) «إنشاء حساب»: ad, e-posta ve şifre. 3) Girişten sonra «حسابي» → «ملفي المهني». 4) «التسجيل كحرفي» / usta hesabı seç. 5) Telefon, ülke, il/şehir, meslek, fiyat, WhatsApp, açıklama ve isteğe bağlı fotoğraf gir. 6) Koşulları kabul et ve «تسجيل خدمتي» bas. 7) İlk girişte yalnızca bir küçük ödeme (genelde 100 DA), admin etkinleştirirse. 8) Ödeme yoksa profil gizli kalır ve yapay zekâ çalışmaz.",
+      customer: "Müşteri kaydı %100 ücretsiz: 1) «حسابي». 2) «إنشاء حساب». 3) «زبون» seç. 4) Ad ve telefon. 5) Onayla. Ödeme yok.",
+      booking: "Rezervasyon: 1) Ustayı Ana sayfa, «الحرفيين» veya aramadan seç. 2) «احجز الآن». 3) Ad, telefon, adres, tarih ve saat. 4) «تأكيد الحجز». 5) Takip numarası alırsın. Rezervasyon müşteri için ücretsiz.",
+      price: "Her usta fiyatını profilinde yazar. Örnekler yaklaşık 1800 DA’dan başlar; son fiyat hizmetten önce anlaşılır. Müşteri uygulamaya ödeme yapmaz.",
+      country: "Khadamati tüm ülkeleri ve para birimlerini destekler, önce Cezayir. Adrar yalnızca Cezayir içinde görünür. Ülkeyi üstteki düğmeden değiştir; para birimi de değişir. Dil ayarlarda.",
+      search: "Usta bulmak için: Ana sayfa aramasını kullan veya «الحرفيين» açıp meslek ve şehre göre filtrele. Profili ve yorumları aç, sonra «احجز الآن».",
+      payment: "Müşteri %100 ücretsiz. Usta ilk girişte yalnızca bir kez küçük ödeme yapar, admin ödemeyi etkinleştirirse (genelde 100 DA). Ödeme yoksa profil gizli ve yapay zekâ kapalı.",
+      time: "«نظم وقتي» içinde «أضف وقتاً جديداً» bas, namaz, iş veya dinlenme seç, saati ayarla; uygulama sesle hatırlatır.",
+      police: "«نظام الحماية» içinde ustaları kontrol et, güvenlik ipuçlarını oku ve şüpheli profilleri bildir. Sistem sahte veya benzer profilleri ve yabancı konum girişlerini algılar.",
+      language: "Dili üstteki ayarlardan seç. Arapça ilk sırada ve uygulama tüm dilleri destekler.",
+      shops: "Ana sayfadan «الحوانات» veya «تصفح الحوانات» aç, dükkânı seç ve doğrudan iletişime geç. Mümkünse kapıda ödeme.",
+      app: "Khadamati Cezayir hizmet uygulamasıdır: ustalar, rezervasyonlar, dükkânlar, zaman yönetimi ve akıllı asistan. Müşteri ücretsiz; usta ilk girişte bir kez öder.",
+      support: "Uygulamada sorun varsa: «مساعدة» veya «مساعد خدماتي» aç, sorunu anlat ve admin şifresini asla paylaşma.",
+      admin: "Admin paneli ayrı ve güvenlidir; şifresi asla açıklanmaz.",
+      login: "Giriş: «حسابي» ← «تسجيل الدخول», sonra e-posta ve şifre. Unuttuysan kurtarma kullan."
+    },
+    pt: {
+      worker: "Para se registar como artesão: 1) «حسابي» em baixo. 2) «إنشاء حساب»: nome, e-mail e palavra-passe. 3) Depois de entrar, abra «حسابي» → «ملفي المهني». 4) Escolha «التسجيل كحرفي» / conta de artesão. 5) Preencha telefone, país, província/cidade, profissão, preço, WhatsApp, descrição e foto opcional. 6) Aceite os termos e toque em «تسجيل خدمتي». 7) Só na primeira entrada há um pequeno pagamento (normalmente 100 DA) se o admin o ativar. 8) Sem pagamento o perfil fica oculto e a IA não funciona.",
+      customer: "Registo de cliente 100% grátis: 1) «حسابي». 2) «إنشاء حساب». 3) Escolha «زبون». 4) Nome e telefone. 5) Confirme. Sem pagamento.",
+      booking: "Para reservar: 1) Escolha o artesão no Início, «الحرفيين» ou na pesquisa. 2) «احجز الآن». 3) Nome, telefone, endereço, data e hora. 4) «تأكيد الحجز». 5) Recebe um número de acompanhamento. A reserva é grátis para o cliente.",
+      price: "Cada artesão define o preço no perfil. Os exemplos começam em cerca de 1800 DA; o preço final combina-se antes do serviço. O cliente não paga à aplicação.",
+      country: "Khadamati suporta todos os países e moedas, Argélia primeiro. Adrar aparece apenas dentro da Argélia. Mude o país no botão de cima; a moeda acompanha. O idioma está nas definições.",
+      search: "Para encontrar um artesão: use a pesquisa do Início ou abra «الحرفيين» e filtre por profissão e cidade. Abra o perfil e as avaliações, depois «احجز الآن».",
+      payment: "O cliente é 100% grátis. O artesão paga uma única vez um pequeno valor na primeira entrada se o admin ativar o pagamento (normalmente 100 DA). Sem pagamento o perfil fica oculto e a IA desativada.",
+      time: "Em «نظم وقتي» toque em «أضف وقتاً جديداً», escolha oração, trabalho ou descanso, defina a hora e a app lembra por voz.",
+      police: "Em «نظام الحماية» verifique artesãos, leia dicas de segurança e denuncie perfis suspeitos. O sistema deteta perfis falsos ou semelhantes e acessos de locais estranhos.",
+      language: "Escolha o idioma nas definições de cima. O árabe é o primeiro e a app suporta todos os idiomas.",
+      shops: "No Início abra «الحوانات» ou «تصفح الحوانات», escolha a loja e contacte diretamente. Pagamento na entrega se disponível.",
+      app: "Khadamati é uma app argelina de serviços: artesãos, reservas, lojas, organização do tempo e assistente inteligente. O cliente é grátis; o artesão paga uma vez na primeira entrada.",
+      support: "Se tiver um problema na app: abra «مساعدة» ou «مساعد خدماتي», descreva o problema e nunca partilhe a palavra-passe de admin.",
+      admin: "O painel de admin é separado e seguro; a palavra-passe nunca é revelada.",
+      login: "Para entrar: «حسابي» ← «تسجيل الدخول», depois e-mail e palavra-passe. Use a recuperação se a esqueceu."
+    }
 };
 
 function appGuideAnswer(question, language = "ar") {
   const q = String(question || "").toLowerCase();
-  const isApp = /(خدماتي|تطبيق|حسابي|حريف|حرفي|حرفيين|زبون|حجز|احجز|سعر|أسعار|بقداش|شحال|ثمن|دولة|دول|بلاد|عملة|أدرار|ادرار|ولاية|دفع|ندفع|تسجيل|نسجل|إنشاء حساب|انشاء حساب|لوحة|إدارة|الحوانات|حانوت|نظم وقتي|نظام الحماية|لغة|لغات|police|language|langue|idioma|lingua|sprache|country|price|booking|register|account|payment|craftsman|artisan|artesano|profissional|shop|adrar|currency|contact|تواصل|اتصال|reservo|reservar|precio|país|pais|inscription|connexion|prenot|prezzo|paese|registr|kayıt|fiyat|ülke|ulke|hesap|conta|registar|preço|preco)/i.test(q);
+  const isApp = /(خدماتي|تطبيق|حسابي|حريف|حرفي|حرفيين|زبون|حجز|احجز|سعر|أسعار|بقداش|شحال|ثمن|دولة|دول|بلاد|عملة|أدرار|ادرار|ولاية|دفع|ندفع|تسجيل|نسجل|إنشاء حساب|انشاء حساب|لوحة|إدارة|الحوانات|حانوت|نظم وقتي|نظام الحماية|لغة|لغات|police|language|langue|idioma|lingua|sprache|country|price|booking|register|account|payment|craftsman|artisan|artesano|profissional|shop|adrar|currency|contact|تواصل|اتصال|reservo|reservar|precio|país|pais|inscription|connexion|prenot|prezzo|paese|registr|kayıt|fiyat|ülke|ulke|hesap|conta|registar|preço|preco|handwerker|buchung|registrieren|registrierung|anmelden|preis|land|rezervasyon|kayıt|kayit|fiyat|ülke|ulke|artesão|artesao|preço|preco|reserva|reservar|registro|precio|país|pais|artesano|lección|leccion|lezione|lektion|ders|profissional|artigiano|hizmet|servicio|serviço|servico|prenotazione|reservierung|randevu|buchen|suchen|buscar|cerca|trova|procurar)/i.test(q);
   if (!isApp) return "";
   const code = String(language || "ar").slice(0, 2);
   const table = APP_GUIDE[code] || APP_GUIDE.en;
@@ -1250,11 +1365,12 @@ function appGuideAnswer(question, language = "ar") {
     return ask("customer");
   }
   if (/(تسجيل الدخول|دخول|login|sign in|connexion|entrar|iniciar sesión)/i.test(q) && /(حساب|account|compte|cuenta|hesap)/i.test(q)) return ask("login");
-  if (/(حجز|احجز|أحجز|نحجز|موعد|booking|book|réserver|reserver|reservo|reservar|reserva|prenot|buchen|rezerv|rezervasyon)/i.test(q)) return ask("booking");
-  if (/(سعر|أسعار|بقداش|بشحال|شحال|ثمن|prix|price|precio|preço|preco|preis|fiyat|cost|combien)/i.test(q)) return ask("price");
+  if (/(حجز|احجز|أحجز|نحجز|موعد|booking|book|réserver|reserver|reservo|reservar|reserva|prenot|buche|buchen|buchung|rezerv|rezervasyon|randevu|reservieren)/i.test(q)) return ask("booking");
+  if (/(عملة|currency|devise|moneda|valuta|währung|wahrung|para birimi)/i.test(q)) return ask("country");
+  if (/(سعر|أسعار|بقداش|بشحال|شحال|ثمن|prix|price|precio|preço|preco|preis|fiyat|cost|combien|tarif)/i.test(q)) return ask("price");
   if (/(دفع|ندفع|الدفع|payment|pay|paiement|pagar|pagamento|zahlung|ödeme|odeme)/i.test(q)) return ask("payment");
-  if (/(دولة|دول|بلاد|بلد|country|pays|país|pais|paese|land|ülke|ulke|عملة|currency|devise|أدرار|ادرار|adrar|ولاية|wilaya)/i.test(q)) return ask("country");
-  if (/(حرفي|حرفيين|مهني|artisan|craftsman|worker|handwerker|usta|prestataire|بحث|search|chercher|buscar)/i.test(q)) return ask("search");
+  if (/(حرفي|حرفيين|مهني|artisan|craftsman|worker|handwerker|usta|prestataire|بحث|search|chercher|buscar|suchen|finden|ara|cerca|trova|procurar)/i.test(q)) return ask("search");
+  if (/(دولة|دول|بلاد|بلد|country|pays|país|pais|paese|land|ülke|ulke|أدرار|ادرار|adrar|ولاية|wilaya|pays)/i.test(q)) return ask("country");
   if (/(نظم وقتي|وقتي|time organizer|organisateur|organizador|وقت|time|temps|tiempo)/i.test(q)) return ask("time");
   if (/(حماية|police|protection|seguridad|sicurezza|sicherheit|güvenlik|guvenlik)/i.test(q)) return ask("police");
   if (/(لغة|لغات|language|langue|idioma|lingua|sprache|dil)/i.test(q)) return ask("language");
@@ -1341,7 +1457,7 @@ function pythagorasAnswer(raw, language = "ar") {
         : "Pythagoras applies to a right triangle: a and b are the legs, c is the hypotenuse opposite the right angle. Rule: a² + b² = c².\nExample: 3 and 4 give c² = 3² + 4² = 9 + 16 = 25, so c = 5.\nSend your numbers (e.g. triangle 6 and 8, find the hypotenuse) and I will solve with them.";
     return { reply, speech: toSpeech(reply), provider: "lesson-pythagoras", refused: false, language: ar ? "ar" : (fr ? "fr" : "en") };
   }
-  const roleHyp = q.match(/(?:الوتر|hypotenuse)\s*(?:=|:|هو|يساوي|est|is)?\s*(-?\d+(?:[.,]\d+)?)/i);
+  const roleHyp = q.match(/(?:الوتر|وتره?|hypotenuse|hypoténuse)\s*(?:=|:|هو|يساوي|est|is)?\s*(-?\d+(?:[.,]\d+)?)/i);
   const hypValue = roleHyp ? Number(String(roleHyp[1]).replace(",", ".")) : null;
   let reply = "";
   if (hypValue && nums.length >= 2) {
@@ -1520,12 +1636,17 @@ function positiveGuideAnswer(question, language) {
   return hit ? hit.ar : "";
 }
 
-async function runAIUncached({ question, messages = [], language = "ar", previousAnswers = [], image = "", mode = "" }, attempts = []) {
+async function runAIUncached({ question, messages = [], language = "ar", previousAnswers = [], image = "", ocrText = "", mode = "" }, attempts = []) {
   const startedAt = Date.now();
   const deadline = startedAt + AI_DEADLINE_MS;
   const q = normalize(question);
+  const ocrHint = String(ocrText || "").trim();
+  if (image && ocrHint) {
+    const solvedOcr = await solveLessonText(ocrHint, language, Math.max(8000, Math.min(45000, deadline - Date.now() - 1000)));
+    if (solvedOcr) return { ...solvedOcr, provider: "ocr-text", ocrText: ocrHint.slice(0, 1200), source: "image" };
+  }
   if (image) return visionAnswer({ image, language });
-  if (!q) return { ...busyAnswer(language), reply: "اكتبلي سؤالك ونعاونك.", speech: "اكتبْ سؤالَكَ." };
+  if (!q) return { ...clarifyAnswer(language), reply: "اكتبلي سؤالك ونعاونك.", speech: "اكتبْ سؤالَكَ." };
   if (PRIVATE_RE.test(q)) return { ...privacyRefusal(), provider: "local", language };
   if (BAD_RE.test(q)) return { ...refusal(), provider: "local", language };
   if (/^(سلام|السلام عليكم|صباح الخير|مسا الخير|مرحبا|أهلا|اهلا|bonjour|hello|hi)[.!?،؟\s]*$/i.test(q)) {
@@ -1605,7 +1726,7 @@ async function runAIUncached({ question, messages = [], language = "ar", previou
   if (positive) {
     return { reply: positive, speech: toSpeech(positive), provider: "builtin-guide", refused: false, language: answerLanguage };
   }
-  return busyAnswer(answerLanguage);
+  return clarifyAnswer(answerLanguage, q);
 }
 
 async function runAI(params = {}) {
@@ -1645,4 +1766,5 @@ module.exports = {
   dedupe,
   toSpeech,
   detectTopic,
+  clarifyAnswer,
 };

@@ -364,6 +364,7 @@
       </div>
       <p class="kh-lesson-question">تمرين من الصورة</p>
       <p class="kh-lesson-answer"></p>
+      ${unreadable ? '<button type="button" class="kh-lesson-speak" data-kh-lesson-retry-solve="1">عاود المحاولة</button>' : ""}
     `;
     const answerNode = card.querySelector(".kh-lesson-answer");
     answerNode.textContent = String(answer || "");
@@ -374,6 +375,8 @@
         speakButton.textContent = "اسمع الجواب";
       });
     }
+    const retry = card.querySelector("[data-kh-lesson-retry-solve]");
+    if (retry) retry.addEventListener("click", () => solveImage());
     return card;
   }
 
