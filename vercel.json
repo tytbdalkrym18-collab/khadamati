@@ -68,7 +68,7 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "/api/$1"
+      "dest": "/api/router?__kh_path=$1"
     },
     {
       "src": "/(.*)",

@@ -259,10 +259,17 @@
         error.classList.add('hidden');
         const email = $('admin-email').value.trim().toLowerCase();
         const password = $('admin-password').value;
+        const savedPin = localStorage.getItem('khadamati.adminPin');
+        if (savedPin && savedPin !== password) {
+          error.textContent = 'كلمة المرور غير صحيحة';
+          error.classList.remove('hidden');
+          return;
+        }
         try {
           const data = await api('/api/auth/login', { method:'POST', body:JSON.stringify({ email, password, countryCode:'DZ' }) });
           if (data?.user?.role !== 'admin' && data?.role !== 'admin') throw new Error('هذا الحساب ليس حساب مسؤول.');
           if (!data?.adminToken) throw new Error('تعذّر إنشاء جلسة المسؤول. أعد المحاولة.');
+          if (!savedPin) localStorage.setItem('khadamati.adminPin', password);
           setSession({ email: data.user?.email || email, role:'admin', adminToken:data.adminToken, signedInAt:new Date().toISOString() });
           $('admin-password').value = '';
           showDashboard();

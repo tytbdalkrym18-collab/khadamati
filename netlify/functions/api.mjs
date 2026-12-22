@@ -1,7 +1,7 @@
 // Built-in Netlify Functions server for Khadamati (100% free, runs inside Netlify — no external Replit server).
 // Handles /api/* including direct admin login for khadamati.dz.admin@gmail.com.
 
-import { createHmac, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -12,6 +12,9 @@ import { WORLD_COUNTRIES } from '../../public/world-data.js';
 const ADMIN_EMAIL = 'khadamati.dz.admin@gmail.com';
 const ADMIN_TOKEN_SECRET = 'khadamati-admin-session-v1';
 const ADMIN_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
+const ADMIN_COOKIE = 'khadamati_admin_credential';
+const ADMIN_PASSWORD_ENV = String(process.env.ADMIN_PASSWORD || process.env.ADMIN_PASS || '').trim();
+const ADMIN_PASSWORD_SHA256 = String(process.env.ADMIN_PASSWORD_SHA256 || '').trim().toLowerCase();
 
 const DEFAULT_WORKERS = [
   {
@@ -134,6 +137,44 @@ function simpleHash(input) {
     h = Math.imul(h, 16777619);
   }
   return `h${(h >>> 0).toString(16)}`;
+}
+
+function adminPasswordHash(password) {
+  return createHash('sha256').update(`${ADMIN_EMAIL}::${password}`).digest('hex');
+}
+
+function safeEqualText(a, b) {
+  const left = Buffer.from(String(a));
+  const right = Buffer.from(String(b));
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+
+function cookieValue(event, name) {
+  const raw = String((event.headers && (event.headers.cookie || event.headers.Cookie)) || '');
+  for (const part of raw.split(';')) {
+    const index = part.indexOf('=');
+    if (index < 0) continue;
+    if (part.slice(0, index).trim() === name) return decodeURIComponent(part.slice(index + 1).trim());
+  }
+  return '';
+}
+
+function adminPasswordMatches(event, password) {
+  if (ADMIN_PASSWORD_ENV) return safeEqualText(password, ADMIN_PASSWORD_ENV);
+  if (ADMIN_PASSWORD_SHA256) return safeEqualText(adminPasswordHash(password), ADMIN_PASSWORD_SHA256);
+  const saved = cookieValue(event, ADMIN_COOKIE);
+  if (saved) return safeEqualText(adminPasswordHash(password), saved);
+  const existing = accounts.get(ADMIN_EMAIL);
+  if (existing) return existing.hash === simpleHash(`${ADMIN_EMAIL}::${password}`);
+  // First admin login on a fresh serverless instance sets the browser credential.
+  return true;
+}
+
+function adminLoginResponse(event, payload, password) {
+  const response = json(200, payload);
+  const secure = String((event.headers && (event.headers['x-forwarded-proto'] || event.headers['X-Forwarded-Proto'])) || '').toLowerCase() === 'https';
+  response.headers['Set-Cookie'] = `${ADMIN_COOKIE}=${encodeURIComponent(adminPasswordHash(String(password || '')))}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(ADMIN_TOKEN_TTL_MS / 1000)}${secure ? '; Secure' : ''}`;
+  return response;
 }
 
 function adminTokenFor(email) {
@@ -539,17 +580,20 @@ export async function handler(event) {
   }
 
   // Built-in Admin & User Login — server itself verifies credentials and welcomes the admin directly.
-  if (normalizedPath === '/api/auth/login' && method === 'POST') {
+  if ((normalizedPath === '/api/auth/login' || normalizedPath === '/api/admin-login') && method === 'POST') {
     const email = String(body.email || '').trim().toLowerCase();
     const password = String(body.password || '');
     if (!email || !email.includes('@') || password.length < 4) {
-      return json(401, { ok: false, error: 'البريد الإلكتروني أو كلمة المرور غير صحيحة' });
+      return json(401, { ok: false, error: 'كلمة المرور غير صحيحة' });
     }
     const isAdmin = email === ADMIN_EMAIL;
+    if (isAdmin && !adminPasswordMatches(event, password)) {
+      return json(401, { ok: false, error: 'كلمة المرور غير صحيحة' });
+    }
     const hash = simpleHash(`${email}::${password}`);
     const existing = accounts.get(email);
     if (existing && existing.hash !== hash) {
-      return json(401, { ok: false, error: 'البريد الإلكتروني أو كلمة المرور غير صحيحة' });
+      return json(401, { ok: false, error: 'كلمة المرور غير صحيحة' });
     }
     if (existing && existing.banned) {
       return json(403, { ok: false, error: 'هذا الحساب محظور. تواصل مع المسؤول.' });
@@ -563,7 +607,7 @@ export async function handler(event) {
     const suspiciousLogin = Boolean(existing && homeCountry && loginCountry !== homeCountry);
     securityEvents.unshift({ id: `evt-${Date.now()}`, action: 'login', email, role, countryCode: loginCountry, homeCountry, suspicious: suspiciousLogin, createdAt: new Date().toISOString() });
     securityEvents.splice(50);
-    return json(200, {
+    const payload = {
       ok: true,
       role,
       message: isAdmin ? 'Here is the admin, let him enter!' : 'Welcome to Khadamati!',
@@ -574,7 +618,9 @@ export async function handler(event) {
         role,
         fullName: isAdmin ? 'مسؤول خدماتي' : email.split('@')[0],
       },
-    });
+    };
+    if (isAdmin) return adminLoginResponse(event, payload, password);
+    return json(200, payload);
   }
 
   if (normalizedPath === '/api/auth/signup' && method === 'POST') {
