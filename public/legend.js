@@ -978,32 +978,41 @@
       const timer = window.setInterval(() => {
         index = Math.min(value.length, index + 2);
         bubble.textContent = value.slice(0, index);
+        body.scrollTop = body.scrollHeight;
         if (index >= value.length) window.clearInterval(timer);
       }, speed);
     }
     node.appendChild(bubble);
     if (role === "bot" && options.speakable !== false) {
+      const actions = document.createElement("div");
+      actions.className = "kh-msg-actions";
       const voice = document.createElement("button");
       voice.type = "button";
       voice.className = "kh-msg-voice";
       voice.setAttribute("data-kh-speak", value);
       voice.setAttribute("aria-label", copy().voice);
       voice.title = copy().voice;
-      voice.innerHTML = ICON.speaker;
-      node.appendChild(voice);
+      voice.innerHTML = `${ICON.speaker}<span>اسمع بصوت رجل</span>`;
+      const stop = document.createElement("button");
+      stop.type = "button";
+      stop.className = "kh-msg-stop";
+      stop.setAttribute("data-kh-stop", "1");
+      stop.setAttribute("aria-label", copy().stop);
+      stop.title = copy().stop;
+      stop.innerHTML = `${ICON.stop}<span>أوقف</span>`;
+      actions.append(voice, stop);
+      node.appendChild(actions);
     }
     body.appendChild(node);
     state.messages.push({ role, text: value });
     updateQuickVisibility();
-    requestAnimationFrame(() => {
-      const bodyRect = body.getBoundingClientRect();
-      const nodeRect = node.getBoundingClientRect();
-      if (nodeRect.height > bodyRect.height - 24) {
-        body.scrollTop = nodeRect.top - bodyRect.top + body.scrollTop - 8;
-      } else {
-        body.scrollTop = body.scrollHeight;
-      }
-    });
+    const scrollToBottom = () => {
+      body.scrollTop = body.scrollHeight;
+    };
+    requestAnimationFrame(scrollToBottom);
+    window.setTimeout(scrollToBottom, 70);
+    window.setTimeout(scrollToBottom, 220);
+    window.setTimeout(scrollToBottom, 1200);
     return node;
   }
 
@@ -1015,13 +1024,14 @@
     node.innerHTML = `<span class="kh-msg-avatar" aria-hidden="true">${ICON.bot}</span><div class="kh-msg-bubble"><i></i><i></i><i></i></div>`;
     body.appendChild(node);
     body.scrollTop = body.scrollHeight;
+    window.setTimeout(() => { body.scrollTop = body.scrollHeight; }, 70);
     return node;
   }
 
   function updateQuickVisibility() {
     const wrap = $("#kh-sheet-quick");
     if (!wrap) return;
-    wrap.style.display = state.messages.some((message) => message.role === "user") ? "none" : "flex";
+    wrap.style.display = "flex";
   }
 
   function setBusy(value) {
@@ -1037,13 +1047,6 @@
     if (!wrap) return;
     const c = copy();
     wrap.replaceChildren();
-    (c.quick || []).forEach((item) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = item.label;
-      button.setAttribute("data-kh-quick-text", item.text);
-      wrap.appendChild(button);
-    });
     const bg = document.createElement("button");
     bg.type = "button";
     bg.textContent = c.bgQuick;
@@ -1407,7 +1410,7 @@
     if (service && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
       event.preventDefault();
       event.stopPropagation();
-      openSheet();
+      window.location.assign("/support");
       return;
     }
     const bgOpen = event.target.closest("[data-kh-bg-open]");
@@ -1479,9 +1482,6 @@
 
     if (new URLSearchParams(location.search).get("assistant") === "1") {
       setTimeout(() => openSheet(), 900);
-    }
-    if (location.pathname === "/support") {
-      setTimeout(() => openSheet(undefined, { speakWelcome: false, focus: false }), 450);
     }
 
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";

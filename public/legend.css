@@ -864,3 +864,43 @@ header.topbar [class*="bg-white"] {
   .kh-ask-copy small { font-size: 11px !important; line-height: 1.45 !important; }
   .kh-ask-cta { font-size: 10.5px !important; padding: 6px 8px !important; }
 }
+
+/* Voice controls sit under every assistant answer, never inside the bubble. */
+.kh-msg-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding-top: 2px;
+}
+.kh-msg-voice,
+.kh-msg-stop {
+  display: inline-flex;
+  width: auto;
+  min-height: 28px;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--kh-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--kh-orange-ink);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.kh-msg-stop {
+  border-color: #FECACA;
+  background: #FEF2F2;
+  color: #B91C1C;
+}
+.kh-msg-voice svg,
+.kh-msg-stop svg { width: 13px; height: 13px; }
+.kh-msg.bot .kh-msg-actions { margin-top: 2px; }
+.kh-msg.bot { flex-wrap: wrap; }
+.kh-msg.bot .kh-msg-bubble { max-width: calc(100% - 35px); }
+.kh-msg.bot .kh-msg-actions { flex-basis: 100%; margin-inline-start: 35px; flex-direction: row; }
