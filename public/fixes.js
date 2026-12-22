@@ -23,6 +23,7 @@
     ar: "ar-DZ", fr: "fr-FR", en: "en-US", es: "es-ES",
     de: "de-DE", it: "it-IT", tr: "tr-TR", pt: "pt-PT",
   };
+  const TRUSTED_DEVICE_KEY = "khadamati.adminTrustedDevice";
   const BG_KEY = "khadamati.khBackground";
   const BG_MANUAL_KEY = "khadamati.khBackgroundManual";
   const BG_AUTO_KEY = "khadamati.khBackgroundAuto";
@@ -811,11 +812,33 @@
 
   function removePublicAdminEntry() {
     if (location.pathname.startsWith("/admin")) return;
-    document.querySelectorAll('[data-testid="tab-login-admin"], [data-testid="button-profile-admin-access"], a[href="/admin"], a[href="/admin/"]').forEach((node) => node.remove());
+    document.querySelectorAll('[data-testid="tab-login-admin"], [data-testid="button-profile-admin-access"], a[href="/admin"]:not([data-kh-admin-trusted]), a[href="/admin/"]:not([data-kh-admin-trusted])').forEach((node) => node.remove());
+  }
+
+  function isTrustedAdminDevice() {
+    try { return localStorage.getItem(TRUSTED_DEVICE_KEY) === "1"; } catch { return false; }
+  }
+
+  function injectTrustedAdminButton() {
+    const existing = document.getElementById("khadamati-trusted-admin");
+    const visibleRoute = location.pathname === "/" || location.pathname === "/profile";
+    if (location.pathname.startsWith("/admin") || !visibleRoute || !isTrustedAdminDevice()) {
+      existing?.remove();
+      return;
+    }
+    if (existing) return;
+    const main = document.querySelector("main");
+    if (!main) return;
+    const bar = document.createElement("div");
+    bar.id = "khadamati-trusted-admin";
+    bar.className = "kh-trusted-admin";
+    bar.innerHTML = '<a href="/admin/" data-kh-admin-trusted>لوحة المسؤول</a><span>جهاز موثوق</span>';
+    main.prepend(bar);
   }
 
   function refreshInjected() {
     removePublicAdminEntry();
+    injectTrustedAdminButton();
     markMobileMenu();
     decorateBrand();
     injectAccountTools();

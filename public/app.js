@@ -1902,6 +1902,7 @@ async function submitAuth(e) {
     } catch (_e) { /* ignore */ }
 
     if (user.role === "admin") {
+      localStorage.setItem("khadamati.adminTrustedDevice", "1");
       state.adminUnlocked = false;
       showToast(t("adminWelcomeTitle"));
       speak(`${t("adminWelcomeTitle")} ${t("adminWelcomeMsg")}`);
