@@ -119,6 +119,7 @@
         <a href="#time-organizer">نظم وقتي</a>
         <a href="#ai">الذكاء الاصطناعي</a>
         <a href="#security">نظام أمان</a>
+        <a href="#reports">بلاغات المستخدمين</a>
         <a href="#payment">الدفع</a>
       </nav>
 
@@ -184,6 +185,12 @@
           <button class="btn secondary" type="submit">فحص الدخول</button>
         </form>
         <div id="location-result" style="margin-top:10px"></div>
+      </section>
+
+      <section class="card" id="reports">
+        <h2>بلاغات المستخدمين</h2>
+        <p class="hint">بلاغات الحسابات المزيفة، الدخول من مكان غريب، ورسائل الاحتيال. البلاغات المحلية تظهر حتى قبل الاتصال بالسيرفر.</p>
+        <div id="user-reports-list" class="list"></div>
       </section>
 
       <section class="card" id="payment">
@@ -506,6 +513,47 @@
         setSession(null);
         showLogin();
       }
+    })();
+  </script>
+  <script>
+    (() => {
+      const KEY = 'khadamati.security.reports.v1';
+      const SESSION_KEY = 'khadamati.adminPage.session';
+      const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+      const read = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+      const write = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };
+      const token = () => { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null')?.adminToken || ''; } catch { return ''; } };
+      function render(list) {
+        const box = document.getElementById('user-reports-list');
+        if (!box) return;
+        if (!list.length) { box.innerHTML = '<div class="item"><small>لا توجد بلاغات مستخدمين حالياً.</small></div>'; return; }
+        box.innerHTML = list.slice(0, 40).map((report) => `<div class="item">
+          <div class="row"><div><strong>${esc(report.kind === 'scam' ? 'رسالة احتيال' : report.kind === 'login' ? 'دخول غريب' : 'حساب مشبوه')}</strong><small>${esc(report.summary || '')}</small><small>${esc(report.createdAt || '')}</small></div>
+          <span class="pill ${report.status === 'pending' ? 'warn' : 'ok'}">${report.status === 'pending' ? 'قيد المراجعة' : 'تمت المعالجة'}</span></div>
+          <div class="actions">${report.status === 'pending' ? `<button class="btn secondary small" data-resolve="${esc(report.id)}" type="button">تمت المعالجة</button>` : ''}</div>
+        </div>`).join('');
+        box.querySelectorAll('[data-resolve]').forEach((button) => button.addEventListener('click', async () => {
+          const id = button.getAttribute('data-resolve');
+          const local = read().map((item) => item.id === id ? { ...item, status: 'resolved' } : item);
+          write(local);
+          try { await fetch(`/api/security/reports/${encodeURIComponent(id)}/resolve`, { method:'POST', headers:{ 'Content-Type':'application/json', ...(token() ? { 'X-Admin-Token': token() } : {}) } }); } catch {}
+          load();
+        }));
+      }
+      async function load() {
+        const local = read();
+        let remote = [];
+        try {
+          const response = await fetch('/api/security/reports', { headers: token() ? { 'X-Admin-Token': token() } : {} });
+          if (response.ok) { const data = await response.json(); remote = Array.isArray(data.reports) ? data.reports : []; }
+        } catch {}
+        const map = new Map();
+        [...local, ...remote].forEach((report) => { if (report && report.id && !map.has(report.id)) map.set(report.id, report); });
+        render([...map.values()].sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))));
+      }
+      load();
+      setInterval(load, 5000);
+      window.addEventListener('khadamati:security-report', load);
     })();
   </script>
 </body>

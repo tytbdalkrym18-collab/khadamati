@@ -76,7 +76,7 @@
     const lang = speechLang(language);
     loadVoices();
     const voice = pickMale(lang);
-    const list = chunks(text);
+    const list = chunks(dedupeText(text));
     if (!list.length) return false;
     const token = ++speechToken;
     try { synth.cancel(); } catch (_error) { /* ignore */ }
@@ -269,6 +269,7 @@
   }
 
   window.__khSpeakEdge = speakEdge;
+  window.__khStopEdge = stopEdge;
   document.addEventListener("pointerdown", unlockAudio, { capture: true, passive: true });
 
   /* Force male settings for every voice in the app, including legacy callers. */
@@ -454,7 +455,18 @@
     a.dir = "auto";
     a.setAttribute("data-kh-positive-answer", "1");
     a.style.color = "#ffffff";
-    a.textContent = String(answer || "");
+    const fullAnswer = String(answer || "");
+    a.textContent = fullAnswer;
+    if (!isError && fullAnswer.length > 30) {
+      a.textContent = "";
+      let index = 0;
+      const speed = Math.max(5, Math.min(14, Math.floor(850 / fullAnswer.length)));
+      const timer = window.setInterval(() => {
+        index = Math.min(fullAnswer.length, index + 3);
+        a.textContent = fullAnswer.slice(0, index);
+        if (index >= fullAnswer.length) window.clearInterval(timer);
+      }, speed);
+    }
     card.append(head, q, a);
     return card;
   }
@@ -548,7 +560,7 @@
   // The positive-problem screen has exactly one source of truth: POST /api/ai.
   // No keyword routing, no local plans, no client-side canned answer.
   async function requestAnswer(question, language) {
-    const key = `${language}|${question}`;
+    const key = `${language}|${question}|${conversation.slice(-4).map((m) => String(m.content || "").slice(0, 80)).join("~")}`;
     const cached = answerCache.get(key);
     if (cached && cached.expiresAt > Date.now()) return cached.value;
     if (pendingQuestions.has(key)) return pendingQuestions.get(key);

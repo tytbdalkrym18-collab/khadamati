@@ -601,3 +601,32 @@ html { scroll-padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
 }
 [data-testid="list-ai-replies"] article p { color: #fff !important; }
 [data-testid="list-ai-replies"] article p.text-\[\#CBD5E1\] { color: #CBD5E1 !important; }
+
+/* ---- 320px: keep hero statistics inside their card ---------------------- */
+@media (max-width: 360px) {
+  .hero-art .relative.flex.items-end.justify-between {
+    gap: 4px !important;
+  }
+  .hero-art .relative.flex.items-end.justify-between > div {
+    min-width: 0 !important;
+  }
+  .hero-art .relative.flex.items-end.justify-between small {
+    font-size: 9.5px !important;
+    line-height: 1.35 !important;
+  }
+  .hero-art .relative.flex.items-end.justify-between strong {
+    font-size: 19px !important;
+  }
+}
+
+
+/* ---- Mobile menu: keep every item above the fixed bottom navigation ---- */
+@media (max-width: 767px) {
+  .kh-mobile-menu {
+    max-height: calc(100dvh - 112px - 92px) !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 18px !important;
+  }
+}

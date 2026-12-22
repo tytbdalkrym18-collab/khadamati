@@ -781,6 +781,11 @@
     if (!clean || clean === state.lastSpoken) return;
     state.lastSpoken = clean;
     const code = normalizeLang(language);
+    if (typeof window.__khSpeakMale === "function") {
+      try { window.__khStopEdge?.(); } catch (_error) { /* ignore */ }
+      window.__khSpeakMale(clean, code);
+      return;
+    }
     const api = shell();
     if (api && typeof api.speak === "function") {
       api.speak(clean, { lang: code, interrupt: true });
@@ -798,11 +803,10 @@
   }
 
   function stopSpeech() {
+    try { window.__khStopEdge?.(); } catch (_error) { /* ignore */ }
+    try { window.speechSynthesis?.cancel(); } catch (_error) { /* ignore */ }
     const api = shell();
     if (api && typeof api.stopSpeech === "function") api.stopSpeech();
-    else {
-      try { window.speechSynthesis?.cancel(); } catch (_error) { /* ignore */ }
-    }
   }
 
   /* ------------------------------------------------------------------ sheet */
@@ -879,7 +883,7 @@
     refreshSheetCopy();
     const firstOpen = !state.messages.length;
     if (firstOpen) addWelcome();
-    if (options.speakWelcome !== false && (firstOpen || options.forceWelcome)) speakWelcome(Boolean(options.forceWelcome));
+    if (options.speakWelcome !== false && (!window.__khadamatiGreetingAt || options.forceWelcome)) speakWelcome(Boolean(options.forceWelcome));
     updateQuickVisibility();
     const input = $("#kh-sheet-input", root);
     if (prefill) {
@@ -919,7 +923,16 @@
     const c = copy();
     const text = c.welcomeShort || c.welcome;
     const threshold = force ? 500 : 1500;
+    const normalized = String(text || "").replace(/\s+/g, " ").trim();
+    if (normalized && String(state.lastSpoken || "").replace(/\s+/g, " ").trim() === normalized) return;
     if (Date.now() - Number(window.__khadamatiGreetingAt || 0) < threshold) return;
+    window.__khadamatiGreetingAt = Date.now();
+    state.lastSpoken = String(text || "").replace(/\s+/g, " ").trim();
+    if (typeof window.__khSpeakMale === "function") {
+      try { window.__khStopEdge?.(); } catch (_error) { /* ignore */ }
+      window.__khSpeakMale(text, lang());
+      return;
+    }
     const api = shell();
     if (api && typeof api.speak === "function") {
       api.speak(text, { lang: lang(), interrupt: true, force });
@@ -958,6 +971,16 @@
     const bubble = document.createElement("div");
     bubble.className = "kh-msg-bubble";
     bubble.textContent = value;
+    if (role === "bot" && options.animate && value.length > 18) {
+      bubble.textContent = "";
+      let index = 0;
+      const speed = Math.max(6, Math.min(16, Math.floor(900 / value.length)));
+      const timer = window.setInterval(() => {
+        index = Math.min(value.length, index + 2);
+        bubble.textContent = value.slice(0, index);
+        if (index >= value.length) window.clearInterval(timer);
+      }, speed);
+    }
     node.appendChild(bubble);
     if (role === "bot" && options.speakable !== false) {
       const voice = document.createElement("button");
@@ -1054,7 +1077,7 @@
   async function askApi() {
     const lastUser = [...state.history].reverse().find((message) => message.role === "user");
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
+    const timer = setTimeout(() => controller.abort(), 52000);
     try {
       const response = await fetch("/api/ai", {
         method: "POST",
@@ -1063,6 +1086,7 @@
           question: lastUser ? lastUser.content : "",
           messages: state.history.slice(-12),
           language: lang(),
+          mode: "service",
           previousAnswers: state.lastAnswer ? [state.lastAnswer] : [],
         }),
         signal: controller.signal,
@@ -1083,6 +1107,18 @@
     addMessage("user", value);
     state.history.push({ role: "user", content: value });
     if (state.history.length > 16) state.history = state.history.slice(-16);
+    const sameAsLast = state.lastQuestion && normQuestion(value) === normQuestion(state.lastQuestion) && state.lastAnswer;
+    if (sameAsLast) {
+      const repeated = String(lang()).toLowerCase().startsWith("ar")
+        ? "جاوبتك فوق على نفس السؤال. إذا حبيت تفصيل أكثر قول «زيد»."
+        : String(lang()).toLowerCase().startsWith("fr")
+          ? "J’ai déjà répondu à cette question ci-dessus. Pour un détail de plus, dites «plus»."
+          : "I already answered that question above. For more detail, say «more».";
+      addMessage("bot", repeated);
+      state.history.push({ role: "assistant", content: repeated });
+      setBusy(false);
+      return;
+    }
     const bgIntent = /(خلفية|خلفيات|background|fond|fondo|sfondo|hintergrund|fundo)/i.test(value);
     const wantsStopBg = bgIntent && /(أوقف|اوقف|وقف|كتم|stop|arrêter|arreter|parar|ferma|stoppen|durdur|mute)/i.test(value);
     if (wantsStopBg) {
@@ -1109,21 +1145,7 @@
       setBusy(false);
       return;
     }
-    const guide = appGuideAnswer(value);
-    if (guide) {
-      const guideTyping = showTyping();
-      setTimeout(() => {
-        if (guideTyping) guideTyping.remove();
-        addMessage("bot", guide);
-        state.history.push({ role: "assistant", content: guide });
-        state.lastQuestion = value;
-        state.lastAnswer = guide;
-        speak(guide.replace(/←/g, " ثم "), guideLang(value));
-        setBusy(false);
-      }, 220);
-      return;
-    }
-    const cacheKey = `${lang()}|${normQuestion(value)}`;
+    const cacheKey = `${lang()}|${normQuestion(value)}|${state.history.slice(-4).map((m) => normQuestion(m.content).slice(0, 80)).join("~")}`;
     const cached = answerCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       addMessage("bot", cached.reply);
@@ -1152,7 +1174,7 @@
       }
       if (!reply || data.unavailable || data.provider === "busy") {
         isError = false;
-        reply = copy().localFallback;
+        reply = appGuideAnswer(value) || copy().localFallback;
       }
     } catch (_error) {
       if (typing) typing.remove();
@@ -1163,7 +1185,7 @@
       answerCache.set(cacheKey, { reply, language, expiresAt: Date.now() + ANSWER_TTL_MS });
       while (answerCache.size > 30) answerCache.delete(answerCache.keys().next().value);
     }
-    addMessage("bot", reply, { speakable: !isError });
+    addMessage("bot", reply, { speakable: !isError, animate: true });
     state.history.push({ role: "assistant", content: reply });
     state.lastQuestion = value;
     state.lastAnswer = reply;

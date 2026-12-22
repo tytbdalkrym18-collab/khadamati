@@ -760,8 +760,9 @@ const FALLBACK_WORKERS = [
 async function loadWorkers() {
   const code = String(state.countryCode || "DZ").toUpperCase();
   try {
-    const list = await api(`/workers?countryCode=${encodeURIComponent(code)}`);
-    state.allWorkers = Array.isArray(list) && list.length ? list : (code === "DZ" ? FALLBACK_WORKERS.slice() : []);
+    const raw = await api(`/workers?countryCode=${encodeURIComponent(code)}`);
+    const list = Array.isArray(raw) ? raw : (Array.isArray(raw?.workers) ? raw.workers : []);
+    state.allWorkers = list.length ? list : (code === "DZ" ? FALLBACK_WORKERS.slice() : []);
   } catch (e) {
     state.allWorkers = code === "DZ" ? FALLBACK_WORKERS.slice() : [];
   }

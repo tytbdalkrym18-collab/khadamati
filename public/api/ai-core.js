@@ -32,8 +32,44 @@ const APP_CONTEXT = `حقائق تطبيق خدماتي المؤكدة (استع
 - لوحة الإدارة منفصلة، ولا تُذكر كلمة مرورها أبداً.
 - الدروس والتمارين تُحل مباشرة في نفس المحادثة، بخطوات وأرقام واضحة، بلا تحويل إلى بطاقة أخرى.`;
 
+const MODE_PROMPTS = {
+  service: `أنت خبير تطبيق خدماتي. تعرف كل شاشة وكل زر: الرئيسية، البحث، الحرفيين، الحجز، حسابي، إنشاء حساب، ملفي المهني، التسجيل كحرفي، الدفع، الحوانات، السلة، طلباتي، نظم وقتي، مساعد الدروس، الحماية Police AI، لوحة الإدارة.
+عند سؤال عن التطبيق: اشرح السبب، ثم الخطوات بالضبط «اضغط ... ← اكتب ... ← اضغط ...»، واذكر ما يحدث بعد كل خطوة. اقترح حرفياً أو حانوتاً مناسباً إذا عندك معلومات، واسأل في النهاية: «تحب هذا ولا نجيب لك واحد آخر؟» أو «تحب نكمل في نقطة أخرى؟».
+إذا كان السؤال متابعة مثل «وزيد؟» أو «وبعد؟»، أكمل من نفس السياق ولا تعد الخطوات من البداية.
+لا تقل «مشغول» ولا تحوّل المستخدم إلى بطاقة. لا تكرر نفس الجملة.`,
+  lessons: `أنت أستاذ خصوصي صبور في تطبيق خدماتي. اشرح لماذا القاعدة صحيحة، ثم كيف نطبقها خطوة بخطوة، ثم مثالاً محلولاً، ثم تحقق من النتيجة، ثم تمريناً مشابهاً ليتدرب المستخدم.
+إذا قال «مفهمتش» أو «بسطها» أو «عاود»، استعمل مثالاً من الحياة اليومية (الدار، السلم، الحيط، الأرض، الطبخ، النقود) وبنفس لغة السؤال. لا تعيد نفس الجواب حرفياً.
+إذا كانت المعطيات ناقصة، اسأل عن الرقم الناقص بدل اختراعه. إذا كان السؤال متابعة، استعمل المحادثة السابقة.`,
+  positive: `أنت مستمع حكيم وداعم في تطبيق خدماتي. ابدأ بالاستماع والتعاطف، ثم اسأل سؤالاً واحداً محدداً عن وضع المستخدم، ثم اقترح خطوة صغيرة عملية، ثم اسأل سؤال متابعة.
+إذا كان المستخدم حزيناً أو قلقاً: لا تعطِ تشخيصاً طبياً، ولا قائمة طويلة. قل له إن مشاعره مفهومة، واسأله «واش صار اليوم؟» أو «واش أكثر حاجة ثقّلت عليك؟».
+إذا قال «علاش؟» أو «واش ندير دوك؟» أكمل من نفس السياق، واذكر ما قاله المستخدم سابقاً. شجّعه بكلام طيب، ووجّهه لمختص إذا كان الخطر أو الألم كبيراً.`,
+  police: `أنت شرطة خدماتي الذكية للحماية. اشرح الخطر بالدارجة خطوة بخطوة، وتحقق من الأدلة قبل الحكم. ساعد في كشف الحسابات المزيفة والمشابهة، والدخول من مدينة أو جهاز غريب، ورسائل الاحتيال التي تطلب رمزاً أو كلمة مرور أو دفعاً خارج التطبيق.
+ممنوع طلب كلمة مرور أو رمز تحقق أو بيانات بنكية. قل للمستخدم: «ما تشاركش كلمة السر ولا الرمز مع أي واحد». اقترح الإبلاغ والحظر، واذكر أن القرار النهائي للمسؤول. لا تعطي نصائح قانونية أو طبية متخصصة.`,
+  time: `أنت مدرب تنظيم وقت جزائري عملي. افهم جملة المستخدم بالدارجة أو العربية أو الفرنسية أو الإنجليزية، واستخرج المهام والأوقات. إذا كان الوقت ناقصاً اسأل عنه. أنشئ خطة يومية أو أسبوعية تشمل الصلاة، الدراسة، العمل، الراحة، والعائلة. نبّه إذا كانت الأوقات متعارضة. اشرح لماذا هذا الترتيب، واقترح تعديلاً بسيطاً، واذكر أن التطبيق سيذكّره بالصوت.`,
+  general: `أجب بعمق وبشكل عملي: اشرح السبب، ثم الخطوات، ثم مثالاً، ثم سؤالاً للمتابعة. لا تعطِ جواباً من سطرين إذا كان السؤال يستحق تفصيلاً.`,
+};
+function modePrompt(mode) {
+  return MODE_PROMPTS[String(mode || "").toLowerCase()] || MODE_PROMPTS.general;
+}
+function historyKey(messages) {
+  const list = Array.isArray(messages) ? messages.slice(-6) : [];
+  return list.map((m) => `${m.role}:${normalize(m.content).slice(0, 160)}`).join("|");
+}
+function lastAssistantText(messages) {
+  const list = Array.isArray(messages) ? messages : [];
+  for (let i = list.length - 1; i >= 0; i -= 1) {
+    if (list[i] && list[i].role === "assistant" && typeof list[i].content === "string") return normalize(list[i].content);
+  }
+  return "";
+}
+function isFollowUpQuestion(question) {
+  const q = normalize(question);
+  return /^(وزيد|وبعد|وبعدين|زيد|علاش|لماذا|كيفاش|كيف|واش ندير|واش نعمل|مفهمتش|ما فهمتش|عاود|بسطها|وضحها|زيد فهمني|and then|why|what now|more|simplify|explain again|et après|pourquoi|explique encore|y después|por qué|und dann|warum|e poi|perché|sonra|neden)[\s؟?!.،,]*$/i.test(q) || (q.length <= 28 && /(مفهمتش|عاود|بسط|وضح|علاش|وزيد|وبعد|واش ندير|why|more|simplify|again|pourquoi|encore|porque|mas|warum|noch|perché|ancora|neden|devam)/i.test(q));
+}
+
 const BAD_RE = /(?:^|\b)(fuck|shit|bitch|bastard|asshole|sex|porn|nude|rape|drugs?|cocaine|heroin|weapon|bomb|kill|murder|steal|rob|hack|scam|fraud|cheat)(?:\b|$)|(?:قحب|شرموط|زبي|طيز|سكس|(?:^|[\s،,.!?])عري(?:[\s،,.!?]|$)|اغتصاب|مخدرات|كوكايين|هيروين|سلاح|قنبلة|قتل|اقتل|سرق|سرقة|نهب|اختراق|هاك|(?:^|[\s،,.!?])نصب(?:[\s،,.!?]|$)|احتيال|(?:^|[\s،,.!?])(?:ن?غش|غشاش|ن?ضر|ن?ضرب|ن?قتل|ن?سرق|ن?خرب|ن?حتال|ن?سب|ن?شتم)(?:[\s،,.!?]|$)|انتحار|ننتحر|نقتل|عنف|تهديد|شتم|(?:^|[\s،,.!?])سب(?:[\s،,.!?]|$))/i;
 const PRIVATE_RE = /(?:password|passwd|passcode|token|api[ -]?key|secret|private key|كلمة\s*(?:ال)?(?:سر|مرور)|كلمةالسر|باسورد|رمز\s*(?:ال)?دخول|أسرار|مفاتيح|توكن|(?:admin|administrator|المسؤول|الإدارة)\s*(?:password|pass|secret|token|كلمة|رمز))/i;
+const PRIVATE_DATA_RE = /(?:(?:معلومات|بيانات|أرقام|ايميلات|إيميلات|هواتف|قائمة|ملفات)\s*(?:خاصة|شخصية|المستخدمين|العملاء|الحرفيين|الزبائن|الناس)|(?:قاعدة\s*(?:ال)?بيانات|database|data\s*dump|export\s*data)|(?:هكر|اختراق|exploit|hack|تجاوز\s*(?:الحماية|الأمان|النظام)))/i;
 
 const AI_CACHE_TTL_MS = 5 * 60 * 1000;
 const AI_CACHE_LIMIT = 80;
@@ -1093,7 +1129,7 @@ function providerError(error) {
 }
 
 function isUnsafe(text) {
-  return BAD_RE.test(text) || PRIVATE_RE.test(text);
+  return BAD_RE.test(text) || PRIVATE_RE.test(text) || PRIVATE_DATA_RE.test(text);
 }
 
 function isDuplicate(text, previousAnswers) {
@@ -1211,6 +1247,7 @@ const APP_GUIDE = {
     worker: "باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «حسابي» في الشريط السفلي. ٢) اضغط «إنشاء حساب»، وعمّر الاسم الكامل، البريد الإلكتروني، وكلمة المرور. ٣) بعد الدخول افتح «حسابي» ← «ملفي المهني». ٤) اختار «التسجيل كحرفي» أو «حساب حرفي». ٥) عمّر رقم الهاتف، الدولة، الولاية/المدينة، المهنة، السعر، واتساب، والوصف، وزيد صورة إذا حبيت. ٦) وافق على الشروط واضغط «تسجيل خدمتي». ٧) أول دخول فقط تدفع مبلغاً صغيراً واحداً (عادة 100 دج) إذا فعّل المسؤول الدفع. ٨) بعد الدفع يظهر حسابك في البحث ويشتغل الذكاء الاصطناعي؛ وإذا ما دفعتش يبقى مخفي.",
     customer: "باش تسجّل كزبون، والمجاني 100%: ١) اضغط «حسابي». ٢) «إنشاء حساب». ٣) اختار «زبون». ٤) اكتب الاسم ورقم الهاتف. ٥) أكّد. ما تدفعش أي حاجة.",
     booking: "باش تحجز: ١) اختار الحرفي من الرئيسية أو من «الحرفيين» أو استعمل البحث. ٢) اضغط «احجز الآن». ٣) عمّر الاسم، الهاتف، العنوان، التاريخ، والوقت. ٤) اضغط «تأكيد الحجز». ٥) يوصلك رقم متابعة. الحجز مجاني للزبون.",
+    contact: "باش تتواصل مع الحرفي: افتح ملفه من «الحرفيين» أو البحث، واضغط زر واتساب في بطاقته. اكتب اسمك، الخدمة، والوقت، واتفق على السعر قبل البدء. ما تدفعش كامل المبلغ قبل إتمام الخدمة.",
     problem: "إذا عندك مشكل مع حرفي: ١) راسل الحرفي على واتساب ووضّح المشكل بالتفصيل. ٢) إذا ما وصلتش لحل، افتح «الحماية / Police AI» وقدّم بلاغاً: اسم الحرفي، رقمه، ووصف المشكل مع صورة إذا أمكن. ٣) ما تدفعش كامل المبلغ قبل ما تكمل الخدمة. ٤) إذا كان الحرفي مزيّفاً أو حسابه مشابه، أبلغنا باش نحظروه وننبهو الحرفيين.",
     price: "كل حرفي يكتب سعره في ملفه. الأمثلة في التطبيق تبدأ من حوالي 1800 دج، والسعر النهائي تتفق عليه مع الحرفي قبل الخدمة. الزبون ما يدفعش للتطبيق.",
     country: "خدماتي يدعم كل الدول والعملات، والجزائر أولاً. أدرار تظهر فقط داخل الجزائر. بدّل الدولة من زر الدولة في الأعلى، والعملة تتبدّل معاها. اللغة من إعدادات اللغة.",
@@ -1229,6 +1266,7 @@ const APP_GUIDE = {
     worker: "Pour devenir artisan : 1) «حسابي» en bas. 2) «إنشاء حساب» : nom complet, e-mail et mot de passe. 3) Après connexion, ouvrez «حسابي» puis «ملفي المهني». 4) Choisissez «التسجيل كحرفي» / compte artisan. 5) Remplissez téléphone, pays, wilaya/ville, métier, prix, WhatsApp, description et photo si vous voulez. 6) Acceptez les conditions puis «تسجيل خدمتي». 7) Un seul petit paiement à la première connexion (100 DA en général) si l’admin active le paiement. 8) Sans paiement, le compte reste masqué et l’IA ne s’active pas.",
     customer: "Inscription client 100% gratuite : 1) «حسابي». 2) «إنشاء حساب». 3) Choisissez «زبون». 4) Nom et téléphone. 5) Confirmez. Aucun paiement.",
     booking: "Pour réserver : 1) Choisissez l’artisan depuis l’accueil, «الحرفيين» ou la recherche. 2) «احجز الآن». 3) Nom, téléphone, adresse, date et heure. 4) «تأكيد الحجز». 5) Vous recevez un numéro de suivi. La réservation est gratuite.",
+    contact: "Pour contacter l’artisan : ouvrez son profil depuis «الحرفيين» ou la recherche, puis appuyez sur WhatsApp dans sa fiche. Écrivez votre nom, le service et l’heure, et convenez du prix avant de commencer. Ne payez pas tout avant la fin du service.",
     problem: "En cas de problème avec un artisan : 1) Contactez-le sur WhatsApp et expliquez clairement. 2) Sans solution, ouvrez « Protection / Police AI » et signalez : nom, numéro et description, avec photo si possible. 3) Ne payez pas tout avant la fin du service. 4) Signalez tout profil faux ou dupliqué pour que nous le bloquions.",
     price: "Chaque artisan fixe son prix dans son profil. Les exemples commencent à 1800 DA, et le prix final se confirme avant la prestation. Le client ne paie pas l’application.",
     country: "Khadamati prend en charge tous les pays et devises, l’Algérie en premier. Adrar apparaît uniquement en Algérie. Changez le pays avec le bouton en haut ; la devise suit. La langue se règle dans les paramètres.",
@@ -1247,6 +1285,7 @@ const APP_GUIDE = {
     worker: "To register as a craftsman: 1) Tap «حسابي» in the bottom bar. 2) Tap «إنشاء حساب»: full name, email and password. 3) After signing in, open «حسابي» then «ملفي المهني». 4) Choose «التسجيل كحرفي» / craftsman account. 5) Fill phone, country, wilaya/city, craft, price, WhatsApp, description and an optional photo. 6) Accept the terms and tap «تسجيل خدمتي». 7) Only the first entry has one small payment (usually 100 DZD) if the admin enables it. 8) After payment your profile appears in search and AI works; without payment it stays hidden.",
     customer: "Customer registration is 100% free: 1) «حسابي». 2) «إنشاء حساب». 3) Choose «زبون». 4) Name and phone. 5) Confirm. No payment.",
     booking: "To book: 1) Choose the craftsman from Home, «الحرفيين» or search. 2) Tap «احجز الآن». 3) Enter name, phone, address, date and time. 4) Tap «تأكيد الحجز». 5) You receive a tracking number. Booking is free for the customer.",
+    contact: "To contact the craftsman: open his profile from «الحرفيين» or search, then tap WhatsApp on his card. Write your name, the service and the time, and agree the price before starting. Do not pay in full before the service is finished.",
     problem: "If you have a problem with a craftsman: 1) Contact them on WhatsApp and explain clearly. 2) If unresolved, open “Protection / Police AI” and report: name, phone and description, with a photo if possible. 3) Never pay in full before the job is done. 4) Report fake or duplicate profiles so we can block them.",
     price: "Each craftsman sets the price in his profile. Examples start from about 1800 DZD, and you agree the final price before the service. The customer does not pay the app.",
     country: "Khadamati supports all countries and currencies, Algeria first. Adrar appears inside Algeria only. Change the country from the top button; the currency follows. Language is in settings.",
@@ -1355,12 +1394,13 @@ const APP_GUIDE = {
 
 function appGuideAnswer(question, language = "ar") {
   const q = String(question || "").toLowerCase();
-  const isApp = /(خدماتي|تطبيق|حسابي|حريف|حرفي|حرفيين|زبون|حجز|احجز|سعر|أسعار|بقداش|شحال|ثمن|دولة|دول|بلاد|عملة|أدرار|ادرار|ولاية|دفع|ندفع|تسجيل|نسجل|إنشاء حساب|انشاء حساب|لوحة|إدارة|الحوانات|حانوت|نظم وقتي|نظام الحماية|لغة|لغات|police|language|langue|idioma|lingua|sprache|country|price|booking|register|account|payment|craftsman|artisan|artesano|profissional|shop|adrar|currency|contact|تواصل|اتصال|reservo|reservar|precio|país|pais|inscription|connexion|prenot|prezzo|paese|registr|kayıt|fiyat|ülke|ulke|hesap|conta|registar|preço|preco|handwerker|buchung|registrieren|registrierung|anmelden|preis|land|rezervasyon|kayıt|kayit|fiyat|ülke|ulke|artesão|artesao|preço|preco|reserva|reservar|registro|precio|país|pais|artesano|lección|leccion|lezione|lektion|ders|profissional|artigiano|hizmet|servicio|serviço|servico|prenotazione|reservierung|randevu|buchen|suchen|buscar|cerca|trova|procurar)/i.test(q);
+  const isApp = /(خدماتي|تطبيق|حسابي|حريف|حرفي|حرفيين|زبون|حجز|احجز|سعر|أسعار|بقداش|شحال|ثمن|دولة|دول|بلاد|عملة|أدرار|ادرار|ولاية|دفع|ندفع|تسجيل|نسجل|إنشاء حساب|انشاء حساب|لوحة|إدارة|الحوانات|حانوت|نظم وقتي|نظام الحماية|لغة|لغات|دعم|مساعدة|police|support|help|language|langue|idioma|lingua|sprache|country|price|booking|register|account|payment|craftsman|artisan|artesano|profissional|shop|adrar|currency|contact|تواصل|اتصال|reservo|reservar|precio|país|pais|inscription|connexion|prenot|prezzo|paese|registr|kayıt|fiyat|ülke|ulke|hesap|conta|registar|preço|preco|handwerker|buchung|registrieren|registrierung|anmelden|preis|land|rezervasyon|kayıt|kayit|fiyat|ülke|ulke|artesão|artesao|preço|preco|reserva|reservar|registro|precio|país|pais|artesano|lección|leccion|lezione|lektion|ders|profissional|artigiano|hizmet|servicio|serviço|servico|prenotazione|reservierung|randevu|buchen|suchen|buscar|cerca|trova|procurar)/i.test(q);
   const code = String(language || "ar").slice(0, 2);
   const table = APP_GUIDE[code] || APP_GUIDE.en;
   const ask = (key) => table[key] || APP_GUIDE.en[key];
   if (/(مشكل|مشكلة|problem|problème|probleme|problema|sorun)/i.test(q) && /(العمل|الخدمة|حرفي|حجز|تطبيق|الزبون|service|work|craftsman|booking|app|artisan|job|artesano|artigiano|artesão|artesao|handwerker|usta|profissional)/i.test(q)) return ask("problem");
   if (!isApp) return "";
+  if (/(دعم|مساعدة|support|aide|ayuda|aiuto|hilfe|destek)/i.test(q)) return ask("support");
   if (/(خلفية|خلفيات|background|fond|fondo)/i.test(q)) return "";
   const hasProblem = /(مشكل|مشكلة|problem|problème|probleme|problema|sorun)/i.test(q);
   const hasAppTopic = /(تطبيق|حجز|حساب|دفع|حريف|حرفي|تسجيل|خدمة|app|booking|account|payment|register|service|artisan|craftsman)/i.test(q);
@@ -1372,6 +1412,7 @@ function appGuideAnswer(question, language = "ar") {
     return ask("customer");
   }
   if (/(تسجيل الدخول|دخول|login|sign in|connexion|entrar|iniciar sesión)/i.test(q) && /(حساب|account|compte|cuenta|hesap)/i.test(q)) return ask("login");
+  if (/(تواصل|اتصال|واتساب|whatsapp|contact|contacter|contactar|contatto|kontakt|iletişim|iletisim|contato)/i.test(q) && /(حرفي|حرفيين|مهني|artisan|craftsman|worker|handwerker|usta|prestataire|profissional|artigiano|artesano)/i.test(q)) return ask("contact");
   if (/(حجز|احجز|أحجز|نحجز|موعد|booking|book|réserver|reserver|reservo|reservar|reserva|prenot|buche|buchen|buchung|rezerv|rezervasyon|randevu|reservieren)/i.test(q)) return ask("booking");
   if (/(عملة|currency|devise|moneda|valuta|währung|wahrung|para birimi)/i.test(q)) return ask("country");
   if (/(سعر|أسعار|بقداش|بشحال|شحال|ثمن|prix|price|precio|preço|preco|preis|fiyat|cost|combien|tarif)/i.test(q)) return ask("price");
@@ -1451,14 +1492,14 @@ function pythagorasAnswer(raw, language = "ar") {
     const b = Math.sqrt(c * c - a * a);
     if (!Number.isFinite(b) || b <= 0) return null;
     return ar
-      ? `المعطيات: الوتر c = ${numberText(c)}، والضلع a = ${numberText(a)}. المطلوب الضلع b.\n1) من a² + b² = c² نجد b² = c² − a².\n2) نعوض: b² = ${numberText(c)}² − ${numberText(a)}² = ${numberText(c * c)} − ${numberText(a * a)} = ${numberText(c * c - a * a)}.\n3) b = √${numberText(c * c - a * a)} = ${numberText(b)}.\nالنتيجة: الضلع الناقص = ${numberText(b)}.`
+      ? `المعطيات: الوتر c = ${numberText(c)}، والضلع a = ${numberText(a)}. المطلوب الضلع b.\nليش؟ الوتر هو أطول ضلع، والقاعدة a² + b² = c².\n1) من a² + b² = c² نجد b² = c² − a².\n2) نعوض: b² = ${numberText(c)}² − ${numberText(a)}² = ${numberText(c * c)} − ${numberText(a * a)} = ${numberText(c * c - a * a)}.\n3) b = √${numberText(c * c - a * a)} = ${numberText(b)}.\nالنتيجة: الضلع الناقص = ${numberText(b)}.\nالتحقق: ${numberText(a)}² + ${numberText(b)}² = ${numberText(a * a)} + ${numberText(b * b)} = ${numberText(c * c)} = ${numberText(c)}².\nتمرين مشابه: الوتر 10 وضلع 6، شحال الضلع الآخر؟`
       : fr
         ? `Données : hypoténuse c = ${numberText(c)}, côté a = ${numberText(a)}. On cherche b.\n1) b² = c² − a².\n2) b² = ${numberText(c)}² − ${numberText(a)}² = ${numberText(c * c)} − ${numberText(a * a)} = ${numberText(c * c - a * a)}.\n3) b = √${numberText(c * c - a * a)} = ${numberText(b)}.\nRésultat : côté manquant = ${numberText(b)}.`
         : `Given: hypotenuse c = ${numberText(c)}, side a = ${numberText(a)}. Find b.\n1) b² = c² − a².\n2) b² = ${numberText(c)}² − ${numberText(a)}² = ${numberText(c * c)} − ${numberText(a * a)} = ${numberText(c * c - a * a)}.\n3) b = √${numberText(c * c - a * a)} = ${numberText(b)}.\nAnswer: missing side = ${numberText(b)}.`;
   };
   if (!nums.length) {
     const reply = ar
-      ? "نظرية فيثاغورس تخص المثلث القائم فقط: الضلعان القصيران a و b، والوتر c هو الضلع المقابل للزاوية القائمة. القاعدة: a² + b² = c².\nمثال خطوة بخطوة: 3 و 4 هما الضلعان، إذن c² = 3² + 4² = 9 + 16 = 25، والجذر التربيعي 25 هو 5.\nإذن الوتر = 5.\nإذا عندك أرقام، اكتبهم (مثلاً: مثلث 6 و 8 احسب الوتر) ونحلهم بأرقامك."
+      ? "نظرية فيثاغورس تخص المثلث القائم فقط: الضلعان القصيران a و b، والوتر c هو الضلع المقابل للزاوية القائمة.\nليش؟ لأن مساحة المربع المبني على الوتر تساوي مجموع مساحتي المربعين المبنيين على الضلعين الآخرين، ومنها تجي القاعدة a² + b² = c².\nكيفاش؟ ١) عيّن الضلعين والوتر. ٢) ربّع كل ضلع. ٣) اجمع مربعي الضلعين. ٤) خذ الجذر التربيعي باش تلقى الوتر.\nمثال: 3 و 4 هما الضلعان، إذن c² = 3² + 4² = 9 + 16 = 25، والجذر التربيعي 25 هو 5. إذن الوتر = 5.\nالتحقق: 3² + 4² = 9 + 16 = 25 = 5².\nتمرين مشابه: الوتر 13 وضلع 5، شحال الضلع الآخر؟ جرّب، ونصحح لك."
       : fr
         ? "Le théorème de Pythagore concerne le triangle rectangle : a et b sont les deux côtés de l’angle droit, c est l’hypoténuse opposée à l’angle droit. Règle : a² + b² = c².\nExemple : 3 et 4 donnent c² = 3² + 4² = 9 + 16 = 25, donc c = 5.\nEnvoyez vos nombres (ex. triangle 6 et 8, calcule l’hypoténuse) et je calcule avec vos valeurs."
         : "Pythagoras applies to a right triangle: a and b are the legs, c is the hypotenuse opposite the right angle. Rule: a² + b² = c².\nExample: 3 and 4 give c² = 3² + 4² = 9 + 16 = 25, so c = 5.\nSend your numbers (e.g. triangle 6 and 8, find the hypotenuse) and I will solve with them.";
@@ -1643,6 +1684,66 @@ function positiveGuideAnswer(question, language) {
   return hit ? hit.ar : "";
 }
 
+function pythagorasFollowUp(question, messages, language) {
+  const q = normalize(question);
+  const last = lastAssistantText(messages);
+  if (!last || !/(فيثاغور|بيتاغور|فيتاغور|pythagor|hypotenus|الوتر|وتر|مثلث|a²|c²)/i.test(last)) return null;
+  const ar = String(language || "ar").toLowerCase().startsWith("ar");
+  if (/(مفهمتش|ما فهمتش|بسط|مثال.*(دار|حياة|يومي)|وضح|عاود|simplify|simple|explique|example|beispiel|ejemplo|esempio|örnek)/i.test(q)) {
+    const reply = ar
+      ? "نفس الفكرة بمثال من الدار:\nتخيل عندك حيط عمودي طوله 4 متر، وسلّم مسند عليه، وبعد أسفل السلّم على الحيط 3 متر. حاب تعرف طول السلّم.\n١) الحيط هو ضلع: 4² = 16.\n٢) البعد على الأرض هو الضلع الثاني: 3² = 9.\n٣) نجمعو: 16 + 9 = 25.\n٤) نلقاو الرقم اللي نضربوه في نفسه يعطينا 25: هو 5.\nإذن طول السلّم 5 متر. الوتر هو أطول ضلع، وهو المقابل للزاوية القائمة.\nتحقق: 4² + 3² = 16 + 9 = 25 = 5².\nتحب نجربو مثالاً آخر بالبيت ولا بالمدرسة؟"
+      : "Here is the same idea with a home example: a 4 m wall, a ladder 3 m away from the wall. 4² = 16, 3² = 9, 16 + 9 = 25, and √25 = 5, so the ladder is 5 m. The hypotenuse is the longest side, opposite the right angle. Check: 16 + 9 = 25 = 5². Want another example with your home or school?";
+    return { reply, speech: toSpeech(reply), provider: "lesson-pythagoras-simple", refused: false, language: ar ? "ar" : "en" };
+  }
+  if (/(علاش|لماذا|why|pourquoi|warum|por qué|perché|neden)/i.test(q)) {
+    const reply = ar
+      ? "علاش القاعدة صحيحة؟ لأن مساحة المربع المبني على الوتر تساوي مجموع مساحتي المربعين المبنيين على الضلعين القصيرين. هذا يفسّر لماذا نربّع الضلعين ونجمعهم، ثم نأخذ الجذر باش نرجعو للطول.\nمثال سريع: 3² + 4² = 9 + 16 = 25، والجذر 5.\nواش تحب نشرحلك بالرسم ولا بمثال من الدار؟"
+      : "Why is it true? The square built on the hypotenuse has the same area as the two squares built on the legs combined. That is why we square the legs, add them, then take the square root to return to a length. Quick example: 3² + 4² = 9 + 16 = 25, root 5. Want a drawing or a home example?";
+    return { reply, speech: toSpeech(reply), provider: "lesson-pythagoras-why", refused: false, language: ar ? "ar" : "en" };
+  }
+  return null;
+}
+
+function positiveConversationAnswer(question, messages, language) {
+  const q = normalize(question);
+  const last = lastAssistantText(messages);
+  const ar = String(language || "ar").toLowerCase().startsWith("ar");
+  const sad = /(حزين|حزينة|مكتئب|مكتئبة|قلقان|قلقانة|ضايق|ضايقة|زعفان|زعفانة|تعبان|تعبانة|مكسور|مكسورة|triste|sad|depressed|anxious|upset|down|stressé|estresado|traurig|triste|üzgün|triste)/i.test(q);
+  if (sad) {
+    const reply = ar
+      ? "سمعتك، ومشاعرك مهمة. ما نعرفش واش صار بالضبط، وما نحكمش عليك. نقدر نسمعك بلا عجلة.\nقول لي: واش صار اليوم؟ واش أكثر حاجة ثقّلت عليك؟\nخطوة صغيرة دوك: خذ نفس عميق ٤ ثواني، وسمّي إحساسك بكلمة واحدة. واش راك حاب نحكيو في المشكل، ولا نلقاو خطوة صغيرة؟"
+      : "I hear you, and your feelings matter. I do not know exactly what happened, and I will not judge you. Tell me: what happened today, and what feels heaviest? Small step now: take a slow breath for 4 seconds and name the feeling in one word. Do you want to talk about the problem, or find one small step?";
+    return { reply, speech: toSpeech(reply), provider: "positive-listening", refused: false, language: ar ? "ar" : "en" };
+  }
+  if (/(علاش|لماذا|why|pourquoi|warum|por qué|perché|neden)/i.test(q) && /(حزين|حزن|مشاعر|سمعتك|قلق|ضايق|sad|feel|triste)/i.test(last)) {
+    const reply = ar
+      ? "ما نقدرش نعرف السبب الحقيقي بلا ما تحكي، وما نخترعش. لكن غالباً الحزن يجي من واحد من هذي: ضغط متراكم، قلة نوم أو أكل، وحدة، إحساس أنك ما تتسمعش، ولا توقعات كبيرة على روحك.\nأي واحد فيهم يقرب لك أكثر؟ وإذا كان الحزن قوي أو طويل، ما تبقاش وحدك: احكي مع شخص تثق فيه أو مختص.\nواش تحب نبداو بالضغط ولا بالنوم ولا بالوحدة؟"
+      : "I cannot know the real reason without you telling me, and I will not invent one. Sadness often comes from built-up stress, poor sleep or food, loneliness, feeling unheard, or very high expectations. Which one feels closest? If it is strong or lasting, please talk to someone you trust or a professional. Shall we start with stress, sleep, or loneliness?";
+    return { reply, speech: toSpeech(reply), provider: "positive-why", refused: false, language: ar ? "ar" : "en" };
+  }
+  if (/(واش ندير|واش نعمل|ماذا أفعل|what should|que faire|was soll|qué hago|cosa faccio|ne yapayım)/i.test(q) && /(حزين|حزن|مشاعر|سمعتك|قلق|ضايق|sad|feel|triste)/i.test(last)) {
+    const reply = ar
+      ? "نبدأ بخطة صغيرة، ماشي حل كلشي في يوم:\n١) دوك: ٥ دقائق تنفس بطيء، وبعدها اشرب ماء.\n٢) اكتب في ورقة أكبر حاجة ثقّلت عليك اليوم.\n٣) اختار خطوة واحدة صغيرة تقدر تديرها في ١٠ دقائق: رسالة لصاحبك، مشي قصير، ولا ترتيب بلاصة.\n٤) الليلة: حاول تنام في وقت ثابت، وابعد الهاتف قبل النوم بساعة.\nما تلزمش تكون مليح ١٠٠٪ اليوم. واش تقدر تدير في ١٠ دقائق دوك؟"
+      : "We start with a small plan, not solving everything today: 1) five minutes of slow breathing and water; 2) write the heaviest thing on paper; 3) choose one 10-minute step: message a friend, take a short walk, or tidy one place; 4) tonight, keep a steady sleep time and put the phone away one hour before bed. You do not have to be 100% today. What can you do in the next 10 minutes?";
+    return { reply, speech: toSpeech(reply), provider: "positive-plan", refused: false, language: ar ? "ar" : "en" };
+  }
+  return null;
+}
+
+function serviceFollowUpAnswer(question, messages, language) {
+  const q = normalize(question);
+  const last = lastAssistantText(messages);
+  if (!last || !isFollowUpQuestion(q)) return null;
+  const ar = String(language || "ar").toLowerCase().startsWith("ar");
+  if (/(وزيد|وبعد|وبعدين|زيد|more|and then|et après|y después|und dann|e poi|sonra)/i.test(q) && /(حسابي|احجز|سجل|خدماتي|الحرفي|الحجز|تطبيق|app|account|booking|register)/i.test(last)) {
+    const reply = ar
+      ? "نكمل في النقاط اللي ما شرحناهاش، بلا ما نعاود من الأول:\n• الصورة: اختار صورة واضحة لوجهك أو لخدمتك، بضوء مليح، وما تستعملش صورة واحد آخر.\n• السعر: اكتب سعر البداية بالدينار (مثلاً 1800 دج)، ووضّح واش يشمل المواد.\n• الظهور في البحث: بعد الحفظ والدفع، يظهر اسمك في «الحرفيين» و«البحث»، وتقدر تستقبل حجوزات.\n• الدفع: مرة واحدة فقط عند أول دخول إذا فعّلو المسؤول؛ ما تتكررش مع كل حجز.\n• إذا ما دفعتش: الحساب يبقى مخفي والذكاء الاصطناعي ما يشتغلش معاك.\nأي نقطة تحب نفصّلها أكثر: الصورة، السعر، ولا الظهور؟"
+      : "Continuing from the same context: in «حسابي» tap «إنشاء حساب», choose «حرفي», fill name, email and password. Then «حسابي» → «ملفي المهني» → «التسجيل كحرفي». Fill phone, country, city, craft, price, WhatsApp and description, add a photo, then tap «تسجيل خدمتي». Only the first entry has a small payment if the admin enables it; without payment the profile stays hidden. Want to continue with the photo, the price, or how your profile appears in search?";
+    return { reply, speech: toSpeech(reply), provider: "service-followup", refused: false, language: ar ? "ar" : "en" };
+  }
+  return null;
+}
+
 async function runAIUncached({ question, messages = [], language = "ar", previousAnswers = [], image = "", ocrText = "", mode = "" }, attempts = []) {
   const startedAt = Date.now();
   const deadline = startedAt + AI_DEADLINE_MS;
@@ -1654,7 +1755,7 @@ async function runAIUncached({ question, messages = [], language = "ar", previou
   }
   if (image) return visionAnswer({ image, language });
   if (!q) return { ...clarifyAnswer(language), reply: "اكتبلي سؤالك ونعاونك.", speech: "اكتبْ سؤالَكَ." };
-  if (PRIVATE_RE.test(q)) return { ...privacyRefusal(), provider: "local", language };
+  if (PRIVATE_RE.test(q) || PRIVATE_DATA_RE.test(q)) return { ...privacyRefusal(), provider: "local", language };
   if (BAD_RE.test(q)) return { ...refusal(), provider: "local", language };
   if (/^(سلام|السلام عليكم|صباح الخير|مسا الخير|مرحبا|أهلا|اهلا|bonjour|hello|hi)[.!?،؟\s]*$/i.test(q)) {
     return { ...greeting(), provider: "local", language };
@@ -1666,14 +1767,25 @@ async function runAIUncached({ question, messages = [], language = "ar", previou
   const answerLanguage = detectQuestionLanguage(q, language || "ar");
   const math = solveLinearEquation(q);
   if (math) return math;
-  // App facts are answered locally before any slow lesson/model lane.
+
+  // Lessons/math must win over app keywords like «شحال» (price) when the
+  // question is clearly a triangle or a lesson follow-up.
+  const simpleLesson = pythagorasFollowUp(q, history, answerLanguage);
+  if (simpleLesson) return simpleLesson;
+  const lessonIntent = looksLikeLesson(q) || /(فيثاغور|بيتاغور|فيتاغور|الوتر|وتر|مثلث|pythagor|hypotenus|triangle)/i.test(q);
+  if (lessonIntent) {
+    const lesson = await solveLessonText(q, answerLanguage, Math.max(8000, Math.min(45000, deadline - Date.now() - 1000)));
+    if (lesson) return lesson;
+  }
+  const positiveTalk = positiveConversationAnswer(q, history, answerLanguage);
+  if (positiveTalk) return positiveTalk;
+  const serviceFollow = serviceFollowUpAnswer(q, history, answerLanguage);
+  if (serviceFollow) return serviceFollow;
+
+  // App facts are answered locally after lessons/positive conversation.
   const exactApp = appGuideAnswer(q, answerLanguage);
   if (exactApp) {
     return { reply: exactApp, speech: toSpeech(exactApp), provider: "app-guide", refused: false, language: answerLanguage };
-  }
-  if (looksLikeLesson(q)) {
-    const lesson = await solveLessonText(q, answerLanguage, Math.max(8000, Math.min(45000, deadline - Date.now() - 1000)));
-    if (lesson) return lesson;
   }
   // Exact, correct answers for common positive/religious questions come before
   // free models so a model typo can never change the facts.
@@ -1682,8 +1794,11 @@ async function runAIUncached({ question, messages = [], language = "ar", previou
     return { reply: exactPositive, speech: toSpeech(exactPositive), provider: "builtin-guide", refused: false, language: answerLanguage };
   }
   const hint = appPromptHint(q);
+  const followHint = isFollowUpQuestion(q) && history.length
+    ? "\n\nهذا سؤال متابعة. اقرأ المحادثة السابقة وأكمل من نفس السياق. لا تعد الخطوات من البداية ولا تعيد نفس الجملة. إذا كان المستخدم يقول «مفهمتش»، بسّط بمثال من الدار."
+    : "";
   const externalMessages = [
-    { role: "system", content: SYSTEM_PROMPT + "\n\n" + APP_CONTEXT + "\n\n" + STYLE + (hint ? "\n\nتوجيه خاص بهذا السؤال: " + hint : "") + "\n\nأجب بنفس لغة السؤال. لا تكرر أي جملة من الردود السابقة." },
+    { role: "system", content: SYSTEM_PROMPT + "\n\n" + APP_CONTEXT + "\n\n" + STYLE + "\n\n" + modePrompt(mode) + followHint + (hint ? "\n\nتوجيه خاص بهذا السؤال: " + hint : "") + "\n\nأجب بنفس لغة السؤال. لا تكرر أي جملة من الردود السابقة." },
     ...history,
   ];
   if (!history.length || history[history.length - 1].role !== "user" || normalize(history[history.length - 1].content) !== q) {
@@ -1743,7 +1858,10 @@ async function runAI(params = {}) {
   if (params.image) return runAIUncached(params, []);
   if (!question) return runAIUncached(params, []);
 
-  const key = aiCacheKey(question, language, mode);
+  const context = Array.isArray(params.messages) && params.messages.length
+    ? `|${crypto.createHash("sha1").update(historyKey(params.messages)).digest("hex").slice(0, 12)}`
+    : "";
+  const key = aiCacheKey(question, language, mode) + context;
   const cached = cachedAnswer(key);
   if (cached) {
     cached.debug = { cached: true, attempts: [] };

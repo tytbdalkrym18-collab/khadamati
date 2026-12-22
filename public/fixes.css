@@ -784,3 +784,23 @@ main:has(#khadamati-signup-heading) {
 .kh-worker-sort label{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#334155}
 .kh-worker-sort select{min-height:38px;max-width:180px;padding:0 8px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;color:#0f172a;font-size:12px;font-weight:800}
 @media (max-width:380px){.kh-worker-sort label{width:100%;justify-content:space-between}.kh-worker-sort select{max-width:56%}}
+
+/* ==========================================================================
+   Background visibility fix: the scene layers must sit above the root canvas
+   and below the app content. Without this, an opaque html background hides
+   every scene on some phones, so the user sees no automatic change.
+   ========================================================================== */
+html,
+body {
+  background: transparent !important;
+}
+#khadamati-bg-a,
+#khadamati-bg-b {
+  z-index: 0 !important;
+  visibility: visible !important;
+}
+#root,
+.app-shell {
+  position: relative;
+  z-index: 1;
+}

@@ -81,6 +81,7 @@ const craftProfiles = [];
 // Worker ids that are blocked (fake/duplicate). Blocked craftsmen cannot enter,
 // their service is removed from the marketplace and they cannot be booked.
 const blockedWorkerIds = new Set();
+const securityReports = [];
 // Reviewed accounts (id -> 'approved' | 'blocked') so they stop showing as suspects.
 const reviewedProfiles = new Map();
 // Craftsman entry fee state: email -> { paid: bool, paidAt }.
@@ -1149,6 +1150,36 @@ export async function handler(event) {
     craftsmanFees.set(email, { paid: true, paidAt: new Date().toISOString() });
     workers = workers.map((w) => (w.ownerEmail === email ? { ...w, feePaid: true } : w));
     return json(200, { ok: true, paid: true });
+  }
+
+  // --- User security reports (fake profiles, strange logins, scams) ----------
+  if (normalizedPath === '/api/security/reports' && method === 'POST') {
+    const report = {
+      id: `rep-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      kind: String(body.kind || 'other').slice(0, 30),
+      summary: String(body.summary || '').slice(0, 500),
+      details: String(body.details || '').slice(0, 2000),
+      action: String(body.action || 'report').slice(0, 30),
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    };
+    securityReports.unshift(report);
+    securityReports.splice(200);
+    return json(200, { ok: true, report });
+  }
+  if (normalizedPath === '/api/security/reports' && method === 'GET') {
+    if (!hasValidAdminToken(event)) return json(401, { error: 'unauthorized' });
+    return json(200, { reports: securityReports, totalCount: securityReports.length });
+  }
+  const reportResolveMatch = normalizedPath.match(/^\/api\/security\/reports\/([^/]+)\/resolve$/);
+  if (reportResolveMatch && method === 'POST') {
+    if (!hasValidAdminToken(event)) return json(401, { error: 'unauthorized' });
+    const id = decodeURIComponent(reportResolveMatch[1]);
+    const report = securityReports.find((item) => item.id === id);
+    if (!report) return json(404, { error: 'not_found' });
+    report.status = 'resolved';
+    report.resolvedAt = new Date().toISOString();
+    return json(200, { ok: true, report });
   }
 
   // --- Security AI: similar / fake / duplicate profiles ---------------------

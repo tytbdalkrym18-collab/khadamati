@@ -807,7 +807,14 @@
     (panel.querySelector(".assistant-foot") || panel.querySelector(".assistant-body") || panel).appendChild(bar);
   }
 
+  function markMobileMenu() {
+    document.querySelectorAll('[class*="md:hidden"][class*="absolute"][class*="top-full"]').forEach((node) => {
+      if (/احجز خدمة|اكتشف/.test(node.textContent || "")) node.classList.add("kh-mobile-menu");
+    });
+  }
+
   function refreshInjected() {
+    markMobileMenu();
     decorateBrand();
     injectAccountTools();
     injectAssistantVoiceControls();

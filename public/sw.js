@@ -1,6 +1,6 @@
 // Khadamati PWA service worker.
 // Network-first for pages, cache-first for versioned static files, never cache API.
-const SW_VERSION = "khadamati-sw-2026-12-30-pro2";
+const SW_VERSION = "khadamati-sw-2026-12-30-pro6";
 const CACHE = "khadamati-" + SW_VERSION;
 const CORE = [
   "/",
@@ -22,6 +22,10 @@ const CORE = [
   "/lesson-camera.js",
   "/pro.css",
   "/pro.js",
+  "/time-pro.css",
+  "/time-pro.js",
+  "/security-pro.css",
+  "/security-pro.js",
 ];
 
 self.addEventListener("install", (event) => {
@@ -65,6 +69,71 @@ async function cacheFirst(request) {
   if (response && response.ok) cache.put(request, response.clone()).catch(() => {});
   return response;
 }
+
+/* PWA background check for the professional time organizer. The page writes
+   the plan to IndexedDB; when the browser supports periodic sync we notify even
+   if the tab is closed. Browsers without periodic sync still get in-app alerts. */
+function timeDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("khadamati-time", 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains("plan")) request.result.createObjectStore("plan");
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+async function checkTimePlan() {
+  try {
+    const db = await timeDb();
+    const tx = db.transaction("plan", "readwrite");
+    const store = tx.objectStore("plan");
+    const plan = await new Promise((resolve) => {
+      const req = store.get("current");
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+      req.onerror = () => resolve([]);
+    });
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    const current = now.getHours() * 60 + now.getMinutes();
+    const toMinutes = (value) => {
+      const [h, m] = String(value || "00:00").split(":").map(Number);
+      return (h || 0) * 60 + (m || 0);
+    };
+    let changed = false;
+    for (const item of plan) {
+      if (!item || item.date !== today || item.done || item.notified) continue;
+      if (current >= toMinutes(item.start) && current <= toMinutes(item.end) + 30) {
+        item.notified = true;
+        changed = true;
+        await self.registration.showNotification("خدماتي · حان الوقت", {
+          body: `${item.title} · ${item.start}–${item.end}`,
+          icon: "/icon-192.png",
+          badge: "/icon-192.png",
+          tag: item.id,
+          data: { url: "/time-organizer" },
+        });
+      }
+    }
+    if (changed) store.put(plan, "current");
+    await new Promise((resolve) => { tx.oncomplete = resolve; tx.onerror = resolve; });
+    db.close();
+  } catch (_error) { /* ignore unsupported browsers */ }
+}
+self.addEventListener("periodicsync", (event) => {
+  if (event.tag === "khadamati-time-check") event.waitUntil(checkTimePlan());
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/time-organizer";
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of all) {
+      if ("focus" in client) { await client.focus(); if ("navigate" in client) client.navigate(url); return; }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(url);
+  })());
+});
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
