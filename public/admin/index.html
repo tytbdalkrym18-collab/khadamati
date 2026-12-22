@@ -80,7 +80,7 @@
         <p>هذه الصفحة مخصصة لمسؤول خدماتي فقط. استعمل نفس بريد المسؤول وكلمة المرور المعتادة. لا نطلب منك إرسال كلمة المرور لأي شخص.</p>
         <form id="login-form">
           <label>البريد الإلكتروني للمسؤول
-            <input id="admin-email" type="email" autocomplete="username" value="khadamati.dz.admin@gmail.com" required />
+            <input id="admin-email" type="email" autocomplete="username" required />
           </label>
           <label>كلمة المرور
             <input id="admin-password" type="password" autocomplete="current-password" required />
@@ -219,7 +219,6 @@
         const current = session();
         const { headers: extraHeaders, ...rest } = options;
         const headers = { 'Content-Type':'application/json', ...(extraHeaders || {}) };
-        if (current?.adminToken) headers['X-Admin-Token'] = current.adminToken;
         const response = await fetch(path, { credentials:'include', headers, ...rest });
         const text = await response.text();
         let data = null;
@@ -259,18 +258,10 @@
         error.classList.add('hidden');
         const email = $('admin-email').value.trim().toLowerCase();
         const password = $('admin-password').value;
-        const savedPin = localStorage.getItem('khadamati.adminPin');
-        if (savedPin && savedPin !== password) {
-          error.textContent = 'كلمة المرور غير صحيحة';
-          error.classList.remove('hidden');
-          return;
-        }
         try {
-          const data = await api('/api/auth/login', { method:'POST', body:JSON.stringify({ email, password, countryCode:'DZ' }) });
-          if (data?.user?.role !== 'admin' && data?.role !== 'admin') throw new Error('هذا الحساب ليس حساب مسؤول.');
-          if (!data?.adminToken) throw new Error('تعذّر إنشاء جلسة المسؤول. أعد المحاولة.');
-          if (!savedPin) localStorage.setItem('khadamati.adminPin', password);
-          setSession({ email: data.user?.email || email, role:'admin', adminToken:data.adminToken, signedInAt:new Date().toISOString() });
+          const data = await api('/api/auth/login', { method:'POST', body:JSON.stringify({ email, password, countryCode:'DZ', adminPanel:true }) });
+          if (data?.user?.role !== 'admin' && data?.role !== 'admin') throw new Error('معلومات الدخول غير صحيحة');
+          setSession({ email: data.user?.email || email, role:'admin', signedInAt:new Date().toISOString() });
           $('admin-password').value = '';
           showDashboard();
           speak('مرحبا بك يا مسؤول خدماتي. جاري تحميل آخر التحديثات.');
@@ -510,10 +501,14 @@
       $('save-payment').addEventListener('click', () => savePayment().catch((err) => alert(err.message)));
       $('refresh-btn').addEventListener('click', () => refreshAll().catch((err) => alert(err.message)));
       $('speak-welcome').addEventListener('click', speakWelcome);
-      $('logout-btn').addEventListener('click', () => { setSession(null); showLogin(); });
+      $('logout-btn').addEventListener('click', async () => {
+        try { await fetch('/api/admin/logout', { method:'POST', credentials:'include' }); } catch {}
+        setSession(null);
+        showLogin();
+      });
 
       const current = session();
-      if (current?.role === 'admin' && current?.adminToken) {
+      if (current?.role === 'admin' && current?.signedInAt) {
         showDashboard();
         refreshAll().catch(() => {});
       } else {
@@ -529,7 +524,6 @@
       const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
       const read = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
       const write = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };
-      const token = () => { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null')?.adminToken || ''; } catch { return ''; } };
       function render(list) {
         const box = document.getElementById('user-reports-list');
         if (!box) return;
@@ -543,7 +537,7 @@
           const id = button.getAttribute('data-resolve');
           const local = read().map((item) => item.id === id ? { ...item, status: 'resolved' } : item);
           write(local);
-          try { await fetch(`/api/security/reports/${encodeURIComponent(id)}/resolve`, { method:'POST', headers:{ 'Content-Type':'application/json', ...(token() ? { 'X-Admin-Token': token() } : {}) } }); } catch {}
+          try { await fetch(`/api/security/reports/${encodeURIComponent(id)}/resolve`, { method:'POST', credentials:'include', headers:{ 'Content-Type':'application/json' } }); } catch {}
           load();
         }));
       }
@@ -551,7 +545,7 @@
         const local = read();
         let remote = [];
         try {
-          const response = await fetch('/api/security/reports', { headers: token() ? { 'X-Admin-Token': token() } : {} });
+          const response = await fetch('/api/security/reports', { credentials:'include' });
           if (response.ok) { const data = await response.json(); remote = Array.isArray(data.reports) ? data.reports : []; }
         } catch {}
         const map = new Map();

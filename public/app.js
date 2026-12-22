@@ -833,7 +833,6 @@ function parseRoute() {
   if (parts[0] === "police-ai") return { name: "police" };
   if (parts[0] === "ai-helper") return { name: "ai" };
   if (parts[0] === "account") return { name: "account" };
-  if (parts[0] === "admin") return { name: "admin" };
   return { name: "home" };
 }
 function navigate(path) { location.hash = path; }
@@ -1368,12 +1367,6 @@ function pageAccount() {
       <button class="btn-ghost" data-action="logout">${t("logout")}</button>
     </div>
 
-    ${u.role === "admin" ? `
-    <div class="panel" style="border-color:var(--k-orange);background:var(--k-orange-soft);margin-bottom:18px">
-      <h3 class="section-title" style="font-size:18px">${t("adminWelcomeTitle")}</h3>
-      <p class="muted" style="line-height:1.8;margin:8px 0 14px">${t("adminWelcomeMsg")}</p>
-      <a class="btn-primary" href="#/admin">${ICON.lock} ${t("adminDashboard")}</a>
-    </div>` : ""}
 
     ${u.role === "craftsman" ? `
     <div class="panel" style="margin-bottom:18px">
@@ -1398,7 +1391,7 @@ function pageAccount() {
 }
 
 /* ------------------------------------------------------------------ admin dashboard */
-const ADMIN_EMAIL = "khadamati.dz.admin@gmail.com";
+const ADMIN_EMAIL = "__admin_removed__";
 
 function adminLock() {
   const isAdminUser = state.user && state.user.role === "admin";
@@ -1571,7 +1564,6 @@ function render() {
   else if (route.name === "police") page = pagePolice();
   else if (route.name === "ai") page = pageAi();
   else if (route.name === "account") page = pageAccount();
-  else if (route.name === "admin") page = pageAdmin();
 
   const root = document.getElementById("root");
   root.className = "app-shell";
@@ -1620,7 +1612,6 @@ function render() {
   document.body.classList.toggle("modal-open", state.regionOpen);
 
   // Lazy-load data for the account and admin pages.
-  if (route.name === "admin" && state.adminUnlocked && !state.adminLoadTried) loadAdminData();
   if (route.name === "account" && state.user) loadMyBookings();
 }
 
@@ -1919,7 +1910,7 @@ async function submitAuth(e) {
       state.adminUnlocked = false;
       showToast(t("adminWelcomeTitle"));
       speak(`${t("adminWelcomeTitle")} ${t("adminWelcomeMsg")}`);
-      navigate("/admin");
+      location.assign("/admin");
     } else {
       showToast(suspicious ? t("locationSuspicious") : t("welcomeBack"));
       speak(suspicious ? t("locationSuspicious") : `${t("welcomeBack")} ${user.fullName || ""}`);

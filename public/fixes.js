@@ -679,8 +679,6 @@
     const main = document.querySelector("main");
     if (!main) return;
 
-    const adminLink = document.querySelector('[data-testid="button-profile-admin-access"]');
-    if (adminLink) adminLink.setAttribute("href", "/admin/");
     const existing = document.getElementById("khadamati-account-tools");
     if (existing) {
       if (existing.dataset.lang === lang()) return;
@@ -718,7 +716,6 @@
         <a class="k-card" href="/shops"><strong>${marketCopy.shops}</strong><span>${marketCopy.shopsSub}</span></a>
         <a class="k-card" href="/cart"><strong>${marketCopy.cart}</strong><span>${marketCopy.cartSub}</span></a>
         <a class="k-card" href="/my-orders"><strong>${marketCopy.orders}</strong><span>${marketCopy.ordersSub}</span></a>
-        <a class="k-card k-admin" href="/admin/"><strong>${copy.admin}</strong><span>${copy.adminSub}</span></a>
       </div>
       <div class="k-voice">
         <h3>${copy.voice}</h3>
@@ -774,8 +771,7 @@
       }
     });
 
-    if (adminLink?.parentElement) adminLink.insertAdjacentElement("afterend", section);
-    else main.prepend(section);
+    main.prepend(section);
     applyBackground(document.body.dataset.khBg || "original", { persist: false });
   }
 
@@ -813,7 +809,13 @@
     });
   }
 
+  function removePublicAdminEntry() {
+    if (location.pathname.startsWith("/admin")) return;
+    document.querySelectorAll('[data-testid="tab-login-admin"], [data-testid="button-profile-admin-access"], a[href="/admin"], a[href="/admin/"]').forEach((node) => node.remove());
+  }
+
   function refreshInjected() {
+    removePublicAdminEntry();
     markMobileMenu();
     decorateBrand();
     injectAccountTools();
@@ -833,15 +835,6 @@
     observer.observe(document.body, { childList: true, subtree: true });
     new MutationObserver(refreshInjected).observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "dir"] });
     window.addEventListener("popstate", refreshInjected);
-  }
-
-  function armAdminShortcut() {
-    document.addEventListener("click", (event) => {
-      const tab = event.target.closest?.('[data-testid="tab-login-admin"]');
-      if (!tab) return;
-      event.preventDefault();
-      location.assign("/admin/");
-    }, true);
   }
 
   function isAiRequest(input) {
@@ -1184,7 +1177,6 @@
     hideStray404();
     fixRouteTitles();
     armAccountTools();
-    armAdminShortcut();
     injectBottomNav();
     injectHomeAssistants();
     injectSignupHeading();
