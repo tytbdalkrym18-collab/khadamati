@@ -56,11 +56,8 @@
     return (2 * common) / Math.max(1, setA.size + setB.size);
   }
 
-  const KNOWN_WORKERS = [
-    { id: 1, name: "كريم بن علي", whatsappPhone: "+213550112233", photoUrl: "/images/worker-plumber.jpg" },
-    { id: 2, name: "أمين بوزيد", whatsappPhone: "+213661223344", photoUrl: "/images/worker-electrician.jpg" },
-    { id: 3, name: "ياسين بوعبد الله", whatsappPhone: "+213770334455", photoUrl: "/images/worker-ac.jpg" },
-  ];
+  const KNOWN_WORKERS = [];
+
   async function loadWorkers() {
     try {
       const response = await fetch("/api/workers?countryCode=DZ", { headers: { accept: "application/json" } });
@@ -177,7 +174,7 @@
       </div>
       <div class="kh-sec-pane is-active" data-kh-sec-pane="profile">
         <form id="kh-sec-profile-form" class="kh-sec-form">
-          <label>الاسم الكامل<input id="kh-sec-name" type="text" placeholder="مثال: كريم بن علي" required /></label>
+          <label>الاسم الكامل<input id="kh-sec-name" type="text" placeholder="الاسم الكامل" required /></label>
           <label>رقم الهاتف<input id="kh-sec-phone" type="tel" placeholder="+213..." required /></label>
           <label>رابط الصورة (اختياري)<input id="kh-sec-photo" type="url" placeholder="https://..." /></label>
           <button type="submit" class="kh-sec-btn primary">🔎 افحص الحساب</button>

@@ -751,27 +751,22 @@ async function api(path, options) {
   return res.json();
 }
 // Safe local copy so workers ALWAYS appear even if the API is temporarily unavailable.
-const FALLBACK_WORKERS = [
-  { id: 1, name: "كريم بن علي", category: "Plombier", city: "الجزائر", countryCode: "DZ", priceDzd: 2000, rating: 4.9, reviewCount: 24, topListing: true, photoUrl: "/images/worker-plumber.jpg", whatsappPhone: "+213550112233", description: "سباك محترف لإصلاح التسربات وتركيب الأنابيب والسخانات في الجزائر العاصمة وضواحيها." },
-  { id: 2, name: "أمين بوزيد", category: "Electricien", city: "وهران", countryCode: "DZ", priceDzd: 1800, rating: 4.8, reviewCount: 19, topListing: false, photoUrl: "/images/worker-electrician.jpg", whatsappPhone: "+213661223344", description: "كهربائي منازل ومحال تجارية، تركيب اللوحات الكهربائية وحل الأعطال بسرعة وأمان." },
-  { id: 3, name: "ياسين بوعبد الله", category: "Climatisation", city: "أدرار", countryCode: "DZ", priceDzd: 2500, rating: 5, reviewCount: 18, topListing: false, photoUrl: "/images/worker-ac.jpg", whatsappPhone: "+213770334455", description: "صيانة وتركيب وتنظيف المكيفات وتعبئة الغاز في أدرار ورقان والمناطق المجاورة." },
-];
+const FALLBACK_WORKERS = [];
 
 async function loadWorkers() {
   const code = String(state.countryCode || "DZ").toUpperCase();
   try {
     const raw = await api(`/workers?countryCode=${encodeURIComponent(code)}`);
     const list = Array.isArray(raw) ? raw : (Array.isArray(raw?.workers) ? raw.workers : []);
-    state.allWorkers = list.length ? list : (code === "DZ" ? FALLBACK_WORKERS.slice() : []);
+    state.allWorkers = list;
   } catch (e) {
-    state.allWorkers = code === "DZ" ? FALLBACK_WORKERS.slice() : [];
+    state.allWorkers = [];
   }
   computeFiltered();
 }
 
 // Filtering happens on the client, so tapping a category ALWAYS shows the workers we already have.
 function computeFiltered() {
-  if (!state.allWorkers.length && String(state.countryCode || "DZ").toUpperCase() === "DZ") state.allWorkers = FALLBACK_WORKERS.slice();
   const q = state.filters.q.trim().toLowerCase();
   let list = state.allWorkers.filter((w) => {
     if (String(w.countryCode || "DZ").toUpperCase() !== String(state.countryCode || "DZ").toUpperCase()) return false;

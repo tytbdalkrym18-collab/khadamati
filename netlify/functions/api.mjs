@@ -20,56 +20,10 @@ const ADMIN_LOCK_MS = 15 * 60 * 1000;
 const adminAttempts = new Map();
 const revokedAdminTokens = new Set();
 
-const DEFAULT_WORKERS = [
-  {
-    id: 1,
-    name: 'كريم بن علي',
-    category: 'Plombier',
-    city: 'الجزائر',
-    countryCode: 'DZ',
-    priceDzd: 2000,
-    rating: 4.9,
-    reviewCount: 24,
-    topListing: true,
-    photoUrl: '/images/worker-plumber.jpg',
-    whatsappPhone: '+213550112233',
-    description: 'سباك محترف لإصلاح التسربات وتركيب الأنابيب والسخانات في الجزائر العاصمة وضواحيها.',
-    createdAt: '2026-10-01T08:00:00.000Z',
-  },
-  {
-    id: 2,
-    name: 'أمين بوزيد',
-    category: 'Electricien',
-    city: 'وهران',
-    countryCode: 'DZ',
-    priceDzd: 1800,
-    rating: 4.8,
-    reviewCount: 19,
-    topListing: false,
-    photoUrl: '/images/worker-electrician.jpg',
-    whatsappPhone: '+213661223344',
-    description: 'كهربائي منازل ومحال تجارية، تركيب اللوحات الكهربائية وحل الأعطال بسرعة وأمان.',
-    createdAt: '2026-10-02T09:00:00.000Z',
-  },
-  {
-    id: 3,
-    name: 'ياسين بوعبد الله',
-    category: 'Climatisation',
-    city: 'أدرار',
-    countryCode: 'DZ',
-    priceDzd: 2500,
-    rating: 5,
-    reviewCount: 18,
-    topListing: false,
-    photoUrl: '/images/worker-ac.jpg',
-    whatsappPhone: '+213770334455',
-    description: 'صيانة وتركيب وتنظيف المكيفات وتعبئة الغاز في أدرار ورقان والمناطق المجاورة.',
-    createdAt: '2026-10-03T10:00:00.000Z',
-  },
-];
+const DEFAULT_WORKERS = [];
 
 // In-memory store per warm serverless instance (browser localStorage persists across cold starts).
-let workers = [...DEFAULT_WORKERS];
+let workers = [];
 let bookings = [];
 let warnings = [];
 const securityEvents = [];

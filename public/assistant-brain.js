@@ -27,11 +27,7 @@ export const CITIES = [
 ];
 
 // Local fallback so the assistant always has workers to talk about.
-const DEFAULT_WORKERS = [
-  { id: 1, name: "كريم بن علي", category: "Plombier", city: "الجزائر", priceDzd: 2000, rating: 4.9 },
-  { id: 2, name: "أمين بوزيد", category: "Electricien", city: "وهران", priceDzd: 1800, rating: 4.8 },
-  { id: 3, name: "ياسين بوعبد الله", category: "Climatisation", city: "أدرار", priceDzd: 2500, rating: 5 },
-];
+const DEFAULT_WORKERS = [];
 
 const STRINGS = {
   ar: {
