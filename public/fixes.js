@@ -826,9 +826,12 @@
       existing?.remove();
       return;
     }
-    if (existing) return;
     const main = document.querySelector("main");
     if (!main) return;
+    if (existing) {
+      if (main.firstElementChild !== existing) main.prepend(existing);
+      return;
+    }
     const bar = document.createElement("div");
     bar.id = "khadamati-trusted-admin";
     bar.className = "kh-trusted-admin";
@@ -838,7 +841,6 @@
 
   function refreshInjected() {
     removePublicAdminEntry();
-    injectTrustedAdminButton();
     markMobileMenu();
     decorateBrand();
     injectAccountTools();
@@ -850,6 +852,7 @@
     syncProfileBrand();
     stripPageEmoji();
     syncPageBackground();
+    injectTrustedAdminButton();
   }
 
   function armAccountTools() {
