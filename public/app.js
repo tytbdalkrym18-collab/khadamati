@@ -1902,16 +1902,13 @@ async function submitAuth(e) {
     } catch (_e) { /* ignore */ }
 
     if (user.role === "admin") {
-      localStorage.setItem("khadamati.adminTrustedDevice", "1");
+      // The public app never exposes an admin entry or redirects to the secret admin link.
+      user.role = "customer";
       state.adminUnlocked = false;
-      showToast(t("adminWelcomeTitle"));
-      speak(`${t("adminWelcomeTitle")} ${t("adminWelcomeMsg")}`);
-      location.assign("/admin");
-    } else {
-      showToast(suspicious ? t("locationSuspicious") : t("welcomeBack"));
-      speak(suspicious ? t("locationSuspicious") : `${t("welcomeBack")} ${user.fullName || ""}`);
-      render();
     }
+    showToast(suspicious ? t("locationSuspicious") : t("welcomeBack"));
+    speak(suspicious ? t("locationSuspicious") : `${t("welcomeBack")} ${user.fullName || ""}`);
+    render();
   } catch (err) {
     state.authError = t("error");
     render();

@@ -58,7 +58,7 @@
       ]
     },
     {
-      "source": "/admin",
+      "source": "/admin-k9r4m2x7",
       "headers": [
         {
           "key": "Cache-Control",
@@ -83,7 +83,7 @@
       ]
     },
     {
-      "source": "/admin/(.*)",
+      "source": "/admin-k9r4m2x7/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -127,7 +127,15 @@
     },
     {
       "src": "/admin/?",
-      "dest": "/admin/index.html"
+      "status": 404
+    },
+    {
+      "src": "/admin/(.*)",
+      "status": 404
+    },
+    {
+      "src": "/admin-k9r4m2x7/?",
+      "dest": "/admin-k9r4m2x7/index.html"
     },
     {
       "src": "/api/(.*)",

@@ -100,7 +100,6 @@
         <div class="brand"><img src="/logo.svg" alt="Khadamati" /><div>لوحة المسؤول<small id="admin-email-label">Khadamati</small></div></div>
         <div class="admin-top-actions">
           <button class="btn secondary small" id="refresh-btn" type="button">تحديث</button>
-          <button class="btn secondary small" id="untrust-device" type="button">إلغاء هذا الجهاز</button>
           <button class="btn secondary small" id="logout-btn" type="button">خروج</button>
         </div>
       </div>
@@ -265,7 +264,6 @@
           const data = await api('/api/auth/login', { method:'POST', body:JSON.stringify({ email, password, countryCode:'DZ', adminPanel:true, bootstrapPin }) });
           if (data?.user?.role !== 'admin' && data?.role !== 'admin') throw new Error('معلومات الدخول غير صحيحة');
           setSession({ email: data.user?.email || email, role:'admin', signedInAt:new Date().toISOString() });
-          localStorage.setItem('khadamati.adminTrustedDevice', '1');
           $('admin-password').value = '';
           showDashboard();
           speak('مرحبا بك يا مسؤول خدماتي. جاري تحميل آخر التحديثات.');
@@ -505,10 +503,6 @@
       $('save-payment').addEventListener('click', () => savePayment().catch((err) => alert(err.message)));
       $('refresh-btn').addEventListener('click', () => refreshAll().catch((err) => alert(err.message)));
       $('speak-welcome').addEventListener('click', speakWelcome);
-      $('untrust-device').addEventListener('click', () => {
-        localStorage.removeItem('khadamati.adminTrustedDevice');
-        alert('تم إلغاء هذا الجهاز. سيختفي زر لوحة المسؤول من واجهة التطبيق على هذا الهاتف.');
-      });
       $('logout-btn').addEventListener('click', async () => {
         try { await fetch('/api/admin/logout', { method:'POST', credentials:'include' }); } catch {}
         setSession(null);
