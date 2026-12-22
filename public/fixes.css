@@ -804,3 +804,9 @@ body {
   position: relative;
   z-index: 1;
 }
+
+/* Admin entry stays out of the public app UI. The admin page is direct-link only. */
+[data-testid="tab-login-admin"],
+[data-testid="button-profile-admin-access"],
+a[href="/admin"],
+a[href="/admin/"] { display:none !important; visibility:hidden !important; pointer-events:none !important; }

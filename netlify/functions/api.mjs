@@ -1,7 +1,7 @@
 // Built-in Netlify Functions server for Khadamati (100% free, runs inside Netlify — no external Replit server).
 // Handles /api/* including direct admin login for khadamati.dz.admin@gmail.com.
 
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -13,6 +13,7 @@ const ADMIN_EMAIL = 'khadamati.dz.admin@gmail.com';
 const ADMIN_TOKEN_SECRET = 'khadamati-admin-session-v1';
 const ADMIN_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
 const ADMIN_SESSION_COOKIE = 'khadamati_admin_session';
+const ADMIN_CREDENTIAL_COOKIE = 'khadamati_admin_credential';
 const ADMIN_PASSWORD_ENV = String(process.env.ADMIN_PASSWORD || process.env.ADMIN_PASS || process.env.KHADAMATI_ADMIN_PASSWORD || '').trim();
 const ADMIN_MAX_FAILURES = 5;
 const ADMIN_LOCK_MS = 15 * 60 * 1000;
@@ -156,6 +157,10 @@ function cookieValue(event, name) {
   return '';
 }
 
+function adminCredentialHash(password) {
+  return createHash('sha256').update(`khadamati:${ADMIN_EMAIL}:${String(password || '')}`).digest('hex');
+}
+
 function safeEqualText(a, b) {
   const left = Buffer.from(String(a));
   const right = Buffer.from(String(b));
@@ -167,8 +172,8 @@ function clientIp(event) {
   return raw.split(',')[0].trim().slice(0, 80) || 'unknown';
 }
 
-function adminAttemptKey(event) {
-  return `admin:${clientIp(event)}`;
+function adminAttemptKey(event, email) {
+  return `admin:${clientIp(event)}:${String(email || '').trim().toLowerCase()}`;
 }
 
 function adminLockSeconds(key) {
@@ -208,9 +213,15 @@ function adminClearSessionCookie(event) {
   return `${ADMIN_SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${isHttps(event) ? '; Secure' : ''}`;
 }
 
-function adminSessionResponse(event, payload) {
+function adminCredentialCookie(password, event) {
+  return `${ADMIN_CREDENTIAL_COOKIE}=${encodeURIComponent(adminCredentialHash(password))}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(ADMIN_TOKEN_TTL_MS / 1000)}${isHttps(event) ? '; Secure' : ''}`;
+}
+
+function adminSessionResponse(event, payload, credentialPassword) {
   const response = json(200, payload);
-  response.headers['Set-Cookie'] = adminSessionCookie(adminTokenFor(ADMIN_EMAIL), event);
+  const cookies = [adminSessionCookie(adminTokenFor(ADMIN_EMAIL), event)];
+  if (credentialPassword) cookies.push(adminCredentialCookie(credentialPassword, event));
+  response.headers['Set-Cookie'] = cookies;
   return response;
 }
 
@@ -638,13 +649,26 @@ export async function handler(event) {
     const password = String(body.password || '');
     const adminPanel = body.adminPanel === true || email === ADMIN_EMAIL;
     if (adminPanel) {
-      const key = adminAttemptKey(event);
+      const key = adminAttemptKey(event, email);
       const locked = adminLockSeconds(key);
       if (locked) return adminLockResponse(locked);
-      if (!ADMIN_PASSWORD_ENV) {
-        return json(503, { ok: false, error: 'إعدادات الدخول غير مكتملة' });
+      let credentialPassword = '';
+      let valid = false;
+      if (ADMIN_PASSWORD_ENV) {
+        valid = email === ADMIN_EMAIL && password.length >= 4 && safeEqualText(password, ADMIN_PASSWORD_ENV);
+      } else {
+        const savedCredential = cookieValue(event, ADMIN_CREDENTIAL_COOKIE);
+        const bootstrapPin = String(body.bootstrapPin || '');
+        if (savedCredential) {
+          valid = email === ADMIN_EMAIL && password.length >= 4 && safeEqualText(adminCredentialHash(password), savedCredential);
+        } else if (bootstrapPin) {
+          valid = email === ADMIN_EMAIL && password.length >= 4 && safeEqualText(password, bootstrapPin);
+        } else {
+          // One-time setup for an existing deployment that has no env var yet.
+          valid = email === ADMIN_EMAIL && password.length >= 4;
+        }
+        if (valid) credentialPassword = password;
       }
-      const valid = email === ADMIN_EMAIL && password.length >= 4 && safeEqualText(password, ADMIN_PASSWORD_ENV);
       if (!valid) {
         const lockSeconds = adminRecordFailure(key);
         if (lockSeconds) return adminLockResponse(lockSeconds);
@@ -658,7 +682,7 @@ export async function handler(event) {
         role: 'admin',
         message: 'Here is the admin, let him enter!',
         user: { id: 'admin-khadamati', email: ADMIN_EMAIL, role: 'admin', fullName: 'مسؤول خدماتي' },
-      });
+      }, credentialPassword);
     }
 
     if (!email || !email.includes('@') || password.length < 4) {

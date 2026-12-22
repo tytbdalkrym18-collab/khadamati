@@ -258,8 +258,9 @@
         error.classList.add('hidden');
         const email = $('admin-email').value.trim().toLowerCase();
         const password = $('admin-password').value;
+        const bootstrapPin = localStorage.getItem('khadamati.adminPin') || '';
         try {
-          const data = await api('/api/auth/login', { method:'POST', body:JSON.stringify({ email, password, countryCode:'DZ', adminPanel:true }) });
+          const data = await api('/api/auth/login', { method:'POST', body:JSON.stringify({ email, password, countryCode:'DZ', adminPanel:true, bootstrapPin }) });
           if (data?.user?.role !== 'admin' && data?.role !== 'admin') throw new Error('معلومات الدخول غير صحيحة');
           setSession({ email: data.user?.email || email, role:'admin', signedInAt:new Date().toISOString() });
           $('admin-password').value = '';
