@@ -35,27 +35,8 @@
     en: { eyebrow: "Khadamati market", title: "Shops", sub: "Shop from Algerian stores or open your own shop and sell.", browse: "Browse shops", seller: "My shop", note: "Your order goes directly to the seller." }
   };
 
-  const DEMO_SHOPS = [
-    { id: "demo-nour", name: "حانوت النور", emoji: "📱", wilaya: "وهران", commune: "وهران", phone: "0550123456", whatsapp: "+213550123456", description: "هواتف وإكسسوارات أصلية بأسعار مناسبة، مع ضمان على كل جهاز.", demo: true, createdAt: "2026-12-01T09:00:00.000Z" },
-    { id: "demo-dar", name: "أزياء داري", emoji: "👗", wilaya: "الجزائر", commune: "بئر مراد رايس", phone: "0661234567", whatsapp: "+213661234567", description: "ملابس وأحذية نسائية ورجالية، موديلات جديدة كل أسبوع.", demo: true, createdAt: "2026-12-02T09:00:00.000Z" },
-    { id: "demo-lalla", name: "مطبخ لالة", emoji: "🍲", wilaya: "قسنطينة", commune: "قسنطينة", phone: "0770345678", whatsapp: "+213770345678", description: "أواني مطبخ تقليدية وفخار قسنطيني وهدايا للمنزل.", demo: true, createdAt: "2026-12-03T09:00:00.000Z" },
-    { id: "demo-baraka", name: "سوق البركة", emoji: "🌴", wilaya: "أدرار", commune: "أدرار", phone: "0555456789", whatsapp: "+213555456789", description: "تمور وعسل ومنتجات صحراوية طبيعية من أدرار.", demo: true, createdAt: "2026-12-04T09:00:00.000Z" }
-  ];
-
-  const DEMO_PRODUCTS = [
-    { id: "demo-p1", shopId: "demo-nour", name: "سماعات بلوتوث لاسلكية", price: 4500, oldPrice: 6000, description: "سماعات لاسلكية بصوت نقي وبطارية تدوم 8 ساعات، مع علبة شحن.", category: "هواتف وإكسسوارات", quantity: 12, soldOut: false, emoji: "🎧" },
-    { id: "demo-p2", shopId: "demo-nour", name: "شاحن سريع 33W", price: 2200, oldPrice: 3000, description: "شاحن أصلي سريع مع كابل Type-C، مناسب لكل الهواتف.", category: "هواتف وإكسسوارات", quantity: 20, soldOut: false, emoji: "🔌" },
-    { id: "demo-p3", shopId: "demo-nour", name: "حافظة هاتف سيليكون", price: 900, oldPrice: null, description: "حافظة ناعمة تحمي الهاتف من الصدمات، عدة ألوان.", category: "هواتف وإكسسوارات", quantity: 35, soldOut: false, emoji: "📱" },
-    { id: "demo-p4", shopId: "demo-dar", name: "قندورة صيفية مطرزة", price: 7800, oldPrice: 9500, description: "قندورة قطنية خفيفة بتطريز يدوي، مقاسات من S إلى XL.", category: "ملابس", quantity: 6, soldOut: false, emoji: "👗" },
-    { id: "demo-p5", shopId: "demo-dar", name: "حذاء رياضي مريح", price: 5200, oldPrice: null, description: "حذاء خفيف للمشي اليومي، نعل طبي ومقاسات 39 إلى 44.", category: "أحذية", quantity: 9, soldOut: false, emoji: "👟" },
-    { id: "demo-p6", shopId: "demo-dar", name: "حجاب قطني ناعم", price: 1600, oldPrice: 2100, description: "حجاب قطني لا يشف، متوفر بعدة ألوان هادئة.", category: "ملابس", quantity: 18, soldOut: false, emoji: "🧣" },
-    { id: "demo-p7", shopId: "demo-lalla", name: "طاجين فخار تقليدي", price: 3200, oldPrice: 4000, description: "طاجين فخار أصلي للطبخ التقليدي، صناعة قسنطينية.", category: "مطبخ", quantity: 7, soldOut: false, emoji: "🍲" },
-    { id: "demo-p8", shopId: "demo-lalla", name: "طقم أكواب شاي", price: 2800, oldPrice: null, description: "طقم 6 أكواب زجاجية مزخرفة مع صينية.", category: "مطبخ", quantity: 10, soldOut: false, emoji: "☕" },
-    { id: "demo-p9", shopId: "demo-baraka", name: "تمر دقلة نور 1 كغ", price: 1900, oldPrice: 2400, description: "تمر دقلة نور طبيعي من أدرار، جودة ممتازة.", category: "مواد غذائية", quantity: 25, soldOut: false, emoji: "🌴" },
-    { id: "demo-p10", shopId: "demo-baraka", name: "عسل صحراوي 500 غ", price: 3500, oldPrice: null, description: "عسل طبيعي من زهور الصحراء، بدون إضافات.", category: "مواد غذائية", quantity: 8, soldOut: false, emoji: "🍯" },
-    { id: "demo-p11", shopId: "demo-baraka", name: "زيت زيتون 1 لتر", price: 2600, oldPrice: 3000, description: "زيت زيتون بكر ممتاز، عصرة أولى.", category: "مواد غذائية", quantity: 14, soldOut: false, emoji: "🫒" },
-    { id: "demo-p12", shopId: "demo-nour", name: "حقيبة حماية للابتوب", price: 3100, oldPrice: 3800, description: "حقيبة مبطنة مقاومة للماء، تناسب لابتوب 15 بوصة.", category: "أخرى", quantity: 5, soldOut: true, emoji: "🎒" }
-  ];
+  const DEMO_SHOPS = [];
+  const DEMO_PRODUCTS = [];
 
   function read(key, fallback) {
     try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (_e) { return fallback; }
@@ -64,9 +45,17 @@
     try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (_e) { return false; }
   }
   function ensureDemo() {
-    if (read(KEYS.seed, false)) return;
-    if (!read(KEYS.shops, null)) write(KEYS.shops, DEMO_SHOPS);
-    if (!read(KEYS.products, null)) write(KEYS.products, DEMO_PRODUCTS);
+    // Remove only the old built-in demo shops/products; keep real user data.
+    const shops = read(KEYS.shops, []);
+    if (Array.isArray(shops)) {
+      const cleaned = shops.filter((shop) => !shop?.demo && !String(shop?.id || "").startsWith("demo-"));
+      if (cleaned.length !== shops.length) write(KEYS.shops, cleaned);
+    }
+    const products = read(KEYS.products, []);
+    if (Array.isArray(products)) {
+      const cleaned = products.filter((product) => !String(product?.id || "").startsWith("demo-") && !String(product?.shopId || "").startsWith("demo-"));
+      if (cleaned.length !== products.length) write(KEYS.products, cleaned);
+    }
     write(KEYS.seed, true);
   }
   function getShops() { ensureDemo(); const list = read(KEYS.shops, []); return Array.isArray(list) ? list : []; }

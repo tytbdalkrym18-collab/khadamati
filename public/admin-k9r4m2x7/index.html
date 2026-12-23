@@ -509,14 +509,9 @@
         showLogin();
       });
 
-      const current = session();
-      if (current?.role === 'admin' && current?.signedInAt) {
-        showDashboard();
-        refreshAll().catch(() => {});
-      } else {
-        setSession(null);
-        showLogin();
-      }
+      // The secret link always starts at the password screen; no silent dashboard reopen.
+      setSession(null);
+      showLogin();
     })();
   </script>
   <script>

@@ -224,7 +224,7 @@
       askTitle: "مساعد خدماتي", askSub: "التسجيل، الحجز، الأسعار، والدول",
       askCta: "اسأل الآن", bgPill: "بدل الخلفية", bgQuick: "🎨 بدل الخلفية",
       welcome: "مرحبا بيك في خدماتي أنا مساعدك، كيفاش نقدر نعاونك اليوم؟ نجاوبك بالصوت وبكل اللغات، والعربية الأولى. اسألني على التسجيل، الحجز، الأسعار، الدول، ولا أي مشكل إيجابي.",
-      welcomeShort: "مرحبا بيك في خدماتي أنا مساعدك، كيفاش نقدر نعاونك اليوم؟",
+      welcomeShort: "مرحبا بيك في خدماتي، أنا مساعدك، كيفاش نقدر نعاونك اليوم؟",
       voice: "اسمع الرسالة",
       startChat: "بدء محادثة",
       quick: [
@@ -710,6 +710,8 @@
     lastAnswer: "",
     recognition: null,
     lastPath: location.pathname,
+    homeWelcomeSpoken: false,
+    welcomeStopTimer: null,
   };
 
   const $ = (selector, root = document) => root.querySelector(selector);
@@ -896,6 +898,7 @@
   }
 
   function closeSheet() {
+    hideWelcomeStop();
     const root = document.getElementById("kh-sheet-root");
     if (!root) return;
     root.classList.remove("is-open");
@@ -1378,7 +1381,10 @@
           <span class="kh-welcome-avatar" aria-hidden="true">${ICON.bot}</span>
           <div class="kh-welcome-body">
             <p class="kh-welcome-text">${c.welcomeShort || c.welcome}</p>
-            <button type="button" class="kh-welcome-start" data-kh-open-assistant data-kh-start-chat>${c.startChat || "بدء محادثة"}</button>
+            <div class="kh-welcome-actions">
+              <button type="button" class="kh-welcome-start" data-kh-open-assistant data-kh-start-chat>${c.startChat || "بدء محادثة"}</button>
+              <button type="button" class="kh-welcome-stop" data-kh-welcome-stop hidden>${c.stop || "أوقف الصوت"}</button>
+            </div>
           </div>
         </div>
         <div class="kh-ask-foot">
@@ -1386,19 +1392,57 @@
           <button type="button" class="kh-bg-auto-mini" data-kh-bg-auto-mini aria-label="${c.bgAutoStop}">${ICON.pause}</button>
         </div>`;
     }
-    // Keep the ask bar first and the assistant card right under it.
-    // React can re-render <main> after boot, so this is checked on every tick.
+    // Keep the ask bar first. Never reinsert it when it is already first:
+    // the old self-reinsertion caused a visible remove/add flicker every tick.
     const ask = document.getElementById("khadamati-ask");
     if (ask && ask.parentElement === main) {
-      if (ask.nextElementSibling !== section) main.insertBefore(section, ask.nextSibling);
+      if (main.firstElementChild !== ask) main.prepend(ask);
     } else if (main.firstElementChild !== section) {
       main.prepend(section);
     }
     updateBgUI();
   }
 
+  function showWelcomeStop() {
+    const stop = document.querySelector("[data-kh-welcome-stop]");
+    if (!stop) return;
+    stop.hidden = false;
+    window.clearInterval(state.welcomeStopTimer);
+    const started = Date.now();
+    state.welcomeStopTimer = window.setInterval(() => {
+      const synth = window.speechSynthesis;
+      const speaking = !!synth?.speaking;
+      if ((!speaking && Date.now() - started > 650) || Date.now() - started > 20000) {
+        window.clearInterval(state.welcomeStopTimer);
+        state.welcomeStopTimer = null;
+        stop.hidden = true;
+      }
+    }, 300);
+  }
+
+  function hideWelcomeStop() {
+    window.clearInterval(state.welcomeStopTimer);
+    state.welcomeStopTimer = null;
+    const stop = document.querySelector("[data-kh-welcome-stop]");
+    if (stop) stop.hidden = true;
+  }
+
+  function speakHomeWelcome() {
+    if (!isHome() || state.homeWelcomeSpoken) return;
+    state.homeWelcomeSpoken = true;
+    speakWelcome(true);
+    showWelcomeStop();
+  }
+
   /* ------------------------------------------------------------- interaction */
   function onClick(event) {
+    if (event.target.closest("[data-kh-welcome-stop]")) {
+      event.preventDefault();
+      event.stopPropagation();
+      stopSpeech();
+      hideWelcomeStop();
+      return;
+    }
     const open = event.target.closest("[data-kh-open-assistant]");
     if (open) {
       event.preventDefault();
@@ -1446,6 +1490,8 @@
   function routeTick() {
     if (location.pathname !== state.lastPath) {
       state.lastPath = location.pathname;
+      state.homeWelcomeSpoken = false;
+      hideWelcomeStop();
       closeSheet();
       closeBgPanel();
       if (isHome()) window.scrollTo(0, 0);
@@ -1456,6 +1502,14 @@
   function boot() {
     ensureAsk();
     document.addEventListener("click", onClick, true);
+    document.addEventListener("pointerdown", (event) => {
+      if (event.target.closest?.("[data-kh-welcome-stop]")) return;
+      speakHomeWelcome();
+    }, { capture: true, passive: true });
+    document.addEventListener("click", (event) => {
+      if (event.target.closest?.("[data-kh-welcome-stop]")) return;
+      speakHomeWelcome();
+    }, true);
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
         closeSheet();
