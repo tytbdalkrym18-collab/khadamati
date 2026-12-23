@@ -1141,7 +1141,8 @@
       "/my-shop": "حانوتي · خدماتي",
       "/support": "مساعد خدماتي · خدماتي",
     };
-    if (map[location.pathname]) document.title = map[location.pathname];
+    const nextTitle = map[location.pathname];
+    if (nextTitle && document.title !== nextTitle) document.title = nextTitle;
   }
 
   function init() {
