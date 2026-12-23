@@ -1191,6 +1191,11 @@
       fixRouteTitles();
       optimizeImages();
     }).observe(document.body, { childList: true, subtree: true });
+    const titleNode = document.querySelector("title");
+    if (titleNode) {
+      new MutationObserver(() => fixRouteTitles()).observe(titleNode, { childList: true, subtree: true, characterData: true });
+    }
+    setTimeout(fixRouteTitles, 0);
     setTimeout(fixRouteTitles, 350);
     setTimeout(fixRouteTitles, 1200);
     armAccountTools();

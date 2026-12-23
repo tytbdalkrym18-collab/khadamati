@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://khadamati-for.netlify.app/sitemap.xml
+Sitemap: https://khadamati-one-pro.vercel.app/sitemap.xml

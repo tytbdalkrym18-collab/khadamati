@@ -899,6 +899,7 @@
 
   function closeSheet() {
     hideWelcomeStop();
+    stopSpeech();
     const root = document.getElementById("kh-sheet-root");
     if (!root) return;
     root.classList.remove("is-open");

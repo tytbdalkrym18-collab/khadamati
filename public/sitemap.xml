@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://khadamati-for.netlify.app/</loc>
+    <loc>https://khadamati-one-pro.vercel.app/</loc>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://khadamati-for.netlify.app/#/services</loc>
+    <loc>https://khadamati-one-pro.vercel.app/#/services</loc>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://khadamati-for.netlify.app/#/time-organizer</loc>
+    <loc>https://khadamati-one-pro.vercel.app/#/time-organizer</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://khadamati-for.netlify.app/#/police-ai</loc>
+    <loc>https://khadamati-one-pro.vercel.app/#/police-ai</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
