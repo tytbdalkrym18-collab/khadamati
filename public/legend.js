@@ -1411,8 +1411,8 @@
     const started = Date.now();
     state.welcomeStopTimer = window.setInterval(() => {
       const synth = window.speechSynthesis;
-      const speaking = !!synth?.speaking;
-      if ((!speaking && Date.now() - started > 650) || Date.now() - started > 20000) {
+      const speaking = !!synth?.speaking || !!synth?.pending;
+      if ((!speaking && Date.now() - started > 2500) || Date.now() - started > 20000) {
         window.clearInterval(state.welcomeStopTimer);
         state.welcomeStopTimer = null;
         stop.hidden = true;

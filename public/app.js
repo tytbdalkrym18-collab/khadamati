@@ -636,7 +636,7 @@ function toggleFavorite(id) {
 }
 
 /* ------------------------------------------------------------------ share (free: native share / copy link) */
-const APP_URL = "https://khadamati-for.netlify.app/";
+const APP_URL = "https://khadamati-one-pro.vercel.app/";
 const workerUrl = (id) => `${APP_URL}#/worker/${id}`;
 async function shareLink(title, text, url) {
   if (navigator.share) {

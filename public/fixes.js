@@ -827,6 +827,7 @@
     syncProfileBrand();
     stripPageEmoji();
     syncPageBackground();
+    optimizeImages();
   }
 
   function armAccountTools() {
@@ -1123,6 +1124,15 @@
       if (String(heading.textContent || "").trim() === "الصفحة غير موجودة") heading.remove();
     });
   }
+
+  function optimizeImages() {
+    document.querySelectorAll("img").forEach((img) => {
+      if (img.dataset.khLazy === "1") return;
+      img.dataset.khLazy = "1";
+      if (!img.hasAttribute("loading")) img.loading = img.closest(".brand, .topbar") ? "eager" : "lazy";
+      if (!img.hasAttribute("decoding")) img.decoding = "async";
+    });
+  }
   function fixRouteTitles() {
     const map = {
       "/sign-up": "إنشاء حساب · خدماتي",
@@ -1176,6 +1186,13 @@
     armWorkerSort();
     hideStray404();
     fixRouteTitles();
+    new MutationObserver(() => {
+      hideStray404();
+      fixRouteTitles();
+      optimizeImages();
+    }).observe(document.body, { childList: true, subtree: true });
+    setTimeout(fixRouteTitles, 350);
+    setTimeout(fixRouteTitles, 1200);
     armAccountTools();
     injectBottomNav();
     injectHomeAssistants();
