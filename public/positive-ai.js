@@ -23,6 +23,7 @@
   const FEMALE_NAME = /(hoda|salma|zariyah|layla|laila|mona|amany|sana|female|woman|أنثى|انثى|امرأة|مرأة|هند|سلمى|ليلى|منى|أماني|سناء)/i;
   const seen = new Map();
   let voices = [];
+  let speechToken = 0;
 
   function loadVoices() {
     try {
@@ -33,18 +34,25 @@
     return voices;
   }
 
+  function emitSpeechEvent(name, detail) {
+    try { window.dispatchEvent(new CustomEvent(name, { detail: detail || {} })); } catch (_error) { /* ignore */ }
+  }
+
   function pickMale(language) {
-    if (!voices.length) loadVoices();
+    loadVoices();
     const code = String(language || "ar").toLowerCase();
     const arabic = voices.filter((voice) => String(voice.lang || "").toLowerCase().startsWith("ar"));
     const pool = code.startsWith("ar") && arabic.length ? arabic : voices;
-    const male = pool.find((voice) => !FEMALE_NAME.test(voice.name || "") && MALE_NAME.test(voice.name || ""));
+    // A local voice is the most reliable on Android. Remote voices can be silent
+    // when the device has not downloaded them yet.
+    const localPool = pool.filter((voice) => voice.localService !== false);
+    const choosePool = localPool.length ? localPool : pool;
+    const male = choosePool.find((voice) => !FEMALE_NAME.test(voice.name || "") && MALE_NAME.test(voice.name || ""))
+      || voices.find((voice) => !FEMALE_NAME.test(voice.name || "") && MALE_NAME.test(voice.name || ""));
     if (male) return male;
-    const anyMale = voices.find((voice) => !FEMALE_NAME.test(voice.name || "") && MALE_NAME.test(voice.name || ""));
-    if (anyMale) return anyMale;
-    const notFemale = pool.find((voice) => !FEMALE_NAME.test(voice.name || ""));
-    const anyNotFemale = voices.find((voice) => !FEMALE_NAME.test(voice.name || ""));
-    return notFemale || anyNotFemale || pool[0] || null;
+    const anyNotFemale = choosePool.find((voice) => !FEMALE_NAME.test(voice.name || ""))
+      || voices.find((voice) => !FEMALE_NAME.test(voice.name || ""));
+    return anyNotFemale || choosePool[0] || pool[0] || voices[0] || null;
   }
 
   function speechLang(language) {
@@ -70,48 +78,155 @@
     return out;
   }
 
+  function whenVoicesReady(callback) {
+    const synth = window.speechSynthesis;
+    loadVoices();
+    if (!synth) { callback(); return; }
+    if (voices.length) { callback(); return; }
+    let done = false;
+    let timer = null;
+    const cleanup = () => {
+      try { synth.removeEventListener?.("voiceschanged", onVoices); } catch (_error) { /* ignore */ }
+      if (timer) clearTimeout(timer);
+    };
+    const onVoices = () => {
+      loadVoices();
+      if (voices.length) finish();
+    };
+    const finish = () => {
+      if (done) return;
+      done = true;
+      cleanup();
+      loadVoices();
+      callback();
+    };
+    try { synth.addEventListener?.("voiceschanged", onVoices); } catch (_error) { /* ignore */ }
+    // Android can take a moment to publish its installed voices. We wait briefly,
+    // then speak with the default voice rather than staying silent.
+    timer = setTimeout(finish, 850);
+  }
+
+  function speakPart(part, lang, voice, token, done) {
+    if (token !== speechToken) return;
+    const synth = window.speechSynthesis;
+    if (!synth || typeof window.SpeechSynthesisUtterance !== "function") {
+      emitSpeechEvent("khadamati:voicesilent", { reason: "no-synthesis" });
+      done();
+      return;
+    }
+    let started = false;
+    let finished = false;
+    let retried = false;
+    let firstTimer = null;
+    let silentTimer = null;
+    const markStart = () => {
+      if (finished || token !== speechToken) return;
+      started = true;
+      if (firstTimer) clearTimeout(firstTimer);
+      if (silentTimer) clearTimeout(silentTimer);
+      window.__khadamatiSpeechStarted = true;
+      emitSpeechEvent("khadamati:speechstart", { text: part, lang, voice: voice && voice.name });
+    };
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      if (firstTimer) clearTimeout(firstTimer);
+      if (silentTimer) clearTimeout(silentTimer);
+      done();
+    };
+    const retryDefault = () => {
+      if (finished || started || retried || token !== speechToken) return;
+      retried = true;
+      try { synth.cancel(); } catch (_error) { /* ignore */ }
+      try {
+        const fallback = new SpeechSynthesisUtterance(part);
+        fallback.lang = (voice && voice.lang) || navigator.language || lang;
+        fallback.pitch = 0.86;
+        fallback.rate = 0.95;
+        fallback.volume = 1;
+        fallback.onstart = markStart;
+        fallback.onend = finish;
+        fallback.onerror = () => {
+          if (!started) emitSpeechEvent("khadamati:voicesilent", { reason: "error" });
+          finish();
+        };
+        const native = window.__khNativeSpeak || synth.speak.bind(synth);
+        native(fallback);
+      } catch (_error) {
+        emitSpeechEvent("khadamati:voicesilent", { reason: "exception" });
+        finish();
+      }
+    };
+    const utterance = new SpeechSynthesisUtterance(part);
+    try {
+      utterance.lang = (voice && voice.lang) || lang;
+      if (voice) utterance.voice = voice;
+      utterance.pitch = 0.86;
+      utterance.rate = 0.95;
+      utterance.volume = 1;
+    } catch (_error) { /* ignore */ }
+    utterance.onstart = markStart;
+    utterance.onend = finish;
+    utterance.onerror = () => {
+      if (!started) retryDefault();
+      else finish();
+    };
+    firstTimer = setTimeout(() => {
+      if (finished || started || token !== speechToken) return;
+      if (!synth.speaking && !synth.pending) retryDefault();
+    }, 800);
+    silentTimer = setTimeout(() => {
+      if (finished || started || token !== speechToken) return;
+      if (!synth.speaking && !synth.pending) emitSpeechEvent("khadamati:voicesilent", { reason: "timeout" });
+    }, 1900);
+    try {
+      synth.resume?.();
+      const native = window.__khNativeSpeak || synth.speak.bind(synth);
+      native(utterance);
+    } catch (_error) {
+      retryDefault();
+    }
+  }
+
   function speakMale(text, language) {
     const synth = window.speechSynthesis;
-    if (!synth || typeof window.SpeechSynthesisUtterance !== "function") return false;
+    if (!synth || typeof window.SpeechSynthesisUtterance !== "function") {
+      emitSpeechEvent("khadamati:voicesilent", { reason: "unsupported" });
+      return false;
+    }
     const lang = speechLang(language);
-    loadVoices();
-    const voice = pickMale(lang);
     const list = chunks(dedupeText(text));
     if (!list.length) return false;
     const token = ++speechToken;
-    try { synth.cancel(); } catch (_error) { /* ignore */ }
-    let index = 0;
-    const next = () => {
-      if (token !== speechToken || index >= list.length) return;
-      const part = list[index++];
-      const utterance = new SpeechSynthesisUtterance(part);
-      try {
-        utterance.lang = lang;
-        if (voice) utterance.voice = voice;
-        utterance.pitch = 0.8;
-        utterance.rate = 0.95;
-        utterance.volume = 1;
-      } catch (_error) { /* ignore */ }
-      utterance.onend = next;
-      utterance.onerror = next;
-      try {
-        window.__khNativeSpeaking = true;
-        const native = window.__khNativeSpeak || synth.speak.bind(synth);
-        native(utterance);
-      } catch (_error) { /* ignore */ }
-      finally { window.__khNativeSpeaking = false; }
+    window.__khadamatiSpeechStarted = false;
+    emitSpeechEvent("khadamati:speechrequest", { text: list.join(" "), lang });
+    try { synth.cancel(); synth.resume?.(); } catch (_error) { /* ignore */ }
+    const start = () => {
+      if (token !== speechToken) return;
+      loadVoices();
+      const voice = pickMale(lang);
+      let index = 0;
+      const next = () => {
+        if (token !== speechToken || index >= list.length) {
+          if (token === speechToken) emitSpeechEvent("khadamati:speechend", {});
+          return;
+        }
+        speakPart(list[index++], lang, voice, token, next);
+      };
+      next();
     };
-    next();
+    if (voices.length) start();
+    else whenVoicesReady(start);
     return true;
   }
 
   window.__khSpeakMale = speakMale;
+  window.__khSpeakRobust = speakMale;
   window.__khPickMale = pickMale;
 
   const SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
   let sharedAudio = null;
   let audioUnlocked = false;
-  let speechToken = 0;
 
   const AR_ONES = ["صفر", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة"];
   const AR_TEENS = ["عشرة", "أحد عشر", "اثنا عشر", "ثلاثة عشر", "أربعة عشر", "خمسة عشر", "ستة عشر", "سبعة عشر", "ثمانية عشر", "تسعة عشر"];

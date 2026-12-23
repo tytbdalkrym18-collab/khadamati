@@ -777,12 +777,18 @@
   }
 
   /* --------------------------------------------------------------- speaking */
-  function speak(text, language) {
+  function speak(text, language, force = false) {
     if (localStorage.getItem(MUTED_KEY) === "1") return;
     const clean = String(text || "").replace(/[*_`#]/g, "").replace(/\s+/g, " ").trim();
-    if (!clean || clean === state.lastSpoken) return;
+    if (!clean || (!force && clean === state.lastSpoken)) return;
     state.lastSpoken = clean;
     const code = normalizeLang(language);
+    window.__khadamatiSpeechStarted = false;
+    if (typeof window.__khSpeakRobust === "function") {
+      try { window.__khStopEdge?.(); } catch (_error) { /* ignore */ }
+      window.__khSpeakRobust(clean, code);
+      return;
+    }
     if (typeof window.__khSpeakMale === "function") {
       try { window.__khStopEdge?.(); } catch (_error) { /* ignore */ }
       window.__khSpeakMale(clean, code);
@@ -846,7 +852,7 @@
       const speakButton = event.target.closest("[data-kh-speak]");
       if (speakButton) {
         event.preventDefault();
-        speak(speakButton.getAttribute("data-kh-speak") || "", lang());
+        speak(speakButton.getAttribute("data-kh-speak") || "", lang(), true);
         return;
       }
       if (event.target.closest("[data-kh-sheet-close]")) closeSheet();
@@ -922,19 +928,40 @@
     document.body.classList.toggle("kh-sheet-open", locked);
   }
 
-  function speakWelcome(force = false) {
+  function hideVoiceHint() {
+    const hint = document.querySelector("[data-kh-voice-hint]");
+    if (hint) hint.hidden = true;
+  }
+
+  function showVoiceHint() {
+    if (!isHome()) return;
+    const hint = document.querySelector("[data-kh-voice-hint]");
+    if (hint) hint.hidden = false;
+  }
+
+  function speakWelcome(force = false, reset = false) {
     if (localStorage.getItem(MUTED_KEY) === "1") return;
     const c = copy();
     const text = c.welcomeShort || c.welcome;
     const threshold = force ? 500 : 1500;
     const normalized = String(text || "").replace(/\s+/g, " ").trim();
+    if (reset) {
+      state.lastSpoken = "";
+      window.__khadamatiGreetingAt = 0;
+    }
     if (normalized && String(state.lastSpoken || "").replace(/\s+/g, " ").trim() === normalized) return;
     if (Date.now() - Number(window.__khadamatiGreetingAt || 0) < threshold) return;
     window.__khadamatiGreetingAt = Date.now();
+    window.__khadamatiSpeechStarted = false;
     state.lastSpoken = String(text || "").replace(/\s+/g, " ").trim();
+    if (typeof window.__khSpeakRobust === "function") {
+      try { window.__khStopEdge?.(); } catch (_error) { /* ignore */ }
+      if (!window.__khSpeakRobust(text, lang())) showVoiceHint();
+      return;
+    }
     if (typeof window.__khSpeakMale === "function") {
       try { window.__khStopEdge?.(); } catch (_error) { /* ignore */ }
-      window.__khSpeakMale(text, lang());
+      if (!window.__khSpeakMale(text, lang())) showVoiceHint();
       return;
     }
     const api = shell();
@@ -1383,9 +1410,11 @@
           <div class="kh-welcome-body">
             <p class="kh-welcome-text">${c.welcomeShort || c.welcome}</p>
             <div class="kh-welcome-actions">
+              <button type="button" class="kh-welcome-listen" data-kh-listen-welcome aria-label="اسمع الترحيب">🔊 ${c.listenWelcome || (lang() === "ar" ? "اسمع الترحيب" : (c.voice || "Listen"))}</button>
               <button type="button" class="kh-welcome-start" data-kh-open-assistant data-kh-start-chat>${c.startChat || "بدء محادثة"}</button>
               <button type="button" class="kh-welcome-stop" data-kh-welcome-stop hidden>${c.stop || "أوقف الصوت"}</button>
             </div>
+            <p class="kh-voice-hint" data-kh-voice-hint hidden>ما سمعتش الصوت؟ اعفس «🔊 اسمع الترحيب».</p>
           </div>
         </div>
         <div class="kh-ask-foot">
@@ -1428,20 +1457,51 @@
     if (stop) stop.hidden = true;
   }
 
-  function speakHomeWelcome() {
-    if (!isHome() || state.homeWelcomeSpoken) return;
+  function speakHomeWelcome(force = false) {
+    if (!isHome()) return;
+    if (force) {
+      // The button is allowed to replay, but not to cancel the greeting that
+      // the same tap already started via pointerdown.
+      if (Date.now() - Number(window.__khadamatiGreetingAt || 0) < 900) {
+        showWelcomeStop();
+        return;
+      }
+      state.lastSpoken = "";
+    }
+    if (!force && state.homeWelcomeSpoken) return;
     state.homeWelcomeSpoken = true;
-    speakWelcome(true);
+    window.__khadamatiSpeechStarted = false;
+    speakWelcome(true, force);
     showWelcomeStop();
+    window.setTimeout(() => {
+      if (!window.__khadamatiSpeechStarted) showVoiceHint();
+    }, 1400);
   }
 
   /* ------------------------------------------------------------- interaction */
   function onClick(event) {
+    const listen = event.target.closest("[data-kh-listen-welcome]");
+    if (listen) {
+      event.preventDefault();
+      event.stopPropagation();
+      // A pointerdown on the same button already started the greeting. Do not
+      // cancel it just because the browser sends the click a few milliseconds
+      // later.
+      if (Date.now() - Number(window.__khadamatiGreetingAt || 0) < 900) {
+        showWelcomeStop();
+        return;
+      }
+      stopSpeech();
+      state.lastSpoken = "";
+      speakHomeWelcome(true);
+      return;
+    }
     if (event.target.closest("[data-kh-welcome-stop]")) {
       event.preventDefault();
       event.stopPropagation();
       stopSpeech();
       hideWelcomeStop();
+      hideVoiceHint();
       return;
     }
     const open = event.target.closest("[data-kh-open-assistant]");

@@ -697,6 +697,35 @@
 }
 .kh-welcome-start:active { transform: translateY(1px); }
 
+/* Always-visible welcome voice button: this is the reliable fallback when a
+   phone browser blocks the first-tap autoplay path. */
+.kh-welcome-listen {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border: 1px solid #BFDBFE;
+  border-radius: 999px;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.kh-welcome-listen:active { transform: translateY(1px); background: #DBEAFE; }
+.kh-voice-hint {
+  width: 100%;
+  margin: 0;
+  color: #B91C1C;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+.kh-voice-hint[hidden] { display: none !important; }
+
 
 /* ---- full-app ambient scene -------------------------------------------- */
 /* The scene sits behind everything. Large light surfaces become glass so the
@@ -766,6 +795,7 @@ header.topbar [class*="bg-white"] {
   .kh-welcome-text { font-size: 11px !important; line-height: 1.5 !important; }
   .kh-welcome-body { gap: 5px !important; }
   .kh-welcome-start { min-height: 40px !important; padding: 0 12px !important; font-size: 11px !important; }
+  .kh-welcome-listen, .kh-welcome-stop { min-height: 34px !important; padding: 0 9px !important; font-size: 10px !important; }
   .kh-bg-pill { min-height: 34px !important; padding: 5px 10px !important; font-size: 10.5px !important; }
   #khadamati-home-assistants { margin-top: 8px !important; padding: 10px !important; }
   .k-assist-head { margin-bottom: 6px !important; }

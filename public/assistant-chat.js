@@ -90,8 +90,8 @@
     stopSpeech();
     const lang = pageLanguage() || language || "ar";
     try {
-      if (typeof window.__khSpeakEdge === "function") {
-        window.__khSpeakEdge(value, lang);
+      if (typeof window.__khSpeakRobust === "function") {
+        window.__khSpeakRobust(value, lang);
         return;
       }
       if (typeof window.__khSpeakMale === "function") {
