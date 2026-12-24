@@ -1471,7 +1471,7 @@
     showWelcomeStop();
     window.setTimeout(() => {
       if (!window.__khadamatiSpeechStarted) showVoiceHint();
-    }, 1400);
+    }, 1900);
   }
 
   /* ------------------------------------------------------------- interaction */
