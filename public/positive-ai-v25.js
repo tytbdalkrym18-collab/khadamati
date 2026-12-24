@@ -3,7 +3,7 @@
   "use strict";
 
   // A new build must never show an old saved answer.
-  const AI_VERSION = "2026-12-30-ai24";
+  const AI_VERSION = "2026-12-30-ai25";
   try {
     const versionKey = "khadamati.ai.version";
     if (localStorage.getItem(versionKey) !== AI_VERSION) {
