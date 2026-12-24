@@ -49,6 +49,10 @@
     const value = String(text || "").trim();
     if (!value) return;
     try {
+      if (window.__khSpeakAnswer) {
+        window.__khSpeakAnswer(value, language());
+        return;
+      }
       if (window.__khSpeakRobust) {
         window.__khSpeakRobust(value, language());
         return;

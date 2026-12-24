@@ -3,7 +3,7 @@
   "use strict";
 
   // A new build must never show an old saved answer.
-  const AI_VERSION = "2026-12-30-ai21";
+  const AI_VERSION = "2026-12-30-ai22";
   try {
     const versionKey = "khadamati.ai.version";
     if (localStorage.getItem(versionKey) !== AI_VERSION) {
@@ -37,6 +37,28 @@
   function emitSpeechEvent(name, detail) {
     try { window.dispatchEvent(new CustomEvent(name, { detail: detail || {} })); } catch (_error) { /* ignore */ }
   }
+
+  let audioErrorTimer = null;
+  function showGlobalAudioError() {
+    let node = document.getElementById("kh-audio-error");
+    if (!node) {
+      node = document.createElement("div");
+      node.id = "kh-audio-error";
+      node.setAttribute("role", "alert");
+      node.style.cssText = "position:fixed;z-index:650;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100vw - 32px);padding:11px 14px;border-radius:12px;background:#7F1D1D;color:#fff;font:800 12px/1.55 system-ui,sans-serif;text-align:center;box-shadow:0 10px 28px rgba(0,0,0,.25);direction:rtl";
+      document.body.appendChild(node);
+    }
+    node.textContent = "ما قدرتش نشغّل الصوت. اعفس «اسمع» مرة أخرى، وتأكد أن صوت الهاتف مفتوح.";
+    node.hidden = false;
+    clearTimeout(audioErrorTimer);
+    audioErrorTimer = setTimeout(() => { node.hidden = true; }, 6000);
+  }
+  function hideGlobalAudioError() {
+    const node = document.getElementById("kh-audio-error");
+    if (node) node.hidden = true;
+  }
+  window.addEventListener("khadamati:voicesilent", showGlobalAudioError);
+  window.addEventListener("khadamati:speechstart", hideGlobalAudioError);
 
   function pickMale(language) {
     loadVoices();
@@ -189,6 +211,7 @@
   }
 
   function speakMale(text, language) {
+    pauseSharedAudio();
     const synth = window.speechSynthesis;
     if (!synth || typeof window.SpeechSynthesisUtterance !== "function") {
       emitSpeechEvent("khadamati:voicesilent", { reason: "unsupported" });
@@ -314,27 +337,43 @@
       .trim();
   }
 
+  const WELCOME_AUDIO = "/audio/welcome-ar.mp3";
+  const TTS_ENDPOINT = "/api/tts";
+
   function getAudio() {
     if (!sharedAudio) {
       sharedAudio = new Audio();
       sharedAudio.preload = "auto";
       sharedAudio.setAttribute("playsinline", "");
+      sharedAudio.setAttribute("webkit-playsinline", "");
     }
     return sharedAudio;
+  }
+
+  function pauseSharedAudio() {
+    if (!sharedAudio) return;
+    try {
+      sharedAudio.pause();
+      sharedAudio.currentTime = 0;
+      sharedAudio.removeAttribute("src");
+      sharedAudio.load();
+    } catch (_error) { /* ignore */ }
   }
 
   function unlockAudio() {
     if (audioUnlocked) return;
     audioUnlocked = true;
+    // Use a separate element for the unlock. Reusing the speech element here
+    // would overwrite a real greeting that started on the same pointerdown.
     try {
-      const audio = getAudio();
-      audio.muted = true;
-      audio.src = SILENT_WAV;
-      const playing = audio.play();
+      const unlocker = new Audio(SILENT_WAV);
+      unlocker.muted = true;
+      unlocker.setAttribute("playsinline", "");
+      const playing = unlocker.play();
       if (playing && typeof playing.then === "function") {
         playing.then(() => {
-          try { audio.pause(); audio.currentTime = 0; audio.removeAttribute("src"); audio.muted = false; } catch (_error) { /* ignore */ }
-        }).catch(() => { audio.muted = false; });
+          try { unlocker.pause(); unlocker.removeAttribute("src"); } catch (_error) { /* ignore */ }
+        }).catch(() => { /* autoplay unlock is optional */ });
       }
     } catch (_error) {
       audioUnlocked = false;
@@ -343,51 +382,125 @@
 
   function stopEdge() {
     speechToken += 1;
-    if (sharedAudio) {
-      try {
-        sharedAudio.pause();
-        sharedAudio.currentTime = 0;
-        sharedAudio.removeAttribute("src");
-        sharedAudio.load();
-      } catch (_error) { /* ignore */ }
-    }
+    pauseSharedAudio();
     try { window.speechSynthesis?.cancel(); } catch (_error) { /* ignore */ }
+    emitSpeechEvent("khadamati:speechend", { stopped: true });
   }
 
-  async function speakEdge(text, language) {
-    const clean = cleanSpeech(text);
-    if (!clean) return false;
-    stopEdge();
-    const token = speechToken;
-    unlockAudio();
+  function audioUrl(part, language) {
+    return TTS_ENDPOINT
+      + "?text=" + encodeURIComponent(part)
+      + "&language=" + encodeURIComponent(speechLang(language));
+  }
+
+  function playAudioUrl(source, token, onEnd, onError, emitEnd = true) {
+    const audio = getAudio();
+    let started = false;
+    let failed = false;
+    let timer = null;
+    const clearTimer = () => { if (timer) { clearTimeout(timer); timer = null; } };
+    const fail = (reason) => {
+      if (failed || token !== speechToken) return;
+      failed = true;
+      clearTimer();
+      try {
+        audio.onplaying = null;
+        audio.onended = null;
+        audio.onerror = null;
+        audio.pause();
+        audio.currentTime = 0;
+        audio.removeAttribute("src");
+        audio.load();
+      } catch (_error) { /* ignore */ }
+      if (token === speechToken) onError?.(reason);
+    };
+    const start = () => {
+      if (failed || token !== speechToken) return;
+      started = true;
+      clearTimer();
+      window.__khadamatiSpeechStarted = true;
+      emitSpeechEvent("khadamati:speechstart", { kind: "audio", source });
+    };
+    const finish = () => {
+      if (failed || token !== speechToken) return;
+      if (!started) { fail("no-start"); return; }
+      clearTimer();
+      if (emitEnd) emitSpeechEvent("khadamati:speechend", { kind: "audio" });
+      onEnd?.();
+    };
+    audio.onplaying = start;
+    audio.onended = finish;
+    audio.onerror = () => fail("audio-error");
+    timer = setTimeout(() => {
+      if (!started && !failed && token === speechToken) fail("timeout");
+    }, 12000);
     try {
-      const response = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: clean, language: speechLang(language) }),
-      });
-      if (!response.ok) throw new Error("TTS HTTP " + response.status);
-      const blob = await response.blob();
-      if (!blob.size) throw new Error("TTS empty");
-      if (token !== speechToken) return false;
-      const audio = getAudio();
-      const url = URL.createObjectURL(blob);
       audio.pause();
+      audio.currentTime = 0;
       audio.muted = false;
       audio.loop = false;
-      audio.src = url;
+      audio.src = source;
       audio.load();
-      await audio.play();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-      return true;
+      const playing = audio.play();
+      if (playing && typeof playing.catch === "function") playing.catch(() => fail("play-rejected"));
     } catch (_error) {
-      if (token !== speechToken) return false;
-      return speakMale(clean, language);
+      fail("exception");
     }
   }
 
-  window.__khSpeakEdge = speakEdge;
+  function speakServer(text, language) {
+    const clean = cleanSpeech(text);
+    const parts = chunks(clean);
+    if (!parts.length) {
+      emitSpeechEvent("khadamati:voicesilent", { reason: "empty" });
+      return false;
+    }
+    const token = ++speechToken;
+    window.__khadamatiSpeechStarted = false;
+    let index = 0;
+    const fallbackDevice = () => {
+      if (token !== speechToken) return;
+      const ok = speakMale(clean, language);
+      if (!ok) emitSpeechEvent("khadamati:voicesilent", { reason: "all-failed" });
+    };
+    const next = () => {
+      if (token !== speechToken) return;
+      if (index >= parts.length) {
+        emitSpeechEvent("khadamati:speechend", { kind: "audio" });
+        return;
+      }
+      const part = parts[index++];
+      playAudioUrl(audioUrl(part, language), token, next, fallbackDevice, false);
+    };
+    next();
+    return true;
+  }
+
+  function speakWelcomeFile(text, language) {
+    const token = ++speechToken;
+    window.__khadamatiSpeechStarted = false;
+    const fallback = () => {
+      if (token !== speechToken) return;
+      // If the bundled MP3 cannot play, use the free server TTS, then the
+      // device voice only as the last resort.
+      if (!speakServer(text, language)) {
+        const ok = speakMale(text, language);
+        if (!ok) emitSpeechEvent("khadamati:voicesilent", { reason: "welcome-failed" });
+      }
+    };
+    playAudioUrl(WELCOME_AUDIO, token, () => {
+      emitSpeechEvent("khadamati:speechend", { kind: "welcome-audio" });
+    }, fallback);
+    return true;
+  }
+
+  // Server audio is the primary quality path for assistant answers.
+  const speakEdge = (text, language) => speakServer(text, language);
+  window.__khSpeakEdge = speakServer;
+  window.__khSpeakAnswer = speakServer;
+  window.__khSpeakWelcome = speakWelcomeFile;
   window.__khStopEdge = stopEdge;
+  window.__khAudioElement = () => sharedAudio;
   document.addEventListener("pointerdown", unlockAudio, { capture: true, passive: true });
 
   /* Force male settings for every voice in the app, including legacy callers. */

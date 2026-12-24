@@ -784,6 +784,10 @@
     state.lastSpoken = clean;
     const code = normalizeLang(language);
     window.__khadamatiSpeechStarted = false;
+    if (typeof window.__khSpeakAnswer === "function") {
+      window.__khSpeakAnswer(clean, code);
+      return;
+    }
     if (typeof window.__khSpeakRobust === "function") {
       window.__khSpeakRobust(clean, code);
       return;
@@ -889,7 +893,9 @@
     refreshSheetCopy();
     const firstOpen = !state.messages.length;
     if (firstOpen) addWelcome();
-    if (options.speakWelcome !== false && (!window.__khadamatiGreetingAt || options.forceWelcome)) speakWelcome(Boolean(options.forceWelcome));
+    if (options.speakWelcome !== false && (!window.__khadamatiGreetingAt || options.forceWelcome)) {
+      speakWelcome(Boolean(options.forceWelcome), Boolean(options.forceWelcome));
+    }
     updateQuickVisibility();
     const input = $("#kh-sheet-input", root);
     if (prefill) {
@@ -943,15 +949,20 @@
     const text = c.welcomeShort || c.welcome;
     const threshold = force ? 500 : 1500;
     const normalized = String(text || "").replace(/\s+/g, " ").trim();
-    if (reset) {
+    const recentGreeting = Date.now() - Number(window.__khadamatiGreetingAt || 0) < threshold;
+    if (reset && !recentGreeting) {
       state.lastSpoken = "";
       window.__khadamatiGreetingAt = 0;
     }
-    if (normalized && String(state.lastSpoken || "").replace(/\s+/g, " ").trim() === normalized) return;
+    if (!reset && normalized && String(state.lastSpoken || "").replace(/\s+/g, " ").trim() === normalized) return;
     if (Date.now() - Number(window.__khadamatiGreetingAt || 0) < threshold) return;
     window.__khadamatiGreetingAt = Date.now();
     window.__khadamatiSpeechStarted = false;
     state.lastSpoken = String(text || "").replace(/\s+/g, " ").trim();
+    if (typeof window.__khSpeakWelcome === "function") {
+      if (!window.__khSpeakWelcome(text, lang())) showVoiceHint();
+      return;
+    }
     if (typeof window.__khSpeakRobust === "function") {
       if (!window.__khSpeakRobust(text, lang())) showVoiceHint();
       return;
@@ -1410,7 +1421,7 @@
               <button type="button" class="kh-welcome-start" data-kh-open-assistant data-kh-start-chat>${c.startChat || "بدء محادثة"}</button>
               <button type="button" class="kh-welcome-stop" data-kh-welcome-stop hidden>${c.stop || "أوقف الصوت"}</button>
             </div>
-            <p class="kh-voice-hint" data-kh-voice-hint hidden>ما سمعتش الصوت؟ اعفس «🔊 اسمع الترحيب».</p>
+            <p class="kh-voice-hint" data-kh-voice-hint hidden>ما قدرتش نشغّل الصوت. اعفس «اسمع الترحيب» مرة أخرى.</p>
           </div>
         </div>
         <div class="kh-ask-foot">
@@ -1437,8 +1448,10 @@
     const started = Date.now();
     state.welcomeStopTimer = window.setInterval(() => {
       const synth = window.speechSynthesis;
-      const speaking = !!synth?.speaking || !!synth?.pending;
-      if ((!speaking && Date.now() - started > 2500) || Date.now() - started > 20000) {
+      const media = window.__khAudioElement?.();
+      const mediaPlaying = !!media && !media.paused && !media.ended && media.currentTime > 0;
+      const speaking = !!synth?.speaking || !!synth?.pending || mediaPlaying;
+      if ((!speaking && Date.now() - started > 3500) || Date.now() - started > 20000) {
         window.clearInterval(state.welcomeStopTimer);
         state.welcomeStopTimer = null;
         stop.hidden = true;
@@ -1468,10 +1481,9 @@
     state.homeWelcomeSpoken = true;
     window.__khadamatiSpeechStarted = false;
     speakWelcome(true, force);
-    showWelcomeStop();
     window.setTimeout(() => {
       if (!window.__khadamatiSpeechStarted) showVoiceHint();
-    }, 1900);
+    }, 2600);
   }
 
   /* ------------------------------------------------------------- interaction */
@@ -1484,7 +1496,6 @@
       // cancel it just because the browser sends the click a few milliseconds
       // later.
       if (Date.now() - Number(window.__khadamatiGreetingAt || 0) < 900) {
-        showWelcomeStop();
         return;
       }
       stopSpeech();
@@ -1574,6 +1585,12 @@
       }
     });
     document.addEventListener("khadamati:backgroundchange", updateBgUI);
+    window.addEventListener("khadamati:speechstart", () => {
+      hideVoiceHint();
+      if (isHome()) showWelcomeStop();
+    });
+    window.addEventListener("khadamati:voicesilent", showVoiceHint);
+    window.addEventListener("khadamati:speechend", hideWelcomeStop);
 
     new MutationObserver(() => {
       refreshSheetCopy();

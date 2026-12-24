@@ -19,6 +19,7 @@
     const value = String(text || "").replace(/\s+/g, " ").trim();
     if (!value) return;
     try {
+      if (typeof window.__khSpeakAnswer === "function") { window.__khSpeakAnswer(value, "ar"); return; }
       if (typeof window.__khSpeakRobust === "function") { window.__khSpeakRobust(value, "ar"); return; }
       if (typeof window.__khSpeakMale === "function") { window.__khSpeakMale(value, "ar"); return; }
       const utterance = new SpeechSynthesisUtterance(value);

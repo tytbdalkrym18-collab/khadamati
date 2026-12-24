@@ -1,9 +1,30 @@
 const { EdgeTTS } = require("node-edge-tts");
 
-const VOICES = [
-  { voice: "ar-DZ-IsmaelNeural", lang: "ar-DZ" },
-  { voice: "ar-SA-HamedNeural", lang: "ar-SA" },
-];
+const VOICE_MAP = {
+  ar: [
+    { voice: "ar-DZ-IsmaelNeural", lang: "ar-DZ" },
+    { voice: "ar-SA-HamedNeural", lang: "ar-SA" },
+  ],
+  fr: [{ voice: "fr-FR-HenriNeural", lang: "fr-FR" }, { voice: "fr-FR-DeniseNeural", lang: "fr-FR" }],
+  en: [{ voice: "en-US-GuyNeural", lang: "en-US" }, { voice: "en-GB-RyanNeural", lang: "en-GB" }],
+  es: [{ voice: "es-ES-AlvaroNeural", lang: "es-ES" }],
+  de: [{ voice: "de-DE-ConradNeural", lang: "de-DE" }],
+  it: [{ voice: "it-IT-DiegoNeural", lang: "it-IT" }],
+  pt: [{ voice: "pt-BR-AntonioNeural", lang: "pt-BR" }],
+  tr: [{ voice: "tr-TR-AhmetNeural", lang: "tr-TR" }],
+  ru: [{ voice: "ru-RU-DmitryNeural", lang: "ru-RU" }],
+  hi: [{ voice: "hi-IN-MadhurNeural", lang: "hi-IN" }],
+  ur: [{ voice: "ur-PK-AsadNeural", lang: "ur-PK" }],
+  fa: [{ voice: "fa-IR-FaridNeural", lang: "fa-IR" }],
+  zh: [{ voice: "zh-CN-YunxiNeural", lang: "zh-CN" }],
+  ja: [{ voice: "ja-JP-KeitaNeural", lang: "ja-JP" }],
+  ko: [{ voice: "ko-KR-InJoonNeural", lang: "ko-KR" }],
+};
+
+function voicesFor(language) {
+  const key = String(language || "ar").toLowerCase().slice(0, 2);
+  return VOICE_MAP[key] || VOICE_MAP.ar;
+}
 
 const AR_ONES = ["صفر", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة"];
 const AR_TEENS = ["عشرة", "أحد عشر", "اثنا عشر", "ثلاثة عشر", "أربعة عشر", "خمسة عشر", "ستة عشر", "سبعة عشر", "ثمانية عشر", "تسعة عشر"];
@@ -61,6 +82,16 @@ function cleanSpeech(value) {
     .slice(0, 900);
 }
 
+function requestLanguage(req) {
+  let body = req.body;
+  if (typeof body === "string") {
+    try { body = JSON.parse(body); } catch (_error) { body = {}; }
+  }
+  body = body && typeof body === "object" ? body : {};
+  const query = req.query || {};
+  return String(body.language || query.language || "ar");
+}
+
 function requestText(req) {
   let body = req.body;
   if (typeof body === "string") {
@@ -96,13 +127,14 @@ module.exports = async function handler(req, res) {
   }
 
   const text = requestText(req);
+  const language = requestLanguage(req);
   if (text.length < 2) {
     res.status(400).json({ error: "text is required" });
     return;
   }
 
   let lastError = null;
-  for (const item of VOICES) {
+  for (const item of voicesFor(language)) {
     try {
       const audio = await synthesize(text, item.voice, item.lang);
       res.statusCode = 200;

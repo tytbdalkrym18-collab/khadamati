@@ -89,6 +89,10 @@
     if (!value) return;
     const lang = pageLanguage() || language || "ar";
     try {
+      if (typeof window.__khSpeakAnswer === "function") {
+        window.__khSpeakAnswer(value, lang);
+        return;
+      }
       if (typeof window.__khSpeakRobust === "function") {
         window.__khSpeakRobust(value, lang);
         return;
