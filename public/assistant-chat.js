@@ -87,13 +87,13 @@
   function speakText(text, language) {
     const value = clean(text);
     if (!value) return;
-    stopSpeech();
     const lang = pageLanguage() || language || "ar";
     try {
       if (typeof window.__khSpeakRobust === "function") {
         window.__khSpeakRobust(value, lang);
         return;
       }
+      stopSpeech();
       if (typeof window.__khSpeakMale === "function") {
         window.__khSpeakMale(value, lang);
         return;

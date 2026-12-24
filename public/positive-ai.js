@@ -200,7 +200,10 @@
     const token = ++speechToken;
     window.__khadamatiSpeechStarted = false;
     emitSpeechEvent("khadamati:speechrequest", { text: list.join(" "), lang });
-    try { synth.cancel(); synth.resume?.(); } catch (_error) { /* ignore */ }
+    try {
+      if (synth.speaking || synth.pending) synth.cancel();
+      synth.resume?.();
+    } catch (_error) { /* ignore */ }
     const start = () => {
       if (token !== speechToken) return;
       loadVoices();

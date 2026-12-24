@@ -785,12 +785,10 @@
     const code = normalizeLang(language);
     window.__khadamatiSpeechStarted = false;
     if (typeof window.__khSpeakRobust === "function") {
-      try { window.__khStopEdge?.(); } catch (_error) { /* ignore */ }
       window.__khSpeakRobust(clean, code);
       return;
     }
     if (typeof window.__khSpeakMale === "function") {
-      try { window.__khStopEdge?.(); } catch (_error) { /* ignore */ }
       window.__khSpeakMale(clean, code);
       return;
     }
@@ -955,12 +953,10 @@
     window.__khadamatiSpeechStarted = false;
     state.lastSpoken = String(text || "").replace(/\s+/g, " ").trim();
     if (typeof window.__khSpeakRobust === "function") {
-      try { window.__khStopEdge?.(); } catch (_error) { /* ignore */ }
       if (!window.__khSpeakRobust(text, lang())) showVoiceHint();
       return;
     }
     if (typeof window.__khSpeakMale === "function") {
-      try { window.__khStopEdge?.(); } catch (_error) { /* ignore */ }
       if (!window.__khSpeakMale(text, lang())) showVoiceHint();
       return;
     }
@@ -1410,7 +1406,7 @@
           <div class="kh-welcome-body">
             <p class="kh-welcome-text">${c.welcomeShort || c.welcome}</p>
             <div class="kh-welcome-actions">
-              <button type="button" class="kh-welcome-listen" data-kh-listen-welcome aria-label="اسمع الترحيب">🔊 ${c.listenWelcome || (lang() === "ar" ? "اسمع الترحيب" : (c.voice || "Listen"))}</button>
+              <button type="button" class="kh-welcome-listen" data-kh-listen-welcome aria-label="اسمع الترحيب">${ICON.speaker}<span>${c.listenWelcome || (lang() === "ar" ? "اسمع الترحيب" : (c.voice || "Listen"))}</span></button>
               <button type="button" class="kh-welcome-start" data-kh-open-assistant data-kh-start-chat>${c.startChat || "بدء محادثة"}</button>
               <button type="button" class="kh-welcome-stop" data-kh-welcome-stop hidden>${c.stop || "أوقف الصوت"}</button>
             </div>

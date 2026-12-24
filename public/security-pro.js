@@ -19,7 +19,8 @@
     const value = String(text || "").replace(/\s+/g, " ").trim();
     if (!value) return;
     try {
-      if (typeof window.__khSpeakMale === "function") { window.__khStopEdge?.(); window.__khSpeakMale(value, "ar"); return; }
+      if (typeof window.__khSpeakRobust === "function") { window.__khSpeakRobust(value, "ar"); return; }
+      if (typeof window.__khSpeakMale === "function") { window.__khSpeakMale(value, "ar"); return; }
       const utterance = new SpeechSynthesisUtterance(value);
       utterance.lang = "ar-DZ";
       utterance.pitch = 0.8;

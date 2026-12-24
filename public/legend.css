@@ -704,6 +704,7 @@
   min-height: 36px;
   align-items: center;
   justify-content: center;
+  gap: 5px;
   padding: 0 12px;
   border: 1px solid #BFDBFE;
   border-radius: 999px;
@@ -715,6 +716,7 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+.kh-welcome-listen svg { width: 14px; height: 14px; flex: 0 0 auto; }
 .kh-welcome-listen:active { transform: translateY(1px); background: #DBEAFE; }
 .kh-voice-hint {
   width: 100%;
