@@ -1472,7 +1472,6 @@
       // The button is allowed to replay, but not to cancel the greeting that
       // the same tap already started via pointerdown.
       if (Date.now() - Number(window.__khadamatiGreetingAt || 0) < 900) {
-        showWelcomeStop();
         return;
       }
       state.lastSpoken = "";
