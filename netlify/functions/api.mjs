@@ -2489,15 +2489,23 @@ const EXACT_FOUND_WORK = {
   fr: "Le petit paiement se fait une seule fois, à la première mission réelle.",
   en: "One small fee only when the first real job is found.",
 };
-const EXACT_REGISTER_RE = /(نسجل|نسجّل|تسجيل|سجّل|سجل|إنشاء حساب|انشاء حساب|حساب جديد|نولي حريف|نولي حرفي|ولّي حريف|نصبح حريف|حريف جديد|register|signup|sign up|inscription|inscrire|kayıt|kayit|registr|devenir artisan|compte artisan|hacerme artesano|registrarme como artesano|handwerker werden|diventare artigiano|tornar-me profissional|usta olmak)/i;
+const EXACT_REGISTER_RE = /(نسجل|نسجّل|تسجيل|سجّل|سجل|إنشاء حساب|انشاء حساب|حساب جديد|نولي حريف|نولي حرفي|ولّي حريف|نصبح حريف|حريف جديد|register|signup|sign up|inscription|inscrire|kayıt|kayit|registr|devenir artisan|compte artisan|hacerme artesano|registrarme como artesano|handwerker werden|werde ich handwerker|werde handwerker|als handwerker|diventare artigiano|divento artigiano|iscrivermi|tornar-me profissional|usta olmak|usta olurum|kaydol)/i;
+const REGISTRATION_STEPS = {
+  ar: 'التسجيل كحرفي أو مهني مجاني: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة. ٤) اختار مهنتك أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن».',
+  fr: 'Inscription gratuite : appuyez sur «تسجيل كمهني» en haut de l’accueil. Écrivez votre nom et numéro de téléphone. Choisissez le pays et la ville. Choisissez votre métier ou écrivez-le dans «مهنة أخرى» (plombier, électricien, médecin, professeur, chauffeur, coiffeur, couturier, développeur, agriculteur…). Écrivez le prix et la description. Appuyez sur «سجّل الآن».',
+  en: 'Free registration: tap «تسجيل كمهني» at the top of the home page. Enter your name and phone number. Choose your country and city. Choose your profession or type it in «مهنة أخرى» (plumber, electrician, doctor, teacher, driver, barber, tailor, developer, farmer…). Enter your price and description. Tap «سجّل الآن».',
+  es: 'Registro gratis: toca «تسجيل كمهني» arriba en la página de inicio. Escribe tu nombre y teléfono. Elige el país y la ciudad. Elige tu profesión o escríbela en «مهنة أخرى» (fontanero, electricista, médico, profesor, conductor, barbero, sastre, programador, agricultor…). Escribe el precio y la descripción. Toca «سجّل الآن».',
+  de: 'Kostenlose Registrierung: Tippen Sie oben auf der Startseite auf «تسجيل كمهني». Geben Sie Name und Telefonnummer ein. Wählen Sie Land und Stadt. Wählen Sie Ihren Beruf oder schreiben Sie ihn unter «مهنة أخرى» (Klempner, Elektriker, Arzt, Lehrer, Fahrer, Friseur, Schneider, Programmierer, Landwirt…). Geben Sie Preis und Beschreibung ein. Tippen Sie auf «سجّل الآن».',
+  it: 'Registrazione gratuita: tocca «تسجيل كمهني» in alto nella home. Scrivi nome e telefono. Scegli paese e città. Scegli la professione o scrivila in «مهنة أخرى» (idraulico, elettricista, medico, insegnante, autista, barbiere, sarto, programmatore, agricoltore…). Scrivi prezzo e descrizione. Tocca «سجّل الآن».',
+  tr: 'Ücretsiz kayıt: ana sayfanın üstündeki «تسجيل كمهني» düğmesine dokunun. Adınızı ve telefon numaranızı yazın. Ülke ve şehri seçin. Mesleğinizi seçin veya «مهنة أخرى» alanına yazın (tesisatçı, elektrikçi, doktor, öğretmen, şoför, berber, terzi, yazılımcı, çiftçi…). Fiyat ve açıklamayı yazın. «سجّل الآن» düğmesine dokunun.',
+  pt: 'Registo grátis: toque em «تسجيل كمهني» no topo da página inicial. Escreva o seu nome e telefone. Escolha o país e a cidade. Escolha a profissão ou escreva-a em «مهنة أخرى» (canalizador, eletricista, médico, professor, motorista, barbeiro, costureiro, programador, agricultor…). Escreva o preço e a descrição. Toque em «سجّل الآن».'
+};
 function exactRegisterAnswer(language) {
   const key = String(language || 'ar').slice(0, 2);
   const free = EXACT_FREE_REGISTRATION[key] || EXACT_FREE_REGISTRATION.ar;
   const found = EXACT_FOUND_WORK[key] || EXACT_FOUND_WORK.ar;
-  const steps = key === 'ar'
-    ? `التسجيل كحرفي أو مهني مجاني: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة. ٤) اختار مهنتك أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن». ${free} ${found}`
-    : `Registration is free: tap the registration button at the top, enter your name, phone, country, city and profession (or type any other profession), then submit. ${free} ${found}`;
-  return steps;
+  const steps = REGISTRATION_STEPS[key] || REGISTRATION_STEPS.en;
+  return `${steps} ${free} ${found}`;
 }
 function answerAppQuestion(question, lang) {
   if (EXACT_REGISTER_RE.test(String(question || ''))) return exactRegisterAnswer(lang);

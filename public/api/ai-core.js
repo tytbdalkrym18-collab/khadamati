@@ -342,13 +342,22 @@ const FOUND_WORK_MESSAGE = {
   tr: "Küçük ücret yalnızca ilk gerçek iş bulunduğunda bir kez alınır.",
   pt: "Um pequeno pagamento único quando o primeiro trabalho real é encontrado.",
 };
+const REGISTRATION_STEPS = {
+  ar: 'التسجيل كحرفي أو مهني مجاني: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة. ٤) اختار مهنتك أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن».',
+  fr: 'Inscription gratuite : appuyez sur «تسجيل كمهني» en haut de l’accueil. Écrivez votre nom et numéro de téléphone. Choisissez le pays et la ville. Choisissez votre métier ou écrivez-le dans «مهنة أخرى» (plombier, électricien, médecin, professeur, chauffeur, coiffeur, couturier, développeur, agriculteur…). Écrivez le prix et la description. Appuyez sur «سجّل الآن».',
+  en: 'Free registration: tap «تسجيل كمهني» at the top of the home page. Enter your name and phone number. Choose your country and city. Choose your profession or type it in «مهنة أخرى» (plumber, electrician, doctor, teacher, driver, barber, tailor, developer, farmer…). Enter your price and description. Tap «سجّل الآن».',
+  es: 'Registro gratis: toca «تسجيل كمهني» arriba en la página de inicio. Escribe tu nombre y teléfono. Elige el país y la ciudad. Elige tu profesión o escríbela en «مهنة أخرى» (fontanero, electricista, médico, profesor, conductor, barbero, sastre, programador, agricultor…). Escribe el precio y la descripción. Toca «سجّل الآن».',
+  de: 'Kostenlose Registrierung: Tippen Sie oben auf der Startseite auf «تسجيل كمهني». Geben Sie Name und Telefonnummer ein. Wählen Sie Land und Stadt. Wählen Sie Ihren Beruf oder schreiben Sie ihn unter «مهنة أخرى» (Klempner, Elektriker, Arzt, Lehrer, Fahrer, Friseur, Schneider, Programmierer, Landwirt…). Geben Sie Preis und Beschreibung ein. Tippen Sie auf «سجّل الآن».',
+  it: 'Registrazione gratuita: tocca «تسجيل كمهني» in alto nella home. Scrivi nome e telefono. Scegli paese e città. Scegli la professione o scrivila in «مهنة أخرى» (idraulico, elettricista, medico, insegnante, autista, barbiere, sarto, programmatore, agricoltore…). Scrivi prezzo e descrizione. Tocca «سجّل الآن».',
+  tr: 'Ücretsiz kayıt: ana sayfanın üstündeki «تسجيل كمهني» düğmesine dokunun. Adınızı ve telefon numaranızı yazın. Ülke ve şehri seçin. Mesleğinizi seçin veya «مهنة أخرى» alanına yazın (tesisatçı, elektrikçi, doktor, öğretmen, şoför, berber, terzi, yazılımcı, çiftçi…). Fiyat ve açıklamayı yazın. «سجّل الآن» düğmesine dokunun.',
+  pt: 'Registo grátis: toque em «تسجيل كمهني» no topo da página inicial. Escreva o seu nome e telefone. Escolha o país e a cidade. Escolha a profissão ou escreva-a em «مهنة أخرى» (canalizador, eletricista, médico, professor, motorista, barbeiro, costureiro, programador, agricultor…). Escreva o preço e a descrição. Toque em «سجّل الآن».'
+};
 function exactRegistrationReply(language) {
   const key = String(language || 'ar').slice(0, 2);
   const free = FREE_REGISTRATION_MESSAGE[key] || FREE_REGISTRATION_MESSAGE.ar;
-  const steps = key === 'ar'
-    ? `التسجيل كحرفي أو مهني مجاني: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة. ٤) اختار مهنتك أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن». ${free}`
-    : `Registration is free: tap the registration button at the top, enter your name, phone, country, city and profession (or type any other profession), then submit. ${free}`;
-  return { reply: steps, speech: steps.replace(/[«»]/g, ''), provider: 'exact-registration', refused: false, language: key };
+  const steps = REGISTRATION_STEPS[key] || REGISTRATION_STEPS.en;
+  const reply = `${steps} ${free}`;
+  return { reply, speech: reply.replace(/[«»]/g, ''), provider: 'exact-registration', refused: false, language: key };
 }
 function appAnswer(question, history) {
   const intent = detectAppIntent(question);
@@ -1251,7 +1260,7 @@ function detectQuestionLanguage(question, fallback = "ar") {
 
 function appPromptHint(question) {
   const q = String(question || "");
-  if (/(نسجل|نسجّل|تسجيل|سجل|سجّل|حريف|حرفي|إنشاء حساب|انشاء حساب|register|inscription|signup|kayıt)/i.test(q)) {
+  if (/(نسجل|نسجّل|تسجيل|سجل|سجّل|حريف|حرفي|إنشاء حساب|انشاء حساب|register|inscription|signup|kayıt|werde ich handwerker|werde handwerker|als handwerker|registrieren|divento artigiano|iscrivermi|usta olurum)/i.test(q)) {
     return "السؤال عن التسجيل كحرفي. ابدأ بخطوات: «تسجيل كمهني» في أعلى الرئيسية ← الاسم والهاتف ← الدولة والمدينة ← المهنة أو «مهنة أخرى» ← السعر والوصف ← «سجّل مجاناً». التسجيل مجاني وملفك يبان مباشرة. الدفع الصغير فقط كي نلقاو لك خدمة حقيقية، قبل ما تنبعث لك معلومات الزبون.";
   }
   if (/(حجز|احجز|نحجز|موعد|booking|réserver|reserver|reservar|rezervasyon)/i.test(q)) {
@@ -1434,7 +1443,7 @@ function appGuideAnswer(question, language = "ar") {
     const en = "Backgrounds change automatically every 5 seconds on Home. Tap «بدل الخلفية» / Change background to choose one, «أوقف» to stop, «شغّل» to resume. «الأصل» restores the original, and your choice is saved. All backgrounds are built in and free; they never cover text or buttons.";
     return /[A-Za-z]/.test(String(question || "")) ? en : ar;
   }
-  if (/(نسجل|نسجّل|تسجيل|سجّل|سجل|إنشاء حساب|انشاء حساب|حساب جديد|نولي حريف|نولي حرفي|ولّي حريف|نصبح حريف|حريف جديد|register|signup|sign up|inscription|inscrire|kayıt|kayit|registr|devenir artisan|compte artisan|hacerme artesano|registrarme como artesano|handwerker werden|diventare artigiano|tornar-me profissional|usta olmak)/i.test(q)) return exactRegistrationReply(language).reply;
+  if (/(نسجل|نسجّل|تسجيل|سجّل|سجل|إنشاء حساب|انشاء حساب|حساب جديد|نولي حريف|نولي حرفي|ولّي حريف|نصبح حريف|حريف جديد|register|signup|sign up|inscription|inscrire|kayıt|kayit|registr|devenir artisan|compte artisan|hacerme artesano|registrarme como artesano|handwerker werden|werde ich handwerker|werde handwerker|als handwerker|diventare artigiano|divento artigiano|iscrivermi|tornar-me profissional|usta olmak|usta olurum|kaydol)/i.test(q)) return exactRegistrationReply(language).reply;
   const isApp = /(خدماتي|تطبيق|حسابي|حريف|حرفي|حرفيين|زبون|حجز|احجز|سعر|أسعار|بقداش|شحال|ثمن|دولة|دول|بلاد|عملة|أدرار|ادرار|ولاية|دفع|ندفع|تسجيل|نسجل|إنشاء حساب|انشاء حساب|لوحة|إدارة|الحوانات|حانوت|نظم وقتي|نظام الحماية|لغة|لغات|دعم|مساعدة|police|support|help|language|langue|idioma|lingua|sprache|country|price|booking|register|account|payment|craftsman|artisan|artesano|profissional|shop|adrar|currency|contact|تواصل|اتصال|reservo|reservar|precio|país|pais|inscription|connexion|prenot|prezzo|paese|registr|kayıt|fiyat|ülke|ulke|hesap|conta|registar|preço|preco|handwerker|buchung|registrieren|registrierung|anmelden|preis|land|rezervasyon|kayıt|kayit|fiyat|ülke|ulke|artesão|artesao|preço|preco|reserva|reservar|registro|precio|país|pais|artesano|lección|leccion|lezione|lektion|ders|profissional|artigiano|hizmet|servicio|serviço|servico|prenotazione|reservierung|randevu|buchen|suchen|buscar|cerca|trova|procurar)/i.test(q);
   if (/(دفع|ندفع|الدفع|payment|pay|paiement|pagar|pagamento|zahlung|ödeme|odeme)/i.test(q)) {
     const key = String(language || 'ar').slice(0, 2);
@@ -1453,7 +1462,7 @@ function appGuideAnswer(question, language = "ar") {
   if (hasProblem && hasAppTopic) return ask("problem");
   if (hasProblem) return "";
   if (/(لوحة|إدارة|admin|administrator)/i.test(q)) return ask("admin");
-  if (/(نسجل|نسجّل|تسجيل|سجّل|سجل|إنشاء حساب|انشاء حساب|حساب جديد|نولي حريف|نولي حرفي|ولّي حريف|نصبح حريف|حريف جديد|register|signup|sign up|inscription|inscrire|kayıt|kayit|registr|devenir artisan|compte artisan|hacerme artesano|registrarme como artesano|handwerker werden|diventare artigiano|tornar-me profissional|usta olmak)/i.test(q)) {
+  if (/(نسجل|نسجّل|تسجيل|سجّل|سجل|إنشاء حساب|انشاء حساب|حساب جديد|نولي حريف|نولي حرفي|ولّي حريف|نصبح حريف|حريف جديد|register|signup|sign up|inscription|inscrire|kayıt|kayit|registr|devenir artisan|compte artisan|hacerme artesano|registrarme como artesano|handwerker werden|werde ich handwerker|werde handwerker|als handwerker|diventare artigiano|divento artigiano|iscrivermi|tornar-me profissional|usta olmak|usta olurum|kaydol)/i.test(q)) {
     if (/(حريف|حرفي|مهني|artisan|craftsman|worker|handwerker|usta|prestataire)/i.test(q)) return ask("worker");
     return ask("customer");
   }
