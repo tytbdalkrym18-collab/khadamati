@@ -207,7 +207,7 @@
     log.appendChild(row);
     state.history.push({ role: role === "user" ? "user" : "assistant", content: bubble.textContent });
     if (state.history.length > 20) state.history = state.history.slice(-20);
-    scrollBottom();
+    if (options.scroll !== false) scrollBottom();
     if (role === "bot" && options.speak && autoSpeakOn()) speakText(bubble.textContent);
     return row;
   }
@@ -551,7 +551,15 @@
         setMode(mode.getAttribute("data-kh-uc-mode") || "lessons");
       }
     });
-    addRow("bot", config.welcome, { speak: false });
+    addRow("bot", config.welcome, { speak: false, scroll: false });
+    if (config.key === "support") {
+      try {
+        if (!sessionStorage.getItem("khadamati.serviceGreetingSpoken")) {
+          sessionStorage.setItem("khadamati.serviceGreetingSpoken", "1");
+          window.setTimeout(() => { if (autoSpeakOn()) speakText(config.welcome); }, 120);
+        }
+      } catch (_error) { /* storage unavailable */ }
+    }
     armCamera();
     markLegacy();
     syncViewport();

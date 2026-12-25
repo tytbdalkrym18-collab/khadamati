@@ -73,7 +73,7 @@ const KB = {
     register: [
       "باش تسجّل كحرفي: «حسابي» ← «إنشاء حساب» ← الاسم والبريد وكلمة المرور.",
       "بعد الدخول: «حسابي» ← «ملفي المهني» ← «التسجيل كحرفي»، وعمّر الهاتف والولاية والمهنة والسعر وواتساب.",
-      "الزبون مجاني. الحرفي يدفع مبلغاً صغيراً مرة واحدة عند أول دخول فقط إذا فعّل المسؤول الدفع؛ وإذا ما دفعش يبقى مخفي.",
+      "الزبون مجاني 100%. التسجيل مجاني. أول دخول فقط يدفع الحرفي مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع. بعد الدفع يظهر ملفه ويشتغل الذكاء الاصطناعي؛ قبل الدفع يبقى مخفي.",
     ],
     cancel: [
       "باش تلغي ولا تبدّل حجزك:",
@@ -328,7 +328,7 @@ const KB = {
     register: [
       "To register as a craftsman: “My account” → “Create account” → name, email and password.",
       "Then “My account” → “Professional profile” → “Register as craftsman”: phone, wilaya, job, price and WhatsApp.",
-      "Customers are free. A craftsman pays one small amount at first entry only if the admin enables payment; otherwise the profile stays hidden.",
+      "Customers are free. Registration is free. A craftsman pays one small amount at first entry only if the admin enables payment. After payment the profile appears and AI works; before payment it stays hidden.",
     ],
     cancel: [
       "To cancel or change your booking:",

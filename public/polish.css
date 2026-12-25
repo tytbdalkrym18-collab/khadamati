@@ -630,3 +630,13 @@ html { scroll-padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
     padding-bottom: 18px !important;
   }
 }
+
+/* Short phones: keep the background button above the fixed bottom bar. */
+@media (max-height: 620px) {
+  #khadamati-ask { margin-top: 4px !important; gap: 4px !important; }
+  .kh-welcome { padding: 6px 8px !important; }
+  .kh-welcome-text { font-size: 10.5px !important; line-height: 1.4 !important; }
+  .kh-welcome-start { min-height: 34px !important; }
+  .kh-ask-foot { margin-top: 0 !important; }
+  .kh-bg-pill, .kh-bg-auto-mini { min-height: 32px !important; }
+}

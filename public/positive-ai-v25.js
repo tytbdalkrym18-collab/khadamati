@@ -45,13 +45,13 @@
       node = document.createElement("div");
       node.id = "kh-audio-error";
       node.setAttribute("role", "alert");
-      node.style.cssText = "position:fixed;z-index:650;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100vw - 32px);padding:11px 14px;border-radius:12px;background:#7F1D1D;color:#fff;font:800 12px/1.55 system-ui,sans-serif;text-align:center;box-shadow:0 10px 28px rgba(0,0,0,.25);direction:rtl";
+      node.style.cssText = "position:fixed;z-index:650;left:50%;top:calc(118px + env(safe-area-inset-top,0px));transform:translateX(-50%);max-width:calc(100vw - 32px);padding:9px 12px;border-radius:12px;background:#7F1D1D;color:#fff;font:800 11px/1.5 system-ui,sans-serif;text-align:center;box-shadow:0 8px 22px rgba(0,0,0,.22);direction:rtl;pointer-events:none";
       document.body.appendChild(node);
     }
     node.textContent = "ما قدرتش نشغّل الصوت. اعفس «اسمع» مرة أخرى، وتأكد أن صوت الهاتف مفتوح.";
     node.hidden = false;
     clearTimeout(audioErrorTimer);
-    audioErrorTimer = setTimeout(() => { node.hidden = true; }, 6000);
+    audioErrorTimer = setTimeout(() => { node.hidden = true; }, 3500);
   }
   function hideGlobalAudioError() {
     const node = document.getElementById("kh-audio-error");
@@ -813,7 +813,7 @@
   function localGuide(question) {
     const q = String(question || "");
     if (/(نسجل|تسجيل|سجل|حساب جديد|نولي).*(حرفي|مهني|worker|craftsman|artisan)/.test(q) || /(حرفي|مهني).*(نسجل|تسجيل)/.test(q)) {
-      return "باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «حسابي» في الشريط السفلي. ٢) اضغط «إنشاء حساب»، وعمّر الاسم الكامل، البريد الإلكتروني، وكلمة المرور. ٣) بعد الدخول افتح «حسابي» ← «ملفي المهني». ٤) اختار «التسجيل كحرفي». ٥) عمّر رقم الهاتف، الدولة، الولاية/المدينة، المهنة، السعر، واتساب، والوصف، وزيد صورة إذا حبيت. ٦) وافق على الشروط واضغط «تسجيل خدمتي». ٧) أول دخول فقط تدفع مبلغاً صغيراً واحداً (عادة 100 دج) إذا فعّل المسؤول الدفع. ٨) بعد الدفع يظهر حسابك في البحث ويشتغل الذكاء الاصطناعي؛ وإذا ما دفعتش يبقى مخفي.";
+      return "باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة. ٤) اختار مهنتك أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن». التسجيل مجاني. أول دخول فقط تدفع مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع. بعد الدفع يظهر ملفك ويشتغل الذكاء الاصطناعي؛ قبل الدفع يبقى مخفي. ما كاينش دفع آخر.";
     }
     if (/(كيفاش|كيف|واش).*(نحجز|حجز|موعد|book)/.test(q)) {
       return "باش تحجز: ١) اختار الحرفي من الرئيسية أو من «الحرفيين» أو استعمل البحث. ٢) اضغط «احجز الآن». ٣) عمّر الاسم، الهاتف، العنوان، التاريخ، والوقت. ٤) اضغط «تأكيد الحجز». ٥) يوصلك رقم متابعة. الحجز مجاني للزبون.";

@@ -121,6 +121,7 @@
         <a href="#ai">الذكاء الاصطناعي</a>
         <a href="#security">نظام أمان</a>
         <a href="#reports">بلاغات المستخدمين</a>
+        <a href="#work-payments">مدفوعات الخدمة</a>
         <a href="#payment">الدفع</a>
       </nav>
 
@@ -194,14 +195,24 @@
         <div id="user-reports-list" class="list"></div>
       </section>
 
+      <section class="card" id="work-payments">
+        <h2>مدفوعات الخدمة</h2>
+        <p class="hint">التسجيل مجاني. أول دخول فقط يدفع المهني مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع. بعد الدفع يظهر ملفه ويشتغل الذكاء الاصطناعي؛ قبل الدفع يبقى مخفي. ما كاينش دفع آخر.</p>
+        <h3 style="font-size:14px;margin:10px 0 6px">خدمات الحرفيين والمهنيين</h3>
+        <div id="work-payments-list" class="list"></div>
+        <h3 style="font-size:14px;margin:14px 0 6px">طلبات الحوانيت</h3>
+        <div id="shop-payments-list" class="list"></div>
+      </section>
+
       <section class="card" id="payment">
         <h2>الدفع</h2>
-        <p class="hint">العملاء مجانيون. الحرفي يدفع مبلغاً صغيراً عند أول دخول. إذا أوقفت الدفع، يظهر الحرفي. إذا فعّلته، الحرفي غير المدفوع يبقى مخفياً ولا يستعمل الذكاء الاصطناعي.</p>
+        <p class="hint">التسجيل مجاني. فعّل أو أوقف الدفع الصغير الذي يُطلب مرة واحدة عند أول دخول. المبلغ وطريقة الدفع يحددهما المسؤول.</p>
         <div class="switch">
-          <div><strong>دفع الحرفي عند أول دخول</strong><small id="payment-state" style="display:block;color:var(--muted);font-size:11px">جاري التحميل…</small></div>
-          <input id="payment-toggle" type="checkbox" aria-label="تشغيل أو إيقاف دفع الحرفي" />
+          <div><strong>دفع صغير عند أول دخول</strong><small id="payment-state" style="display:block;color:var(--muted);font-size:11px">جاري التحميل…</small></div>
+          <input id="payment-toggle" type="checkbox" aria-label="تشغيل أو إيقاف الدفع عند أول دخول" />
         </div>
-        <label style="max-width:220px">مبلغ الدفع (دج)<input id="payment-amount" type="number" min="0" step="10" value="100" /></label>
+        <label style="max-width:260px">مبلغ الدفع (دج)<input id="payment-amount" type="number" min="0" step="10" value="100" /></label>
+        <label style="max-width:360px">طريقة الدفع التي تظهر للمهني<input id="payment-method" type="text" maxlength="160" placeholder="BaridiMob / CCP" /></label>
         <button class="btn secondary small" id="save-payment" type="button" style="margin-top:8px">حفظ إعداد الدفع</button>
       </section>
 
@@ -214,7 +225,7 @@
       const SESSION_KEY = 'khadamati.adminPage.session';
       const $ = (id) => document.getElementById(id);
       const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-      let state = { overview:null, briefing:null, workers:[], customers:[], bookings:[], organizer:[], suspects:[], blocked:[], alerts:[], audit:[], fee:null };
+      let state = { overview:null, briefing:null, workers:[], customers:[], bookings:[], organizer:[], suspects:[], blocked:[], alerts:[], audit:[], fee:null, workPayments:[], shopPayments:[] };
 
       async function api(path, options = {}) {
         const current = session();
@@ -298,7 +309,7 @@
         const parts = [
           'مرحبا بك يا مسؤول خدماتي.',
           `عندك ${o.workerCount ?? state.workers.length} حرفيين، و${o.bookingCount ?? state.bookings.length} حجوزات، و${alerts} تنبيهات أمنية.`,
-          `منهم ${state.workers.filter((worker) => worker.feePaid === false).length} حرفي غير مدفوع.${updates}`,
+          `التسجيل مجاني لكل المهنيين. ${state.workPayments.filter((lead) => lead.paymentStatus === 'pending').length} إثبات دفع بانتظار التأكيد.${updates}`,
           'كل الأقسام جاهزة في لوحة المسؤول: الحساب، نظم وقتي، الذكاء الاصطناعي، نظام الأمان، والدفع.',
         ];
         return parts.join(' ');
@@ -318,13 +329,13 @@
         const target = $('craftsmen-list');
         if (!state.workers.length) { target.innerHTML = '<div class="item"><small>لا يوجد حرفيون مسجلون بعد.</small></div>'; return; }
         target.innerHTML = state.workers.map((worker) => {
-          const paid = worker.feePaid !== false;
+          const paid = true;
           const blocked = Boolean(worker.blocked);
           return `<div class="item">
-            <div class="row"><div><strong>${esc(worker.name)}</strong><small>${esc(worker.category)} · ${esc(worker.city)} · ${esc(worker.countryCode)}</small></div><div>${statusPill(!blocked, 'ظاهر', 'محظور')} ${statusPill(paid, 'مدفوع', 'غير مدفوع')}</div></div>
+            <div class="row"><div><strong>${esc(worker.name)}</strong><small>${esc(worker.category)} · ${esc(worker.city)} · ${esc(worker.countryCode)}</small></div><div>${statusPill(!blocked, 'ظاهر', 'محظور')} ${statusPill(true, 'مسجل مجاناً', 'مسجل مجاناً')}</div></div>
             <div class="actions">
               <button class="btn small secondary" data-worker-status="${worker.id}" data-action="${blocked ? 'activate' : 'block'}">${blocked ? 'إلغاء الحظر / تفعيل' : 'حظر'}</button>
-              <button class="btn small secondary" data-worker-fee="${worker.id}" data-paid="${paid ? 'false' : 'true'}">${paid ? 'تعليم غير مدفوع' : 'تعليم مدفوع'}</button>
+
             </div>
           </div>`;
         }).join('');
@@ -384,9 +395,34 @@
         const enabled = Boolean(state.fee?.smallFeeEnabled);
         $('payment-toggle').checked = enabled;
         $('payment-amount').value = state.fee?.smallFeeDzd || 100;
+        $('payment-method').value = state.fee?.paymentMethod || 'BaridiMob / CCP';
         $('payment-state').textContent = enabled
-          ? 'مفعّل: الحرفي غير المدفوع مخفي ولا يستعمل الذكاء الاصطناعي.'
-          : 'متوقف: كل الحرفيين ظاهرون، والدفع غير مطلوب.';
+          ? 'مفعّل: الدفع الصغير يظهر مرة واحدة عند أول دخول، وبعد الدفع يظهر ملف المهني.'
+          : 'متوقف: لا يُطلب أي دفع، ومعلومات الزبون تظهر مباشرة.';
+      }
+
+      function renderWorkPayments() {
+        const target = $('work-payments-list');
+        if (!target) return;
+        if (!state.workPayments.length) { target.innerHTML = '<div class="item"><small>ما كاينش خدمات بعد. أول ما يحجز زبون عند مهني، تبان هنا.</small></div>'; return; }
+        target.innerHTML = state.workPayments.map((lead) => {
+          const status = String(lead.paymentStatus || 'unpaid');
+          const pill = status === 'paid' || status === 'not_required' ? 'ok' : status === 'pending' ? 'warn' : 'bad';
+          const label = status === 'paid' || status === 'not_required' ? 'مدفوع / مؤكد' : status === 'pending' ? 'إثبات بانتظار التأكيد' : 'بانتظار الدفع';
+          return `<div class="item"><div class="row"><div><strong>${esc(lead.workerName || 'مهني')} · ${esc(lead.profession || '')}</strong><small>${esc(lead.city || '')} · ${esc(lead.customerName || 'زبون')} · ${esc(lead.phone || '')}</small><small>${esc(lead.address || '')}</small></div><span class="pill ${pill}">${label}</span></div><div class="actions">${lead.hasProof ? '<span class="pill ok">إثبات مرفوع</span>' : ''}<button class="btn small secondary" data-work-confirm="${esc(lead.id)}">تأكيد الدفع وإظهار الزبون</button><button class="btn small danger" data-work-reject="${esc(lead.id)}">رفض / عدم إرسال</button></div></div>`;
+        }).join('');
+      }
+
+      function renderShopPayments() {
+        const target = $('shop-payments-list');
+        if (!target) return;
+        if (!state.shopPayments.length) { target.innerHTML = '<div class="item"><small>ما كاينش طلبات حوانيت بعد.</small></div>'; return; }
+        target.innerHTML = state.shopPayments.map((order) => {
+          const status = String(order.paymentStatus || 'unpaid');
+          const pill = status === 'paid' || status === 'not_required' ? 'ok' : status === 'pending' ? 'warn' : 'bad';
+          const label = status === 'paid' || status === 'not_required' ? 'مدفوع / مؤكد' : status === 'pending' ? 'إثبات بانتظار التأكيد' : 'بانتظار الدفع';
+          return `<div class="item"><div class="row"><div><strong>${esc(order.shopName || 'حانوت')} · ${esc(order.productName || 'طلب')}</strong><small>${esc(order.customerName || 'زبون')} · ${esc(order.phone || '')} · ${esc(order.wilaya || '')}</small></div><span class="pill ${pill}">${label}</span></div><div class="actions">${order.hasProof ? '<span class="pill ok">إثبات مرفوع</span>' : ''}<button class="btn small secondary" data-shop-confirm="${esc(order.id)}">تأكيد الدفع وإظهار الزبون</button><button class="btn small danger" data-shop-reject="${esc(order.id)}">رفض / عدم إرسال</button></div></div>`;
+        }).join('');
       }
 
       function renderStats() {
@@ -408,6 +444,8 @@
           api('/api/admin/security-audit'),
           api('/api/platform-fee/status'),
           api('/api/admin/voice-briefing'),
+          api('/api/admin/work-payments'),
+          api('/api/admin/shop-payments'),
         ]);
         const value = (index, fallback) => results[index].status === 'fulfilled' ? results[index].value : fallback;
         state.overview = value(0, {});
@@ -420,7 +458,9 @@
         state.audit = Array.isArray(value(7, [])) ? value(7, []) : [];
         state.fee = value(8, {});
         state.briefing = value(9, {});
-        renderStats(); renderWorkers(); renderCustomers(); renderBookings(); renderOrganizer(); renderSecurity(); renderPayment();
+        state.workPayments = value(10, {}).leads || [];
+        state.shopPayments = value(11, {}).orders || [];
+        renderStats(); renderWorkers(); renderCustomers(); renderBookings(); renderOrganizer(); renderSecurity(); renderPayment(); renderWorkPayments(); renderShopPayments();
         $('welcome-text').textContent = welcomeMessage();
       }
 
@@ -480,8 +520,16 @@
         }
       }
 
+      async function workPaymentAction(id, action) {
+        await api(`/api/admin/work-payments/${encodeURIComponent(id)}/${action}`, { method:'POST', body:'{}' });
+        await refreshAll();
+      }
+      async function shopPaymentAction(id, action) {
+        await api(`/api/admin/shop-payments/${encodeURIComponent(id)}/${action}`, { method:'POST', body:'{}' });
+        await refreshAll();
+      }
       async function savePayment() {
-        const data = await api('/api/admin/platform-fee', { method:'PATCH', body:JSON.stringify({ smallFeeEnabled: $('payment-toggle').checked, smallFeeDzd: Number($('payment-amount').value || 0) }) });
+        const data = await api('/api/admin/platform-fee', { method:'PATCH', body:JSON.stringify({ smallFeeEnabled: $('payment-toggle').checked, smallFeeDzd: Number($('payment-amount').value || 0), paymentMethod: $('payment-method').value.trim() }) });
         state.fee = data;
         renderPayment();
       }
@@ -495,6 +543,10 @@
         if (target.dataset.timeToggle) timeToggle(target.dataset.timeToggle, target.dataset.enabled === 'true').catch((err) => alert(err.message));
         if (target.dataset.timeDelete) timeDelete(target.dataset.timeDelete).catch((err) => alert(err.message));
         if (target.dataset.suspect) reviewSuspect(target.dataset.suspect, target.dataset.workerId, target.dataset.action).catch((err) => alert(err.message));
+        if (target.dataset.workConfirm) workPaymentAction(target.dataset.workConfirm, 'confirm').catch((err) => alert(err.message));
+        if (target.dataset.workReject) workPaymentAction(target.dataset.workReject, 'reject').catch((err) => alert(err.message));
+        if (target.dataset.shopConfirm) shopPaymentAction(target.dataset.shopConfirm, 'confirm').catch((err) => alert(err.message));
+        if (target.dataset.shopReject) shopPaymentAction(target.dataset.shopReject, 'reject').catch((err) => alert(err.message));
       });
 
       $('login-form').addEventListener('submit', login);

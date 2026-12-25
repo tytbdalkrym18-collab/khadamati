@@ -27,7 +27,7 @@ let workers = [];
 let bookings = [];
 let warnings = [];
 const securityEvents = [];
-let platformFee = { smallFeeEnabled: true, smallFeeDzd: 100, updatedAt: new Date().toISOString() };
+let platformFee = { smallFeeEnabled: true, smallFeeDzd: 100, paymentMethod: 'BaridiMob / CCP', updatedAt: new Date().toISOString() };
 const accounts = new Map();
 let timeOrganizerEntries = [];
 let timeOrganizerSeq = 1;
@@ -35,6 +35,11 @@ let shops = [];
 let shopProducts = [];
 let shopOrders = [];
 let shopSeq = 1;
+// Work leads are created when a real customer request matches a professional
+// or a shop order is placed. Contact details stay hidden until payment is
+// confirmed by the admin. Registration itself is always free.
+let workLeads = [];
+let workSeq = 1;
 
 // --- Security AI / moderation state -----------------------------------------
 // Craftsman profiles (registered) used to detect similar/fake/duplicate accounts.
@@ -63,7 +68,7 @@ function normKey(s) {
 
 // Security AI: find similar / duplicate / fake profiles (same name, phone or photo).
 function findSimilarProfiles() {
-  const all = [...craftProfiles, ...workers.map((w) => ({
+  const all = [...craftProfiles, ...workers.filter((w) => !w.ownerEmail).map((w) => ({
     id: `w-${w.id}`, workerId: w.id, name: w.name, phone: w.whatsappPhone || '',
     photoUrl: w.photoUrl || '', category: w.category, city: w.city,
   }))];
@@ -71,7 +76,7 @@ function findSimilarProfiles() {
   all.forEach((p) => {
     const n = normKey(p.name);
     const ph = String(p.phone || '').replace(/\D/g, '');
-    const img = p.photoUrl || '';
+    const img = /worker-plumber|placeholder/i.test(p.photoUrl || '') ? '' : (p.photoUrl || '');
     if (n) (groups.name[n] = groups.name[n] || []).push(p);
     if (ph) (groups.phone[ph] = groups.phone[ph] || []).push(p);
     if (img) (groups.photo[img] = groups.photo[img] || []).push(p);
@@ -209,6 +214,42 @@ function hasValidAdminToken(event) {
 function publicShop(shop) {
   const { ownerTokenHash, ...rest } = shop;
   return { ...rest, productCount: shopProducts.filter((p) => p.shopId === shop.id).length };
+}
+
+function publicShopOrder(order) {
+  if (!order) return null;
+  const safe = {
+    id: order.id, shopId: order.shopId, productId: order.productId, productName: order.productName,
+    quantity: order.quantity, note: order.note, status: order.status,
+    paymentRequired: order.paymentRequired, paymentStatus: order.paymentStatus,
+    customerVisible: Boolean(order.customerVisible), feeDzd: order.feeDzd,
+    paymentMethod: order.paymentMethod, hasProof: Boolean(order.proof),
+    createdAt: order.createdAt, updatedAt: order.updatedAt,
+  };
+  if (order.customerVisible) {
+    safe.customerName = order.customerName;
+    safe.phone = order.phone;
+    safe.wilaya = order.wilaya;
+  }
+  return safe;
+}
+function publicWorkLead(lead) {
+  if (!lead) return null;
+  const safe = {
+    id: lead.id, kind: lead.kind, bookingId: lead.bookingId, workerId: lead.workerId,
+    workerName: lead.workerName, profession: lead.profession, city: lead.city,
+    countryCode: lead.countryCode, paymentRequired: lead.paymentRequired,
+    paymentStatus: lead.paymentStatus, customerVisible: Boolean(lead.customerVisible),
+    feeDzd: lead.feeDzd, paymentMethod: lead.paymentMethod,
+    hasProof: Boolean(lead.proof), createdAt: lead.createdAt, updatedAt: lead.updatedAt,
+  };
+  if (lead.customerVisible) {
+    safe.customerName = lead.customerName;
+    safe.phone = lead.phone;
+    safe.address = lead.address;
+    safe.notes = lead.notes;
+  }
+  return safe;
 }
 function shopTokenFrom(event) {
   const h = event.headers || {};
@@ -512,9 +553,16 @@ export async function handler(event) {
   const method = event.httpMethod || 'GET';
   const rawPath = event.path || '';
   // Normalize /.netlify/functions/api/... or /api/... to /api/...
-  const normalizedPath = rawPath.startsWith('/.netlify/functions/api')
+  let normalizedPath = rawPath.startsWith('/.netlify/functions/api')
     ? `/api${rawPath.slice('/.netlify/functions/api'.length)}`
     : rawPath;
+  // Growth endpoints are intentionally separate from the React bundle's
+  // standalone fetch shim, so registration and jobs always hit the real API.
+  if (normalizedPath === '/api/growth/register') normalizedPath = '/api/craftsman/register';
+  if (normalizedPath === '/api/growth/fee') normalizedPath = '/api/platform-fee/status';
+  if (normalizedPath === '/api/growth/jobs') normalizedPath = '/api/workers/my-jobs';
+  const growthProof = normalizedPath.match(/^\/api\/growth\/jobs\/([^/]+)\/proof$/);
+  if (growthProof) normalizedPath = `/api/workers/jobs/${growthProof[1]}/proof`;
   const query = event.queryStringParameters || {};
   let body = {};
   if (event.body) {
@@ -736,15 +784,16 @@ export async function handler(event) {
   if (shopOrdersMatch && method === 'GET') {
     const shop = ownedShop(event, decodeURIComponent(shopOrdersMatch[1]));
     if (!shop) return json(403, { ok: false, error: 'shop_owner_required' });
-    return json(200, { orders: shopOrders.filter((o) => o.shopId === shop.id) });
+    return json(200, { orders: shopOrders.filter((o) => o.shopId === shop.id).map(publicShopOrder) });
   }
   if (shopOrdersMatch && method === 'POST') {
     const shop = shops.find((item) => item.id === decodeURIComponent(shopOrdersMatch[1]));
     if (!shop) return json(404, { ok: false, error: 'shop_not_found' });
     const product = shopProducts.find((p) => p.id === String(body.productId || '') && p.shopId === shop.id);
     if (!product || product.soldOut || product.quantity < 1) return json(400, { ok: false, error: 'product_unavailable' });
+    const paymentRequired = false; // the single entry fee is handled at registration
     const order = {
-      id: `order-${Date.now()}-${shopSeq++}`,
+      id: String(body.id || `order-${Date.now()}-${shopSeq++}`),
       shopId: shop.id,
       productId: product.id,
       productName: product.name,
@@ -754,10 +803,33 @@ export async function handler(event) {
       quantity: Math.max(1, Number(body.quantity || 1)),
       note: String(body.note || '').trim().slice(0, 600),
       status: 'new',
+      paymentRequired,
+      paymentStatus: paymentRequired ? 'unpaid' : 'not_required',
+      customerVisible: !paymentRequired,
+      feeDzd: paymentRequired ? platformFee.smallFeeDzd : 0,
+      paymentMethod: platformFee.paymentMethod,
+      proof: '',
       createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     };
     shopOrders.unshift(order);
-    return json(201, { ok: true, order });
+    return json(201, { ok: true, order: publicShopOrder(order), contactReleased: !paymentRequired, paymentRequired });
+  }
+
+  const shopOrderProofMatch = normalizedPath.match(/^\/api\/shops\/([^/]+)\/orders\/([^/]+)\/proof$/);
+  if (shopOrderProofMatch && method === 'POST') {
+    const shop = ownedShop(event, decodeURIComponent(shopOrderProofMatch[1]));
+    if (!shop) return json(403, { ok: false, error: 'shop_owner_required' });
+    const order = shopOrders.find((item) => item.id === decodeURIComponent(shopOrderProofMatch[2]) && item.shopId === shop.id);
+    if (!order) return json(404, { ok: false, error: 'order_not_found' });
+    const proof = String(body.proof || '').slice(0, 900000);
+    if (!proof) return json(400, { ok: false, error: 'proof_required' });
+    order.paymentStatus = 'pending';
+    order.proof = proof;
+    order.paymentMethodUsed = String(body.paymentMethod || order.paymentMethod || '').slice(0, 120);
+    order.proofAt = new Date().toISOString();
+    order.updatedAt = order.proofAt;
+    return json(200, { ok: true, order: publicShopOrder(order) });
   }
 
   const shopProductMatch = normalizedPath.match(/^\/api\/shops\/([^/]+)\/products\/([^/]+)$/);
@@ -812,12 +884,12 @@ export async function handler(event) {
     const countryCode = String(query.countryCode || 'DZ').toUpperCase();
     const list = workers.filter((w) => {
       if (blockedWorkerIds.has(w.id)) return false; // blocked fake/duplicate removed
-      if (platformFee.smallFeeEnabled && w.feePaid === false) return false; // unpaid craftsman hidden
-      if (w.ownerEmail && platformFee.smallFeeEnabled && !(craftsmanFees.get(w.ownerEmail) && craftsmanFees.get(w.ownerEmail).paid)) return false; // unpaid craftsman hidden
+      if (platformFee.smallFeeEnabled && w.feePaid === false) return false;
+      if (w.ownerEmail && platformFee.smallFeeEnabled && !(craftsmanFees.get(w.ownerEmail) && craftsmanFees.get(w.ownerEmail).paid)) return false;
       if (w.countryCode.toUpperCase() !== countryCode) return false;
       if (category && w.category !== category) return false;
       if (city && w.city !== city) return false;
-      if (q && !`${w.name} ${w.category} ${w.city} ${w.description}`.toLowerCase().includes(q)) return false;
+      if (q && !`${w.name} ${w.category} ${w.profession || ''} ${w.city} ${w.description || ''}`.toLowerCase().includes(q)) return false;
       return true;
     });
     return json(200, list);
@@ -837,6 +909,7 @@ export async function handler(event) {
       photoUrl: String(body.photoUrl || '/images/worker-plumber.jpg'),
       whatsappPhone: String(body.whatsappPhone || '+213550000000'),
       description: String(body.description || ''),
+      feePaid: !platformFee.smallFeeEnabled,
       createdAt: new Date().toISOString(),
     };
     workers = [next, ...workers];
@@ -874,15 +947,78 @@ export async function handler(event) {
       lookupCode: `nf-${Date.now()}`,
       createdAt: new Date().toISOString(),
     };
+    const paymentRequired = false; // the single entry fee is handled at registration
+    const lead = {
+      id: `work-${Date.now()}-${workSeq++}`,
+      kind: 'worker',
+      bookingId: created.id,
+      workerId: created.workerId,
+      workerName: created.workerName,
+      workerEmail: String(worker?.ownerEmail || '').toLowerCase(),
+      profession: String(worker?.category || worker?.profession || 'مهنة'),
+      city: String(worker?.city || ''),
+      countryCode: String(worker?.countryCode || 'DZ'),
+      customerName: created.customerName,
+      phone: created.phone,
+      address: created.address,
+      notes: created.notes,
+      paymentRequired,
+      paymentStatus: paymentRequired ? 'unpaid' : 'not_required',
+      customerVisible: !paymentRequired,
+      feeDzd: paymentRequired ? platformFee.smallFeeDzd : 0,
+      paymentMethod: platformFee.paymentMethod,
+      proof: '',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    workLeads = [lead, ...workLeads];
+    created.leadId = lead.id;
+    created.contactReleased = !paymentRequired;
+    created.paymentRequired = paymentRequired;
+    created.feeDzd = lead.feeDzd;
+    created.paymentMethod = lead.paymentMethod;
     bookings = [created, ...bookings];
     return json(201, created);
   }
 
+  if (normalizedPath === '/api/growth/lead' && method === 'POST') {
+    const worker = workers.find((w) => w.id === Number(body.workerId)) || null;
+    const paymentRequired = false; // the single entry fee is handled at registration
+    const lead = {
+      id: `work-${Date.now()}-${workSeq++}`,
+      kind: 'worker',
+      bookingId: Number(body.bookingId || 0) || null,
+      workerId: Number(body.workerId || (worker && worker.id) || 0),
+      workerName: String(body.workerName || (worker && worker.name) || 'حرفي'),
+      workerEmail: String(body.workerEmail || (worker && worker.ownerEmail) || '').toLowerCase(),
+      profession: String(body.profession || (worker && (worker.category || worker.profession)) || 'مهنة'),
+      city: String(body.city || (worker && worker.city) || ''),
+      countryCode: String(body.countryCode || (worker && worker.countryCode) || 'DZ').toUpperCase(),
+      customerName: String(body.customerName || '').slice(0, 100),
+      phone: String(body.phone || '').slice(0, 40),
+      address: String(body.address || '').slice(0, 300),
+      notes: String(body.notes || '').slice(0, 600),
+      paymentRequired,
+      paymentStatus: paymentRequired ? 'unpaid' : 'not_required',
+      customerVisible: !paymentRequired,
+      feeDzd: paymentRequired ? platformFee.smallFeeDzd : 0,
+      paymentMethod: platformFee.paymentMethod,
+      proof: '',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    workLeads = [lead, ...workLeads];
+    return json(201, { ok: true, lead: publicWorkLead(lead), contactReleased: !paymentRequired });
+  }
+
   if (normalizedPath === '/api/platform-fee/status' && method === 'GET') {
     return json(200, {
-      entryFree: true,
+      entryFree: false,
+      registrationFree: true,
+      paymentOnlyWhenWorkFound: false,
       smallFeeEnabled: platformFee.smallFeeEnabled,
       smallFeeDzd: platformFee.smallFeeEnabled ? platformFee.smallFeeDzd : 0,
+      paymentMethod: platformFee.paymentMethod,
       feeRequired: platformFee.smallFeeEnabled,
       alreadyHiredThisCraftsman: false,
       mandatoryBeforeService: platformFee.smallFeeEnabled,
@@ -894,13 +1030,17 @@ export async function handler(event) {
   if (normalizedPath === '/api/admin/platform-fee' && method === 'PATCH') {
     platformFee = {
       smallFeeEnabled: Boolean(body.smallFeeEnabled),
-      smallFeeDzd: Number(body.smallFeeDzd ?? 100),
+      smallFeeDzd: Math.max(0, Number(body.smallFeeDzd ?? 100)),
+      paymentMethod: String(body.paymentMethod || platformFee.paymentMethod || 'BaridiMob / CCP').slice(0, 160),
       updatedAt: new Date().toISOString(),
     };
     return json(200, {
-      entryFree: true,
+      entryFree: false,
+      registrationFree: true,
+      paymentOnlyWhenWorkFound: false,
       smallFeeEnabled: platformFee.smallFeeEnabled,
       smallFeeDzd: platformFee.smallFeeEnabled ? platformFee.smallFeeDzd : 0,
+      paymentMethod: platformFee.paymentMethod,
       feeRequired: platformFee.smallFeeEnabled,
       alreadyHiredThisCraftsman: false,
       mandatoryBeforeService: platformFee.smallFeeEnabled,
@@ -1082,6 +1222,9 @@ export async function handler(event) {
     if (hasSecretRequest(lastUser)) {
       return json(200, { reply: copy.secret, language, refused: true, category: '', city: '', budgetDzd: null, minimumRating: 0, candidates: [] });
     }
+    if (EXACT_REGISTER_RE.test(lastUser)) {
+      return json(200, { reply: exactRegisterAnswer(language), language, refused: false, category: '', city: '', budgetDzd: null, minimumRating: 0, candidates: [] });
+    }
     const background = backgroundFor(lastUser);
     if (background) {
       return json(200, { reply: backgroundReply(language, background), language, background, refused: false, category: '', city: '', budgetDzd: null, minimumRating: 0, candidates: [] });
@@ -1202,32 +1345,66 @@ export async function handler(event) {
 
   // --- Craftsman registration + entry fee -----------------------------------
   if (normalizedPath === '/api/craftsman/register' && method === 'POST') {
-    const email = String(body.email || '').trim().toLowerCase();
+    const email = String(body.email || body.ownerEmail || '').trim().toLowerCase();
+    const profession = String(body.profession || body.otherProfession || body.category || 'مهنة أخرى').trim().slice(0, 100);
     const profile = {
       id: `c-${simpleHash(email || String(Date.now()))}`,
       ownerEmail: email,
-      name: String(body.name || 'حرفي جديد'),
-      phone: String(body.phone || ''),
-      photoUrl: String(body.photoUrl || '/images/worker-plumber.jpg'),
-      category: String(body.category || 'Plombier'),
-      city: String(body.city || 'الجزائر'),
-      countryCode: String(body.countryCode || 'DZ'),
-      priceDzd: Number(body.priceDzd || 1500),
-      description: String(body.description || ''),
+      name: String(body.name || 'مهني جديد').trim().slice(0, 100),
+      phone: String(body.phone || '').trim().slice(0, 40),
+      photoUrl: String(body.photoUrl || '/images/worker-plumber.jpg').slice(0, 900000),
+      category: profession || 'مهنة أخرى',
+      profession: profession || 'مهنة أخرى',
+      city: String(body.city || 'الجزائر').trim().slice(0, 80),
+      countryCode: String(body.countryCode || 'DZ').toUpperCase().slice(0, 2),
+      priceDzd: Math.max(0, Number(body.priceDzd || 0)),
+      description: String(body.description || '').slice(0, 1200),
     };
     craftProfiles.push(profile);
+    // One small entry fee activates the profile when the admin enables it.
     const paid = !platformFee.smallFeeEnabled;
     if (profile.ownerEmail) craftsmanFees.set(profile.ownerEmail, { paid, paidAt: paid ? new Date().toISOString() : null });
     const created = {
       id: Math.max(0, ...workers.map((w) => w.id)) + 1,
-      name: profile.name, category: profile.category, city: profile.city,
+      name: profile.name, category: profile.category, profession: profile.profession, city: profile.city,
       countryCode: profile.countryCode, priceDzd: profile.priceDzd, rating: 5, reviewCount: 0,
       topListing: false, photoUrl: profile.photoUrl, whatsappPhone: profile.phone,
       description: profile.description, ownerEmail: profile.ownerEmail, feePaid: paid,
       createdAt: new Date().toISOString(),
     };
     workers = [created, ...workers];
-    return json(201, { ok: true, worker: created, feeRequired: platformFee.smallFeeEnabled, feePaid: paid });
+    const createdPhone = String(created.whatsappPhone || '').replace(/\D/g, '');
+    const suspect = createdPhone ? findSimilarProfiles().find((item) => item.id !== profile.id
+      && String(item.ownerEmail || '').toLowerCase() !== email
+      && String(item.phone || '').replace(/\D/g, '') === createdPhone
+      && (item.reasons || []).some((reason) => reason === 'duplicate_phone' || reason === 'duplicate_photo')) : null;
+    if (suspect) {
+      blockedWorkerIds.add(created.id);
+      created.blocked = true;
+      created.feePaid = false;
+      warnings = [{
+        id: warnings.length + 1,
+        kind: 'similar_profile',
+        workerId: created.id,
+        suspectSummary: `ملف مشابه: ${created.name} · ${created.city}`,
+        reasons: suspect.reasons,
+        messageDarija: 'هذا مشابه بيه، تواخو الحذر - هذا الحساب مشابه لحساب آخر، حذاري، ما تتعاملوش معاه حتى نتأكدو',
+        createdAt: new Date().toISOString(),
+      }, ...warnings].slice(0, 200);
+      return json(201, {
+        ok: true, blocked: true, worker: created, feeRequired: false, feePaid: false,
+        smallFeeDzd: 0, paymentMethod: platformFee.paymentMethod,
+        message: 'تم إيقاف هذا الملف مؤقتاً لأنه مشابه لملف آخر. تواصل مع المسؤول للتحقق.',
+      });
+    }
+    return json(201, {
+      ok: true, worker: created, feeRequired: platformFee.smallFeeEnabled, feePaid: paid,
+      smallFeeDzd: platformFee.smallFeeEnabled ? platformFee.smallFeeDzd : 0,
+      paymentMethod: platformFee.paymentMethod,
+      message: platformFee.smallFeeEnabled
+        ? 'التسجيل مجاني. أول دخول: مبلغ صغير واحد فقط باش يظهر ملفك ويشتغل الذكاء الاصطناعي.'
+        : 'التسجيل مجاني وملفك ظاهر مباشرة.',
+    });
   }
 
   if (normalizedPath === '/api/craftsman/fee-status' && method === 'GET') {
@@ -1235,12 +1412,17 @@ export async function handler(event) {
     const rec = craftsmanFees.get(email);
     return json(200, {
       required: platformFee.smallFeeEnabled,
+      smallFeeEnabled: platformFee.smallFeeEnabled,
       smallFeeDzd: platformFee.smallFeeEnabled ? platformFee.smallFeeDzd : 0,
+      paymentMethod: platformFee.paymentMethod,
       paid: !!(rec && rec.paid),
     });
   }
 
   if (normalizedPath === '/api/craftsman/pay' && method === 'POST') {
+    const payEmail = String(body.email || '').trim().toLowerCase();
+    const blockedPay = workers.find((w) => w.ownerEmail === payEmail && blockedWorkerIds.has(w.id));
+    if (blockedPay) return json(403, { ok: false, error: 'profile_blocked', message: 'هذا الملف موقوف مؤقتاً للتحقق الأمني.' });
     const email = String(body.email || '').toLowerCase();
     craftsmanFees.set(email, { paid: true, paidAt: new Date().toISOString() });
     workers = workers.map((w) => (w.ownerEmail === email ? { ...w, feePaid: true } : w));
@@ -1297,6 +1479,53 @@ export async function handler(event) {
     if (action === 'blocked' && workerId) blockedWorkerIds.add(workerId);
     if (action === 'approved' && workerId) blockedWorkerIds.delete(workerId);
     return json(200, { ok: true, id, status: action, reason: String(body.reason || '') });
+  }
+
+  if (normalizedPath === '/api/admin/shop-payments' && method === 'GET') {
+    const list = shopOrders.map((order) => ({
+      ...publicShopOrder(order),
+      customerName: order.customerName,
+      phone: order.phone,
+      wilaya: order.wilaya,
+      shopName: (shops.find((shop) => shop.id === order.shopId) || {}).name || '',
+    }));
+    return json(200, { orders: list, totalCount: list.length });
+  }
+
+  const adminShopConfirm = normalizedPath.match(/^\/api\/admin\/shop-payments\/([^/]+)\/(confirm|reject)$/);
+  if (adminShopConfirm && method === 'POST') {
+    const order = shopOrders.find((item) => item.id === decodeURIComponent(adminShopConfirm[1]));
+    if (!order) return json(404, { ok: false, error: 'not_found' });
+    if (adminShopConfirm[2] === 'confirm') {
+      order.paymentStatus = 'paid';
+      order.customerVisible = true;
+      order.confirmedAt = new Date().toISOString();
+    } else {
+      order.paymentStatus = 'rejected';
+      order.customerVisible = false;
+    }
+    order.updatedAt = new Date().toISOString();
+    return json(200, { ok: true, order });
+  }
+
+  if (normalizedPath === '/api/admin/work-payments' && method === 'GET') {
+    return json(200, { leads: workLeads.map((lead) => ({ ...lead })), totalCount: workLeads.length });
+  }
+
+  const adminWorkConfirm = normalizedPath.match(/^\/api\/admin\/work-payments\/([^/]+)\/(confirm|reject)$/);
+  if (adminWorkConfirm && method === 'POST') {
+    const lead = workLeads.find((item) => item.id === decodeURIComponent(adminWorkConfirm[1]));
+    if (!lead) return json(404, { ok: false, error: 'not_found' });
+    if (adminWorkConfirm[2] === 'confirm') {
+      lead.paymentStatus = 'paid';
+      lead.customerVisible = true;
+      lead.confirmedAt = new Date().toISOString();
+    } else {
+      lead.paymentStatus = 'rejected';
+      lead.customerVisible = false;
+    }
+    lead.updatedAt = new Date().toISOString();
+    return json(200, { ok: true, lead: { ...lead } });
   }
 
   if (normalizedPath === '/api/admin/workers' && method === 'GET') {
@@ -1478,7 +1707,29 @@ export async function handler(event) {
   }
 
   if (normalizedPath === '/api/workers/my-jobs' && method === 'GET') {
-    return json(200, { jobs: [] });
+    const email = String(query.email || '').toLowerCase();
+    if (!email) return json(200, { jobs: [] });
+    const jobs = workLeads
+      .filter((lead) => lead.kind === 'worker' && String(lead.workerEmail || '').toLowerCase() === email)
+      .map(publicWorkLead);
+    return json(200, { jobs });
+  }
+
+  const workerProofMatch = normalizedPath.match(/^\/api\/workers\/jobs\/([^/]+)\/proof$/);
+  if (workerProofMatch && method === 'POST') {
+    const email = String(body.email || '').toLowerCase();
+    const lead = workLeads.find((item) => item.id === decodeURIComponent(workerProofMatch[1]));
+    if (!lead || lead.kind !== 'worker' || String(lead.workerEmail || '').toLowerCase() !== email) {
+      return json(403, { ok: false, error: 'work_owner_required' });
+    }
+    const proof = String(body.proof || '').slice(0, 900000);
+    if (!proof) return json(400, { ok: false, error: 'proof_required' });
+    lead.paymentStatus = 'pending';
+    lead.proof = proof;
+    lead.paymentMethodUsed = String(body.paymentMethod || lead.paymentMethod || '').slice(0, 120);
+    lead.proofAt = new Date().toISOString();
+    lead.updatedAt = lead.proofAt;
+    return json(200, { ok: true, job: publicWorkLead(lead) });
   }
 
   if (normalizedPath === '/api/workers/activate-payment' && method === 'POST') {
@@ -1498,6 +1749,9 @@ export async function handler(event) {
     const language = /[\u0600-\u06FF]/.test(lastUser) ? 'ar' : (selected && selected !== 'ar' ? selected : detected);
     if (hasSecretRequest(lastUser)) {
       return json(200, { reply: copyFor(language).secret, language, background: null, refused: true });
+    }
+    if (EXACT_REGISTER_RE.test(lastUser)) {
+      return json(200, { reply: exactRegisterAnswer(language), language, background: null, refused: false });
     }
     const background = backgroundFor(lastUser);
     const appReply = answerAppQuestion(lastUser, language);
@@ -1550,49 +1804,49 @@ export async function handler(event) {
 // Shared app-help answers and free built-in background commands.
 const APP_HELP = {
   ar: {
-    register: 'تبع هذي الخطوات: ١) اضغط «حسابي» في الشريط السفلي. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب». ٣) بعد الدخول اختار «التسجيل كحرفي» أو «سجّل كمهني». ٤) اكتب اسمك الكامل ورقم هاتفك. ٥) اختار الدولة والمدينة والمهنة. ٦) أكمل التسجيل، وسيظهر ملفك للعملاء. العملاء مجانيون، والحرفي يدفع مبلغاً صغيراً عند أول دخول فقط.',
+    register: 'تبع هذي الخطوات: ١) اضغط «حسابي» في الشريط السفلي. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب». ٣) بعد الدخول اختار «التسجيل كحرفي» أو «سجّل كمهني». ٤) اكتب اسمك الكامل ورقم هاتفك. ٥) اختار الدولة والمدينة والمهنة. ٦) أكمل التسجيل، وسيظهر ملفك للعملاء. العملاء مجانيون، والتسجيل مجاني. أول دخول فقط يدفع الحرفي مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع.',
     registerAgain: 'نكمل من نفس النقطة: افتح «حسابي» في الشريط السفلي، وبعدها «التسجيل كحرفي». أكمل الاسم والهاتف والدولة والمدينة والمهنة. أي خطوة حبستك؟ قوليها ونركز عليها.',
     booking: 'لتحجز حرفياً: افتح «الحرفيين»، اختار الخدمة والمدينة، اضغط «احجز الآن»، اكتب اسمك ورقمك والعنوان والتاريخ، ثم أكد. الحجز مجاني للعميل.',
-    payment: 'العملاء مجانيون. الحرفي يدفع مبلغاً صغيراً عند أول دخول فقط إذا فعّل المسؤول الدفع. الحرفي غير المدفوع يبقى مخفياً ولا يستعمل الذكاء الاصطناعي.',
+    payment: 'العملاء مجانيون. التسجيل مجاني. أول دخول فقط يدفع الحرفي مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع؛ بعد الدفع يظهر ملفه ويشتغل الذكاء الاصطناعي، وقبل الدفع يبقى مخفي.',
     contact: 'تقدر تتواصل مع الحرفي مباشرة عبر واتساب من بطاقة الخدمة. اتفق على السعر والموعد قبل البدء، وما تدفعش كامل المبلغ قبل إتمام الخدمة.',
     time: 'افتح «نظم وقتك» من الشريط السفلي، أضف مواعيدك، وفعّل التنبيهات بالصوت. تقدر تعدل أو تحذف أي وقت.',
-    app: 'خدماتي تطبيق جزائري للخدمات المحلية: تلقى حرفيين قريبين منك، تشوف التقييمات، وتحجز بسهولة. العملاء مجانيون، والحرفي يدفع مبلغاً صغيراً عند أول دخول فقط.',
+    app: 'خدماتي تطبيق جزائري للخدمات المحلية: تلقى حرفيين قريبين منك، تشوف التقييمات، وتحجز بسهولة. العملاء مجانيون، والتسجيل مجاني. أول دخول فقط يدفع الحرفي مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع.',
   },
   fr: {
-    register: "Pour vous inscrire comme artisan : 1) Appuyez sur «حسابي» en bas. 2) Sans compte, appuyez sur «تسجيل الدخول» puis «إنشاء حساب». 3) Choisissez «التسجيل كحرفي» / «S’inscrire comme artisan». 4) Entrez votre nom complet et votre téléphone. 5) Choisissez le pays, la ville et le métier. 6) Terminez : votre profil apparaîtra aux clients. Les clients sont gratuits ; l’artisan paie un petit montant à la première connexion seulement.",
+    register: "Pour vous inscrire comme artisan : 1) Appuyez sur «حسابي» en bas. 2) Sans compte, appuyez sur «تسجيل الدخول» puis «إنشاء حساب». 3) Choisissez «التسجيل كحرفي» / «S’inscrire comme artisan». 4) Entrez votre nom complet et votre téléphone. 5) Choisissez le pays, la ville et le métier. 6) Terminez : votre profil apparaîtra aux clients. Les clients sont gratuits. L’inscription est gratuite. L’artisan paie un seul petit montant à la première entrée si l’admin active le paiement ; sans paiement le profil reste masqué et l’IA ne fonctionne pas.",
     registerAgain: "On continue : ouvrez «حسابي» en bas, puis «التسجيل كحرفي». Renseignez votre nom, téléphone, pays, ville et métier. Quelle étape vous bloque ?",
     booking: "Pour réserver : ouvrez «الحرفيين», choisissez le service et la ville, appuyez sur «احجز الآن», indiquez votre nom, téléphone, adresse et date, puis confirmez. La réservation est gratuite pour le client.",
     payment: "Les clients sont gratuits. L’artisan paie un petit montant à la première connexion uniquement si l’administrateur active le paiement. Un artisan non payé reste masqué et n’utilise pas l’IA.",
     contact: "Contactez l’artisan directement via WhatsApp depuis sa fiche. Convenez du prix et du rendez-vous avant de commencer, et ne payez pas tout avant la fin du service.",
     time: "Ouvrez «نظم وقتك» en bas, ajoutez vos horaires et activez les rappels vocaux. Vous pouvez modifier ou supprimer chaque horaire.",
-    app: "Khadamati est une application algérienne de services locaux : trouvez des artisans proches, consultez les avis et réservez facilement. Les clients sont gratuits ; l’artisan paie un petit montant à la première connexion seulement.",
+    app: "Khadamati est une application algérienne de services locaux : trouvez des artisans proches, consultez les avis et réservez facilement. Les clients sont gratuits. L’inscription est gratuite. L’artisan paie un seul petit montant à la première entrée si l’admin active le paiement ; sans paiement le profil reste masqué et l’IA ne fonctionne pas.",
   },
   en: {
-    register: "To register as a craftsman: 1) Tap «حسابي» in the bottom bar. 2) If you do not have an account, tap «تسجيل الدخول» then «إنشاء حساب». 3) Choose «التسجيل كحرفي» / “Register as a craftsman”. 4) Enter your full name and phone number. 5) Choose your country, city and profession. 6) Finish registration; your profile appears to customers. Customers are free; craftsmen pay one small amount at first entry only.",
+    register: "To register as a craftsman: 1) Tap «حسابي» in the bottom bar. 2) If you do not have an account, tap «تسجيل الدخول» then «إنشاء حساب». 3) Choose «التسجيل كحرفي» / “Register as a craftsman”. 4) Enter your full name and phone number. 5) Choose your country, city and profession. 6) Finish registration. Customers are free. Registration is free. A craftsman pays one small amount at first entry only if the admin enables payment; after payment the profile appears and AI works.",
     registerAgain: "Let us continue: open «حسابي» at the bottom, then «التسجيل كحرفي». Fill in your name, phone, country, city and profession. Which step is blocking you?",
     booking: "To book: open «الحرفيين», choose the service and city, tap «احجز الآن», enter your name, phone, address and date, then confirm. Booking is free for customers.",
-    payment: "Customers are free. A craftsman pays one small amount at first entry only if the administrator turns payment on. An unpaid craftsman stays hidden and does not use AI.",
+    payment: "Customers are free. Registration is free. A craftsman pays one small amount at first entry only if the admin enables payment. After payment the profile appears and AI works; before payment it stays hidden.",
     contact: "Contact the craftsman directly on WhatsApp from the service card. Agree the price and time before starting, and do not pay in full before the job is finished.",
     time: "Open «نظم وقتك» from the bottom bar, add your times and turn on spoken reminders. You can edit or delete any time.",
-    app: "Khadamati is an Algerian local-services app: find nearby craftsmen, check ratings and book easily. Customers are free; craftsmen pay one small amount at first entry only.",
+    app: "Khadamati is an Algerian local-services app: find nearby craftsmen, check ratings and book easily. Customers are free; registration is free. A craftsman pays one small amount at first entry only if the admin enables payment.",
   },
   es: {
-    register: 'Para registrarte como profesional: 1) Toca «حسابي» abajo. 2) Sin cuenta, toca «تسجيل الدخول» y luego «إنشاء حساب». 3) Elige «التسجيل كحرفي». 4) Escribe tu nombre completo y teléfono. 5) Elige país, ciudad y profesión. 6) Termina el registro; tu perfil aparecerá a los clientes. Los clientes son gratis; el profesional paga un pequeño importe solo al entrar por primera vez.',
+    register: 'Para registrarte como profesional: 1) Toca «حسابي» abajo. 2) Sin cuenta, toca «تسجيل الدخول» y luego «إنشاء حساب». 3) Elige «التسجيل كحرفي». 4) Escribe tu nombre completo y teléfono. 5) Elige país, ciudad y profesión. 6) Termina el registro; tu perfil aparecerá a los clientes. Los clientes son gratis; el profesional se registra gratis y su perfil aparece de inmediato. El pequeño pago solo llega después de encontrar un trabajo real.',
     registerAgain: 'Continuamos: abre «حسابي» abajo y elige «التسجيل كحرفي». Completa nombre, teléfono, país, ciudad y profesión. ¿En qué paso necesitas ayuda?',
     booking: 'Para reservar: abre «الحرفيين», elige el servicio y la ciudad, toca «احجز الآن», escribe tu nombre, teléfono, dirección y fecha, y confirma. La reserva es gratis para el cliente.',
     payment: 'Los clientes son gratis. El profesional paga un pequeño importe solo al entrar por primera vez si el administrador activa el pago. El profesional no pagado permanece oculto y no usa la IA.',
     contact: 'Contacta con el profesional por WhatsApp desde su ficha. Acuerda el precio y la hora antes de empezar y no pagues todo antes de terminar.',
     time: 'Abre «نظم وقتك» abajo, añade tus horarios y activa los recordatorios por voz. Puedes editar o borrar cada horario.',
-    app: 'Khadamati es una app argelina de servicios locales: encuentra profesionales cercanos, consulta valoraciones y reserva fácilmente. Los clientes son gratis; el profesional paga un pequeño importe solo al entrar por primera vez.',
+    app: 'Khadamati es una app argelina de servicios locales: encuentra profesionales cercanos, consulta valoraciones y reserva fácilmente. Los clientes son gratis; el profesional se registra gratis y su perfil aparece de inmediato. El pequeño pago solo llega después de encontrar un trabajo real.',
   },
   de: {
-    register: 'So registrieren Sie sich als Handwerker: 1) Tippen Sie unten auf «حسابي». 2) Ohne Konto auf «تسجيل الدخول» und dann «إنشاء حساب» tippen. 3) «التسجيل كحرفي» wählen. 4) Vollständigen Namen und Telefonnummer eingeben. 5) Land, Stadt und Beruf wählen. 6) Registrierung abschließen; Ihr Profil erscheint bei Kunden. Kunden sind kostenlos; Handwerker zahlen nur beim ersten Eintritt einen kleinen Betrag.',
+    register: 'So registrieren Sie sich als Handwerker: 1) Tippen Sie unten auf «حسابي». 2) Ohne Konto auf «تسجيل الدخول» und dann «إنشاء حساب» tippen. 3) «التسجيل كحرفي» wählen. 4) Vollständigen Namen und Telefonnummer eingeben. 5) Land, Stadt und Beruf wählen. 6) Registrierung abschließen; Ihr Profil erscheint bei Kunden. Kunden sind kostenlos; Handwerker registrieren sich kostenlos und erscheinen sofort. Die kleine Zahlung erfolgt erst, nachdem eine echte Arbeit gefunden wurde.',
     registerAgain: 'Weiter: Öffnen Sie unten «حسابي» und wählen Sie «التسجيل كحرفي». Name, Telefon, Land, Stadt und Beruf ausfüllen. Bei welchem Schritt brauchen Sie Hilfe?',
     booking: 'So buchen Sie: «الحرفيين» öffnen, Service und Stadt wählen, «احجز الآن» antippen, Name, Telefon, Adresse und Datum eingeben und bestätigen. Die Buchung ist für Kunden kostenlos.',
-    payment: 'Kunden sind kostenlos. Handwerker zahlen nur beim ersten Eintritt einen kleinen Betrag, wenn der Administrator die Zahlung aktiviert. Ein unbezahlter Handwerker bleibt verborgen und nutzt keine KI.',
+    payment: 'Kunden sind kostenlos. Handwerker registrieren sich kostenlos und erscheinen sofort. Die kleine Zahlung erfolgt erst nach einer echten Arbeit, bevor Kundendaten freigegeben werden.',
     contact: 'Kontaktieren Sie den Handwerker direkt per WhatsApp über seine Karte. Preis und Termin vorher vereinbaren und nicht alles vor Abschluss zahlen.',
     time: 'Öffnen Sie unten «نظم وقتك», fügen Sie Zeiten hinzu und aktivieren Sie Sprach-Erinnerungen. Sie können jede Zeit bearbeiten oder löschen.',
-    app: 'Khadamati ist eine algerische App für lokale Dienste: Handwerker in der Nähe finden, Bewertungen lesen und einfach buchen. Kunden sind kostenlos; Handwerker zahlen nur beim ersten Eintritt einen kleinen Betrag.',
+    app: 'Khadamati ist eine algerische App für lokale Dienste: Handwerker in der Nähe finden, Bewertungen lesen und einfach buchen. Kunden sind kostenlos; Handwerker registrieren sich kostenlos und erscheinen sofort. Die kleine Zahlung erfolgt erst, nachdem eine echte Arbeit gefunden wurde.',
   },
   it: {
     register: "Per registrarti come artigiano: 1) Tocca «حسابي» in basso. 2) Senza account tocca «تسجيل الدخول» poi «إنشاء حساب». 3) Scegli «التسجيل كحرفي». 4) Inserisci nome completo e telefono. 5) Scegli paese, città e professione. 6) Completa la registrazione; il profilo apparirà ai clienti. I clienti sono gratuiti; l’artigiano paga un piccolo importo solo al primo accesso.",
@@ -1633,11 +1887,11 @@ APP_HELP.pt.registerCustomer = 'Para se registrar como cliente: 1) Toque em «ح
 
 // Exact in-app answers: the labels below match the real buttons and fields.
 Object.assign(APP_HELP.ar, {
-  register: 'باش تسجّل كحرفي: ١) اضغط «حسابي» في الشريط السفلي، ولا زر «سجّل كمهني» في الرئيسية أو صفحة الخدمات. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب»، واكتب اسمك الكامل، بريدك الإلكتروني، وكلمة مرور. ٣) بعد الدخول اختار «حساب حرفي» أو «التسجيل كحرفي»، وانزل لقسم «ملفي المهني». ٤) اكتب الاسم الكامل ورقم الهاتف، واختار الدولة (الجزائر أو غيرها) والمدينة/المنطقة (أدرار داخل الجزائر فقط). ٥) اختار المهنة/الخدمة (سبّاك، كهربائي، تكييف، حلاق...)، واكتب السعر الابتدائي بالدينار ورقم واتساب. ٦) اكتب تعريفاً قصيراً، وزيد صورة إذا كان زر الصورة متاح (اختياري). ٧) وافق على الشروط واضغط «تسجيل خدمتي». الزبائن مجانيون 100%. الحرفي يدفع مبلغاً صغيراً عند أول دخول فقط إذا فعّل المسؤول الدفع؛ وإذا ما دفعش يبقى مخفي وما يستعملش الذكاء الاصطناعي.',
+  register: 'باش تسجّل كحرفي: ١) اضغط «حسابي» في الشريط السفلي، ولا زر «سجّل كمهني» في الرئيسية أو صفحة الخدمات. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب»، واكتب اسمك الكامل، بريدك الإلكتروني، وكلمة مرور. ٣) بعد الدخول اختار «حساب حرفي» أو «التسجيل كحرفي»، وانزل لقسم «ملفي المهني». ٤) اكتب الاسم الكامل ورقم الهاتف، واختار الدولة (الجزائر أو غيرها) والمدينة/المنطقة (أدرار داخل الجزائر فقط). ٥) اختار المهنة/الخدمة (سبّاك، كهربائي، تكييف، حلاق...)، واكتب السعر الابتدائي بالدينار ورقم واتساب. ٦) اكتب تعريفاً قصيراً، وزيد صورة إذا كان زر الصورة متاح (اختياري). ٧) وافق على الشروط واضغط «تسجيل خدمتي». الزبائن مجانيون 100%. التسجيل مجاني. أول دخول فقط يدفع الحرفي مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع؛ بعد الدفع يظهر ملفه ويشتغل الذكاء الاصطناعي، وقبل الدفع يبقى مخفي.',
   registerAgain: 'نكمل من نفس النقطة: افتح «حسابي» ← «ملفي المهني»، وكمّل الاسم، نوع الخدمة، المدينة، السعر، ورقم واتساب، ثم «تسجيل خدمتي». أي خطوة حبستك؟ قوليها ونركز عليها.',
   booking: 'باش تحجز: إذا ما كنتش مسجّل، اضغط «حسابي» ← «تسجيل الدخول» أو «إنشاء حساب» (مجاني للزبائن). من بعد افتح «الحرفيين» من الشريط السفلي، اختار الخدمة والمدينة، اضغط «احجز الآن» على بطاقة الحرفي، اكتب الاسم الكامل، رقم الهاتف، العنوان، التاريخ والوقت، وزيد ملاحظات إذا حبيت، ثم اضغط «تأكيد الحجز». الحجز مجاني للزبون 100%.',
   account: 'افتح «حسابي» من الشريط السفلي: فيه تسجيل الدخول، إنشاء حساب، ملفي المهني (للحرفي)، حجوزاتي، تغيير الخلفية، واللغة. أي واحد تحب نعاونك فيه؟',
-  payment: 'الزبائن مجانيون 100%. الحرفي يدفع مبلغاً صغيراً عند أول دخول فقط إذا فعّل المسؤول الدفع. الحرفي غير المدفوع يبقى مخفي ولا يستعمل الذكاء الاصطناعي. ما تدفعش أي مبلغ قبل ما تتفق على السعر والخدمة.',
+  payment: 'الزبائن مجانيون 100%. التسجيل مجاني. أول دخول فقط يدفع الحرفي مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع؛ بعد الدفع يظهر ملفه ويشتغل الذكاء الاصطناعي، وقبل الدفع يبقى مخفي. ما تدفعش أي مبلغ قبل ما تتفق على السعر والخدمة.',
   voice: 'باش توقف الصوت: اضغط «⏹ أوقف الصوت» في «حسابي» أو داخل مساعد خدماتي. باش تسمع الترحيب مرة أخرى: «🔊 إعادة الترحيب». الترحيب يتكلم مرة واحدة على أول ضغطة، وما يتعاودش وحده.',
   background: 'باش تبدّل الخلفية: قول «بدل الخلفية» أو اضغط «🎨 بدل الخلفية» في الرئيسية، واختار: الجزائر، الصحراء، البحر، الجبال، الليل، زخرفة إسلامية، تدرج عصري، ودول أخرى. التبديل التلقائي كل 5 ثواني، وتقدر توقّفه وتشغّله، وترجع للأصلية. الاختيار يتسجّل على جهازك.',
   cancel: 'باش تلغي الحجز: افتح القائمة (☰) ثم «حجوزاتي»، اختار الحجز، واضغط «إلغاء الحجز». تقدر تعاود تحجز في أي وقت.',
@@ -1655,11 +1909,11 @@ Object.assign(APP_HELP.fr, {
   language: "Changez la langue depuis le bouton pays en haut : arabe, français, anglais, espagnol, allemand, italien, turc, portugais. L’arabe est la première langue.",
 });
 Object.assign(APP_HELP.en, {
-  register: "To register as a craftsman: 1) Tap «حسابي» in the bottom bar, or «سجّل كمهني» on Home / Services. 2) If you have no account, tap «تسجيل الدخول» then «إنشاء حساب», and enter your full name, email and password. 3) Choose «Craftsman account» / «التسجيل كحرفي», then scroll to «ملفي المهني». 4) Enter your full name and phone, choose the country (Algeria or another) and the city/area (Adrar inside Algeria only). 5) Choose the profession/service (plumber, electrician, air conditioning, barber...), the starting price in dinars and your WhatsApp number. 6) Write a short description, add a photo if the button is available (optional). 7) Accept the terms and tap «تسجيل خدمتي». Customers are 100% free. A craftsman pays one small amount at first entry only if the admin enables payment; otherwise he stays hidden and does not use AI.",
+  register: "To register as a craftsman: 1) Tap «حسابي» in the bottom bar, or «سجّل كمهني» on Home / Services. 2) If you have no account, tap «تسجيل الدخول» then «إنشاء حساب», and enter your full name, email and password. 3) Choose «Craftsman account» / «التسجيل كحرفي», then scroll to «ملفي المهني». 4) Enter your full name and phone, choose the country (Algeria or another) and the city/area (Adrar inside Algeria only). 5) Choose the profession/service (plumber, electrician, air conditioning, barber...), the starting price in dinars and your WhatsApp number. 6) Write a short description, add a photo if the button is available (optional). 7) Accept the terms and tap «تسجيل خدمتي». Customers are 100% free. Registration is free. A craftsman pays one small amount at first entry only if the admin enables payment. After payment the profile appears and AI works; before payment it stays hidden.",
   registerAgain: "Let us continue: open «حسابي» ← «ملفي المهني», complete the name, service, city, price and WhatsApp, then «تسجيل خدمتي». Which step is blocking you?",
   booking: "To book: if you are not signed in, tap «حسابي» ← «تسجيل الدخول» or «إنشاء حساب» (free for customers). Then open «الحرفيين» in the bottom bar, choose the service and city, tap «احجز الآن» on the craftsman card, enter your full name, phone, address, date and time, then tap «تأكيد الحجز». Booking is free for the customer.",
   account: "Open «حسابي» in the bottom bar: sign in, create account, professional profile (craftsman), bookings, background and language. Which one do you want?",
-  payment: "Customers are 100% free. A craftsman pays one small amount at first entry only if the admin turns payment on. An unpaid craftsman stays hidden and does not use AI. Do not pay anything before agreeing on the price and the service.",
+  payment: "Customers are 100% free. Registration is free. A craftsman pays one small amount at first entry only if the admin enables payment. After payment the profile appears and AI works; before payment it stays hidden. Do not pay anything before agreeing on the price and the service.",
   voice: "To stop the voice: tap «⏹ أوقف الصوت» in «حسابي» or inside the assistant. To hear the greeting again: «🔊 إعادة الترحيب». The greeting speaks once on the first tap and never repeats by itself.",
   background: "To change the background: say «بدل الخلفية» or tap «🎨 بدل الخلفية» on Home, then choose: Algeria, desert, sea, mountains, night, Islamic geometry, modern gradient, other countries. It changes automatically every 5 seconds; you can stop it, start it again, and restore the original. Your choice is saved on your device.",
   cancel: "To cancel: open the menu (☰) then «حجوزاتي», choose the booking and tap «إلغاء الحجز». You can book again any time.",
@@ -2214,7 +2468,29 @@ function supportPriceReply(question, lang) {
   }
   return lines.join(' ');
 }
+const EXACT_FREE_REGISTRATION = {
+  ar: "التسجيل مجاني. أول دخول فقط تدفع مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع. إذا ما دفعتش، يبقى ملفك مخفي وما يشتغلش الذكاء الاصطناعي.",
+  fr: "L’inscription est gratuite. Vous payez un seul petit montant à la première entrée si l’administrateur active le paiement. Sans paiement, votre profil reste caché et l’IA ne fonctionne pas.",
+  en: "Registration is free. You pay one small amount at first entry only if the admin enables payment. Without payment, your profile stays hidden and AI does not work.",
+};
+const EXACT_FOUND_WORK = {
+  ar: "ما كاينش دفع آخر بعد أول دخول.",
+  fr: "Aucun autre paiement après la première entrée.",
+  en: "No other payment after the first entry.",
+};
+const EXACT_REGISTER_RE = /(نسجل|نسجّل|تسجيل|سجّل|سجل|إنشاء حساب|انشاء حساب|حساب جديد|نولي حريف|نولي حرفي|ولّي حريف|نصبح حريف|حريف جديد|register|signup|sign up|inscription|inscrire|kayıt|kayit|registr|devenir artisan|compte artisan|hacerme artesano|registrarme como artesano|handwerker werden|diventare artigiano|tornar-me profissional|usta olmak)/i;
+function exactRegisterAnswer(language) {
+  const key = String(language || 'ar').slice(0, 2);
+  const free = EXACT_FREE_REGISTRATION[key] || EXACT_FREE_REGISTRATION.ar;
+  const found = EXACT_FOUND_WORK[key] || EXACT_FOUND_WORK.ar;
+  const steps = key === 'ar'
+    ? `التسجيل كحرفي أو مهني مجاني: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة. ٤) اختار مهنتك أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن». ${free} ${found}`
+    : `Registration is free: tap the registration button at the top, enter your name, phone, country, city and profession (or type any other profession), then submit. ${free} ${found}`;
+  return steps;
+}
 function answerAppQuestion(question, lang) {
+  if (EXACT_REGISTER_RE.test(String(question || ''))) return exactRegisterAnswer(lang);
+
   const q = String(question || '');
   if (!q.trim()) return null;
   const help = appHelpFor(lang);

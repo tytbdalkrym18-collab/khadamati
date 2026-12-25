@@ -932,9 +932,31 @@ function favoritesSection() {
 }
 
 /* ------------------------------------------------------------------ pages */
+function registrationStrip() {
+  const copy = {
+    ar: { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مجاني • الدفع الصغير مرة واحدة عند أول دخول فقط" },
+    fr: { pro: "Inscription pro", seller: "Inscription commerçant", customer: "Inscription client", emergency: "Urgences", note: "Inscription gratuite • petit paiement une seule fois à la première entrée" },
+    en: { pro: "Register as a pro", seller: "Register as a seller", customer: "Register as a customer", emergency: "Emergency", note: "Free registration • one small payment at first entry only" },
+  }[state.lang] || { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مجاني • الدفع الصغير مرة واحدة عند أول دخول فقط" };
+  return `
+  <section class="kh-reg-strip" aria-label="${copy.pro}">
+    <div class="kh-reg-strip-head">
+      <strong>${copy.pro} · ${copy.seller} · ${copy.customer}</strong>
+      <span>${copy.note}</span>
+    </div>
+    <div class="kh-reg-actions">
+      <button type="button" class="kh-reg-btn pro" data-kh-growth="pro"><span aria-hidden="true">🛠️</span><b>${copy.pro}</b><small>${state.lang === "ar" ? "أي مهنة، أي مدينة" : state.lang === "fr" ? "Tout métier" : "Any profession"}</small></button>
+      <button type="button" class="kh-reg-btn seller" data-kh-growth="seller"><span aria-hidden="true">🏪</span><b>${copy.seller}</b><small>${state.lang === "ar" ? "حانوت وسلع" : state.lang === "fr" ? "Boutique" : "Shop"}</small></button>
+      <button type="button" class="kh-reg-btn customer" data-kh-growth="customer"><span aria-hidden="true">🛒</span><b>${copy.customer}</b><small>${state.lang === "ar" ? "تسوّق واطلب" : state.lang === "fr" ? "Acheter" : "Shop & order"}</small></button>
+      <button type="button" class="kh-reg-btn emergency" data-kh-growth="emergency"><span aria-hidden="true">🚨</span><b>${copy.emergency}</b><small>${state.lang === "ar" ? "اتصال مباشر" : state.lang === "fr" ? "Appel direct" : "Tap to call"}</small></button>
+    </div>
+  </section>`;
+}
+
 function pageHome() {
   return `
   <main class="page container has-bottom-nav" dir="${t("dir")}">
+    ${registrationStrip()}
     <section class="hero">
       <div class="hero-copy">
         <span class="hero-eyebrow">${t("heroEyebrow")}</span>
@@ -977,6 +999,7 @@ function pageHome() {
 function pageServices() {
   return `
   <main class="page container has-bottom-nav" dir="${t("dir")}">
+    ${registrationStrip()}
     <div class="section-head" style="margin-top:0">
       <div><h2 class="section-title">${t("allWorkers")}</h2><p class="section-sub">${t("heroLead")}</p></div>
     </div>
@@ -2078,14 +2101,16 @@ async function submitBooking(e) {
   try {
     const created = await api("/bookings", { method: "POST", body: JSON.stringify(payload) });
     result.classList.remove("hidden");
-    result.innerHTML = `<div class="card" style="border-color:#bbf7d0;background:#f0fdf4">
-      <strong style="color:#166534">${ICON.check} ${t("bookingDone")}</strong>
+    const waiting = created.contactReleased === false;
+    result.innerHTML = `<div class="card" style="border-color:${waiting ? "#fde68a" : "#bbf7d0"};background:${waiting ? "#fffbeb" : "#f0fdf4"}">
+      <strong style="color:${waiting ? "#92400e" : "#166534"}">${ICON.check} ${waiting ? "وصل طلبك، وراح يتواصل معاك المهني" : t("bookingDone")}</strong>
       <p class="muted" style="margin:8px 0 0">${t("yourCode")}: <b>${escapeHtml(created.lookupCode || "")}</b></p>
+      ${waiting ? `<p class="muted" style="margin:8px 0 0;line-height:1.7">راح يتواصل معاك المهني لتأكيد الموعد. تقدر تختار مهني آخر إذا حبيت.</p><a class="btn-secondary" style="margin-top:10px;display:inline-flex" href="#/services">اختار مهني آخر</a>` : ""}
     </div>`;
     const cancelBox = document.getElementById("booking-cancel");
     if (cancelBox) cancelBox.classList.remove("hidden");
     showToast(t("bookingDone"));
-    speak(t("bookingDone"));
+    speak(waiting ? "وصل طلبك. راح يتواصل معاك المهني." : t("bookingDone"));
   } catch (err) {
     showToast(t("error"));
   }
@@ -2430,5 +2455,29 @@ async function boot() {
     });
   }
 }
+// Small, stable bridge for the growth/registration module. It exposes only
+// UI helpers, never admin secrets or auth internals.
+window.Khadamati = {
+  state,
+  loadWorkers,
+  render,
+  navigate,
+  showToast,
+  speak,
+  t,
+  refreshWorkers: async () => { await loadWorkers(); render(); },
+  setUser: (user) => {
+    state.user = user || null;
+    if (user) localStorage.setItem("khadamati.user", JSON.stringify(user));
+    else localStorage.removeItem("khadamati.user");
+    render();
+  },
+  setCountry: async (code) => {
+    state.countryCode = String(code || "DZ").toUpperCase();
+    localStorage.setItem("khadamati.country", state.countryCode);
+    await loadWorkers();
+    render();
+  },
+};
 window.addEventListener("beforeunload", stopSpeaking);
 boot();

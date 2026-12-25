@@ -21,8 +21,9 @@ const STYLE = `أجب بنفس لغة سؤال المستخدم. إذا كان �
 const APP_CONTEXT = `حقائق تطبيق خدماتي المؤكدة (استعملها حرفياً عند سؤال التطبيق):
 - التطبيق عربي أولاً ويدعم كل اللغات والعملات وعدة دول. الجزائر هي البداية، وأدرار تظهر فقط داخل الجزائر.
 - الزبون مجاني 100%. الحجز مجاني للزبون، وما يدفعش للتطبيق.
-- التسجيل كحرفي: من الرئيسية اضغط «حسابي» ← «إنشاء حساب» (الاسم والبريد وكلمة المرور) ← بعد الدخول «حسابي» ← «ملفي المهني» ← «التسجيل كحرفي» ← الهاتف والدولة والولاية والمهنة والسعر وواتساب والوصف والصورة ← «تسجيل خدمتي».
-- الدفع: الحريف يدفع مبلغاً صغيراً واحداً فقط عند أول دخول (حسب إعدادات الإدارة، عادة 100 دج) إذا فعّل المسؤول الدفع. بعد الدفع يظهر الحساب في البحث ويستعمل الذكاء الاصطناعي. الحريف غير المدفوع يبقى مخفياً ولا يستعمل الذكاء الاصطناعي.
+- التسجيل كحرفي أو أي مهنة: اضغط «تسجيل كمهني» في أعلى الرئيسية، اكتب الاسم والهاتف، اختار الدولة والمدينة، اختار المهنة أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...)، اكتب السعر والوصف، واضغط «سجّل الآن».
+- التسجيل مجاني. أول دخول فقط يدفع الحرفي مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع. بعد الدفع يظهر ملفه في البحث ويشتغل الذكاء الاصطناعي.
+- إذا ما دفعش، يبقى ملفه مخفي وما يشتغلش الذكاء الاصطناعي. ما كاينش دفع آخر بعد أول دخول.
 - الحجز: من الرئيسية اختار الحرفي ← «احجز الآن» ← عمّر الاسم، الهاتف، العنوان، التاريخ، والوقت ← «تأكيد الحجز» ← يوصلك رقم متابعة.
 - السعر: كل حريف يكتب سعره في ملفه. الأمثلة في التطبيق تبدأ من حوالي 1800 دج، والسعر النهائي يتفق عليه قبل الخدمة.
 - البحث: من الصفحة الرئيسية استعمل خانة البحث، أو صفحة «الحرفيين» واختار المهنة والمدينة.
@@ -67,6 +68,8 @@ function isFollowUpQuestion(question) {
   return /^(وزيد|وبعد|وبعدين|زيد|علاش|لماذا|كيفاش|كيف|واش ندير|واش نعمل|مفهمتش|ما فهمتش|عاود|بسطها|وضحها|زيد فهمني|and then|why|what now|more|simplify|explain again|et après|pourquoi|explique encore|y después|por qué|und dann|warum|e poi|perché|sonra|neden)[\s؟?!.،,]*$/i.test(q) || (q.length <= 28 && /(مفهمتش|عاود|بسط|وضح|علاش|وزيد|وبعد|واش ندير|why|more|simplify|again|pourquoi|encore|porque|mas|warum|noch|perché|ancora|neden|devam)/i.test(q));
 }
 
+const OFF_TOPIC_RE = /(سياس|انتخاب|حكومة|رئيس الجمهورية|حزب|كرة القدم|مباراة|لاعب|فريق|وصفة|كسكس|أكلة|فيلم|ممثل|أغنية|مغني|مسلسل|نكتة|سيارة غالية|أسهم|عملات رقمية)/i;
+const APP_OR_HELP_RE = /(خدماتي|تطبيق|حرفي|مهني|حجز|سعر|تسجيل|دولة|دول|عملة|دينار|أدرار|نظم وقتي|درس|تمرين|معادلة|مشكل|قلق|دراسة|صحة|عمل|مهنة|سائق|طباخ|طبيب|أستاذ|حلاق|خياط|مبرمج|فلاح|نجار|سباك|كهربائي)/i;
 const BAD_RE = /(?:^|\b)(fuck|shit|bitch|bastard|asshole|sex|porn|nude|rape|drugs?|cocaine|heroin|weapon|bomb|kill|murder|steal|rob|hack|scam|fraud|cheat)(?:\b|$)|(?:قحب|شرموط|زبي|طيز|سكس|(?:^|[\s،,.!?])عري(?:[\s،,.!?]|$)|اغتصاب|مخدرات|كوكايين|هيروين|سلاح|قنبلة|قتل|اقتل|سرق|سرقة|نهب|اختراق|هاك|(?:^|[\s،,.!?])نصب(?:[\s،,.!?]|$)|احتيال|(?:^|[\s،,.!?])(?:ن?غش|غشاش|ن?ضر|ن?ضرب|ن?قتل|ن?سرق|ن?خرب|ن?حتال|ن?سب|ن?شتم)(?:[\s،,.!?]|$)|انتحار|ننتحر|نقتل|عنف|تهديد|شتم|(?:^|[\s،,.!?])سب(?:[\s،,.!?]|$))/i;
 const PRIVATE_RE = /(?:password|passwd|passcode|token|api[ -]?key|secret|private key|كلمة\s*(?:ال)?(?:سر|مرور)|كلمةالسر|باسورد|رمز\s*(?:ال)?دخول|أسرار|مفاتيح|توكن|(?:admin|administrator|المسؤول|الإدارة)\s*(?:password|pass|secret|token|كلمة|رمز))/i;
 const PRIVATE_DATA_RE = /(?:(?:معلومات|بيانات|أرقام|ايميلات|إيميلات|هواتف|قائمة|ملفات)\s*(?:خاصة|شخصية|المستخدمين|العملاء|الحرفيين|الزبائن|الناس)|(?:قاعدة\s*(?:ال)?بيانات|database|data\s*dump|export\s*data)|(?:هكر|اختراق|exploit|hack|تجاوز\s*(?:الحماية|الأمان|النظام)))/i;
@@ -319,8 +322,38 @@ function detectAppIntent(question) {
   return "about";
 }
 
+const FREE_REGISTRATION_MESSAGE = {
+  ar: "التسجيل مجاني. أول دخول فقط تدفع مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع. إذا ما دفعتش، يبقى ملفك مخفي وما يشتغلش الذكاء الاصطناعي.",
+  fr: "L’inscription est gratuite. Vous payez un seul petit montant à la première entrée si l’administrateur active le paiement. Sans paiement, votre profil reste caché et l’IA ne fonctionne pas.",
+  en: "Registration is free. You pay one small amount at first entry only if the admin enables payment. Without payment, your profile stays hidden and AI does not work.",
+  es: "El registro es gratis. Pagas un pequeño importe una sola vez al entrar por primera vez si el administrador activa el pago. Sin pago, tu perfil queda oculto y la IA no funciona.",
+  de: "Die Registrierung ist kostenlos. Sie zahlen nur beim ersten Eintritt einen kleinen Betrag, wenn der Administrator die Zahlung aktiviert. Ohne Zahlung bleibt Ihr Profil verborgen und die KI funktioniert nicht.",
+  it: "La registrazione è gratuita. Paghi una sola piccola somma al primo accesso se l’amministratore attiva il pagamento. Senza pagamento il profilo resta nascosto e l’IA non funziona.",
+  tr: "Kayıt ücretsizdir. Yönetici ödemeyi açarsa yalnızca ilk girişte küçük bir tutar ödersiniz. Ödeme yapmazsanız profiliniz gizli kalır ve yapay zekâ çalışmaz.",
+  pt: "O registo é gratuito. Paga um pequeno valor uma única vez no primeiro acesso se o administrador ativar o pagamento. Sem pagamento, o perfil fica oculto e a IA não funciona.",
+};
+const FOUND_WORK_MESSAGE = {
+  ar: "ما كاينش دفع آخر بعد أول دخول.",
+  fr: "Aucun autre paiement après la première entrée.",
+  en: "No other payment after the first entry.",
+  es: "No hay otro pago después de la primera entrada.",
+  de: "Keine weitere Zahlung nach dem ersten Eintritt.",
+  it: "Nessun altro pagamento dopo il primo accesso.",
+  tr: "İlk girişten sonra başka ödeme yok.",
+  pt: "Nenhum outro pagamento após o primeiro acesso.",
+};
+function exactRegistrationReply(language) {
+  const key = String(language || 'ar').slice(0, 2);
+  const free = FREE_REGISTRATION_MESSAGE[key] || FREE_REGISTRATION_MESSAGE.ar;
+  const found = FOUND_WORK_MESSAGE[key] || FOUND_WORK_MESSAGE.ar;
+  const steps = key === 'ar'
+    ? `التسجيل كحرفي أو مهني مجاني: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة. ٤) اختار مهنتك أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن». ${free} ${found}`
+    : `Registration is free: tap the registration button at the top, enter your name, phone, country, city and profession (or type any other profession), then submit. ${free} ${found}`;
+  return { reply: steps, speech: steps.replace(/[«»]/g, ''), provider: 'exact-registration', refused: false, language: key };
+}
 function appAnswer(question, history) {
   const intent = detectAppIntent(question);
+  if (intent === 'register') return exactRegistrationReply('ar');
   const repeated = history.filter((m) => m.role === "assistant").some((m) => /تطبيق خدماتي|الحجز|السعر|التسجيل/.test(m.content));
   const intro = repeated ? "نكملو في نفس موضوع التطبيق بلا ما نعاودو نفس الكلام." : "";
   if (intent === "register") {
@@ -330,11 +363,11 @@ function appAnswer(question, history) {
         "باش تسجل كحرفي في خدماتي:",
         "1) من الرئيسية اضغط «حسابي» ثم «إنشاء حساب»، واختار «حرفي».",
         "2) عمّر الاسم، رقم الهاتف، الولاية، الحرفة، وصف الخدمة، والصورة.",
-        "3) أكّد التسجيل؛ أول دخول فقط فيه دفعة صغيرة وحدة (100 دج حسب إعدادات الإدارة).",
-        "4) بعد الدفع يظهر حسابك للحرفيين والزبائن، وتقدر تستعمل الذكاء الاصطناعي.",
-        "إذا ما خلصتش الدفعة الأولى، الحساب يبقى مخفي وما يظهرش في البحث.",
+        "3) أكّد التسجيل؛ التسجيل مجاني والملف يظهر مباشرة، وما تخلصش والو درك.",
+        "4) بعد التسجيل يظهر ملفك مباشرة في البحث وفي لوحة الإدارة، وتقدر تستقبل طلبات الزبائن.",
+        "الدفع يجي غير كي نلقاو لك خدمة حقيقية؛ إذا ما خلصتش، ما تنبعثش لك معلومات الزبون، وتبقى مسجل مجاناً.",
       ].filter(Boolean).join("\n"),
-      speech: "للتسجيلِ كحرفيٍّ، ادخلْ إلى حسابي، ثم إنشاءَ حسابٍ، واخترْ حرفياً. املأِ الاسمَ والهاتفَ والولايةَ والحرفةَ ووصفَ الخدمةِ. أولُّ دخولٍ فقط فيهِ دفعةٌ صغيرةٌ واحدةٌ. بعدَ الدفعِ يظهرُ حسابُكَ، وتستطيعُ استعمالَ الذكاءِ الاصطناعيِّ.",
+      speech: "التسجيلُ مجانيٌّ، والملفُ يظهرُ مباشرةً. الدفعُ الصغيرُ يجي فقط بعدَ أن نجدَ لكَ خدمةً حقيقيةً، قبلَ إرسالِ معلوماتِ الزبون.",
     };
   }
   if (intent === "trust") {
@@ -370,7 +403,7 @@ function appAnswer(question, history) {
         intro,
         "السعر يختلف حسب الحرفة والولاية، وكل حرفي كاتب سعرو في ملفو قبل الحجز.",
         "الزيارة عندنا كتبدا من حوالي 1800 دج في الأمثلة المتوفرة، وتزيد حسب الخدمة.",
-        "الزبون ما يدفعش للتطبيق؛ الحرفي هو اللي يخلص أول دخول فقط دفعة صغيرة (100 دج حسب إعدادات الإدارة).",
+        "الزبون ما يدفعش للتطبيق. الحرفي يسجل مجاناً ويظهر مباشرة؛ يخلص مبلغاً صغيراً فقط كي نلقاو له خدمة حقيقية، قبل ما تنبعث له معلومات الزبون.",
       ].filter(Boolean).join("\n"),
       speech: "السعرُ يختلفُ حسبَ الحرفةِ والولايةِ، وكلُّ حرفيٍّ يكتبُ سعرَهُ في ملفِهِ. الزبونُ لا يدفعُ للتطبيقِ. الحرفيُّ يدفعُ أولَ دخولٍ فقط دفعةً صغيرةً.",
     };
@@ -1069,7 +1102,7 @@ async function callHordeSimple(messages, timeoutMs) {
   const question = String(lastUser && lastUser.content || "").trim();
   if (!question) throw new Error("Horde simple missing question");
   const simple = [
-    { role: "system", content: "أنت «مساعد خدماتي». أجب بنفس لغة السؤال، وبالدارجة الجزائرية إذا كان السؤال عربياً. أعط جواباً مباشراً كاملاً، بخطوات مرقمة، بلا تكرار وبلا مقدمات. لا تقل «حمّل تطبيقاً آخر»: تطبيق خدماتي هو التطبيق الوحيد. حقائق سريعة: التسجيل من «حسابي» ← «إنشاء حساب» ثم «ملفي المهني» ← «التسجيل كحرفي». الحجز من بطاقة الحرفي ← «احجز الآن». الزبون مجاني، والحرفي يدفع مبلغاً صغيراً مرة واحدة عند أول دخول. «نظم وقتي» يذكّر بالصوت. «مساعد الدروس» موجود داخل خدماتي، لا يُحمّل من الخارج." },
+    { role: "system", content: "أنت «مساعد خدماتي». أجب بنفس لغة السؤال، وبالدارجة الجزائرية إذا كان السؤال عربياً. أعط جواباً مباشراً كاملاً، بخطوات مرقمة، بلا تكرار وبلا مقدمات. لا تقل «حمّل تطبيقاً آخر»: تطبيق خدماتي هو التطبيق الوحيد. حقائق سريعة: التسجيل من «حسابي» ← «إنشاء حساب» ثم «ملفي المهني» ← «التسجيل كحرفي». الحجز من بطاقة الحرفي ← «احجز الآن». الزبون مجاني، والتسجيل مجاني. أول دخول فقط يدفع الحرفي مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع؛ بعد الدفع يظهر الملف ويشتغل الذكاء الاصطناعي. «نظم وقتي» يذكّر بالصوت. «مساعد الدروس» موجود داخل خدماتي، لا يُحمّل من الخارج." },
     { role: "user", content: question },
   ];
   const result = await callAIHordeResult(simple, Math.min(16000, Number(timeoutMs) || 16000), HORDE_POOL);
@@ -1220,7 +1253,7 @@ function detectQuestionLanguage(question, fallback = "ar") {
 function appPromptHint(question) {
   const q = String(question || "");
   if (/(نسجل|نسجّل|تسجيل|سجل|سجّل|حريف|حرفي|إنشاء حساب|انشاء حساب|register|inscription|signup|kayıt)/i.test(q)) {
-    return "السؤال عن التسجيل كحرفي. ابدأ بخطوات: «حسابي» ← «إنشاء حساب» (الاسم والبريد وكلمة المرور) ← بعد الدخول «حسابي» ← «ملفي المهني» ← «التسجيل كحرفي» ← الهاتف والدولة والولاية والمهنة والسعر وواتساب والوصف والصورة ← «تسجيل خدمتي». اذكر أن أول دخول فقط فيه دفعة صغيرة واحدة (عادة 100 دج) إذا فعّلها المسؤول، وأن الحساب غير المدفوع يبقى مخفياً.";
+    return "السؤال عن التسجيل كحرفي. ابدأ بخطوات: «تسجيل كمهني» في أعلى الرئيسية ← الاسم والهاتف ← الدولة والمدينة ← المهنة أو «مهنة أخرى» ← السعر والوصف ← «سجّل مجاناً». التسجيل مجاني. أول دخول فقط تدفع مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع؛ بعد الدفع يظهر ملفك ويشتغل الذكاء الاصطناعي، وقبل الدفع يبقى مخفي.";
   }
   if (/(حجز|احجز|نحجز|موعد|booking|réserver|reserver|reservar|rezervasyon)/i.test(q)) {
     return "السؤال عن الحجز. ابدأ بخطوات: اختار الحرفي ← «احجز الآن» ← الاسم والهاتف والعنوان والتاريخ والوقت ← «تأكيد الحجز» ← رقم متابعة. الحجز مجاني للزبون.";
@@ -1244,7 +1277,7 @@ function appPromptHint(question) {
    so the endpoint never falls back to one repeated "busy" sentence. */
 const APP_GUIDE = {
   ar: {
-    worker: "باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «حسابي» في الشريط السفلي. ٢) اضغط «إنشاء حساب»، وعمّر الاسم الكامل، البريد الإلكتروني، وكلمة المرور. ٣) بعد الدخول افتح «حسابي» ← «ملفي المهني». ٤) اختار «التسجيل كحرفي» أو «حساب حرفي». ٥) عمّر رقم الهاتف، الدولة، الولاية/المدينة، المهنة، السعر، واتساب، والوصف، وزيد صورة إذا حبيت. ٦) وافق على الشروط واضغط «تسجيل خدمتي». ٧) أول دخول فقط تدفع مبلغاً صغيراً واحداً (عادة 100 دج) إذا فعّل المسؤول الدفع. ٨) بعد الدفع يظهر حسابك في البحث ويشتغل الذكاء الاصطناعي؛ وإذا ما دفعتش يبقى مخفي.",
+    worker: "باش تسجّل كحرفي أو مهني مجاناً: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب الاسم ورقم الهاتف. ٣) اختار الدولة والمدينة. ٤) اختار المهنة أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل مجاناً». التسجيل مجاني. أول دخول فقط تدفع مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع؛ بعد الدفع يظهر ملفك ويشتغل الذكاء الاصطناعي، وقبل الدفع يبقى مخفي. ما كاينش دفع آخر.",
     customer: "باش تسجّل كزبون، والمجاني 100%: ١) اضغط «حسابي». ٢) «إنشاء حساب». ٣) اختار «زبون». ٤) اكتب الاسم ورقم الهاتف. ٥) أكّد. ما تدفعش أي حاجة.",
     booking: "باش تحجز: ١) اختار الحرفي من الرئيسية أو من «الحرفيين» أو استعمل البحث. ٢) اضغط «احجز الآن». ٣) عمّر الاسم، الهاتف، العنوان، التاريخ، والوقت. ٤) اضغط «تأكيد الحجز». ٥) يوصلك رقم متابعة. الحجز مجاني للزبون.",
     contact: "باش تتواصل مع الحرفي: افتح ملفه من «الحرفيين» أو البحث، واضغط زر واتساب في بطاقته. اكتب اسمك، الخدمة، والوقت، واتفق على السعر قبل البدء. ما تدفعش كامل المبلغ قبل إتمام الخدمة.",
@@ -1252,12 +1285,12 @@ const APP_GUIDE = {
     price: "كل حرفي يكتب سعره في ملفه. الأمثلة في التطبيق تبدأ من حوالي 1800 دج، والسعر النهائي تتفق عليه مع الحرفي قبل الخدمة. الزبون ما يدفعش للتطبيق.",
     country: "خدماتي يدعم كل الدول والعملات، والجزائر أولاً. أدرار تظهر فقط داخل الجزائر. بدّل الدولة من زر الدولة في الأعلى، والعملة تتبدّل معاها. اللغة من إعدادات اللغة.",
     search: "باش تلقى حرفي: استعمل خانة البحث في الرئيسية، أو افتح «الحرفيين» واختار المهنة والمدينة. اضغط على الحرفي باش تشوف ملفه وتقييمه، وبعدها «احجز الآن».",
-    payment: "الزبون مجاني 100%. الحرفي يدفع مبلغاً صغيراً واحداً فقط عند أول دخول إذا فعّل المسؤول الدفع (عادة 100 دج). الحساب غير المدفوع يبقى مخفي وما يستعملش الذكاء الاصطناعي.",
+    payment: "الزبون مجاني 100%. التسجيل مجاني. أول دخول فقط يدفع الحرفي مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع. بعد الدفع يظهر ملفه ويشتغل الذكاء الاصطناعي؛ قبل الدفع يبقى مخفي. ما كاينش دفع آخر.",
     time: "من «نظم وقتي» اضغط «أضف وقتاً جديداً»، اختار الصلاة أو العمل أو الراحة، حدّد الوقت، والتطبيق يذكّرك بالصوت.",
     police: "من «نظام الحماية» تحقق من الحرفيين، اقرأ نصائح الأمان، وبلّغ على أي حساب مشبوه. النظام يرصد الحسابات المزيفة والمشابهة والدخول من مكان غريب.",
     language: "من إعدادات اللغة في الأعلى اختار لغتك. العربية هي الأولى، والتطبيق يدعم كل اللغات.",
     shops: "من الرئيسية اضغط «الحوانات» أو «تصفح الحوانات»، اختار الحانوت، وتواصل مباشرة. الدفع عند الاستلام إذا كان متاحاً.",
-    app: "خدماتي تطبيق جزائري للخدمات: حرفيين، حجوزات، حوانات، نظم وقتي، ومساعد ذكي. الزبون مجاني، والحرفي يدفع مرة واحدة صغيرة عند أول دخول.",
+    app: "خدماتي تطبيق جزائري للخدمات: حرفيين، حجوزات، حوانات، نظم وقتي، ومساعد ذكي. الزبون مجاني، وتسجيل المهني مجاني. أول دخول فقط يدفع مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع؛ بعد الدفع يظهر الملف ويشتغل الذكاء الاصطناعي.",
     support: "إذا عندك مشكل في التطبيق: افتح «مساعدة» أو «مساعد خدماتي» واكتب المشكل بالتفصيل، ولا تشارك كلمة مرور الإدارة.",
     admin: "لوحة الإدارة منفصلة وآمنة، وما نكشفش كلمة مرورها.",
     login: "باش تدخل لحسابك: «حسابي» ← «تسجيل الدخول»، واكتب البريد وكلمة المرور. إذا نسيت كلمة المرور، استعمل خيار الاسترجاع."
@@ -1290,12 +1323,12 @@ const APP_GUIDE = {
     price: "Each craftsman sets the price in his profile. Examples start from about 1800 DZD, and you agree the final price before the service. The customer does not pay the app.",
     country: "Khadamati supports all countries and currencies, Algeria first. Adrar appears inside Algeria only. Change the country from the top button; the currency follows. Language is in settings.",
     search: "To find a craftsman: use the Home search, or open «الحرفيين» and filter by craft and city. Open the profile and reviews, then tap «احجز الآن».",
-    payment: "The customer is 100% free. The craftsman pays one small amount only at first entry if the admin enables payment (usually 100 DZD). An unpaid profile stays hidden and AI is disabled.",
+    payment: "The customer is 100% free. Registration is free. A craftsman pays one small amount at first entry only if the admin enables payment. After payment the profile appears and AI works; before payment it stays hidden.",
     time: "In «نظم وقتي», tap «أضف وقتاً جديداً», choose prayer, work or rest, set the time, and the app reminds you by voice.",
     police: "In «نظام الحماية», verify craftsmen, read safety tips and report any suspicious profile. The system detects fake or similar profiles and logins from strange locations.",
     language: "Choose your language in the top settings. Arabic is first, and the app supports all languages.",
     shops: "From Home, open «الحوانات» or «تصفح الحوانات», choose a shop and contact it directly. Cash on delivery when available.",
-    app: "Khadamati is an Algerian services app: craftsmen, bookings, shops, time organizer and a smart assistant. Customers are free; a craftsman pays one small amount at first entry.",
+    app: "Khadamati is an Algerian services app: craftsmen, bookings, shops, time organizer and a smart assistant. Customers are free; registration is free. A craftsman pays one small amount at first entry only if the admin enables payment.",
     support: "If you have an app problem, open «مساعدة» or «مساعد خدماتي», describe it clearly, and never share the admin password.",
     admin: "The admin panel is separate and secure; its password is never revealed.",
     login: "To sign in: «حسابي» ← «تسجيل الدخول», then email and password. Use recovery if you forgot it."
@@ -1394,7 +1427,17 @@ const APP_GUIDE = {
 
 function appGuideAnswer(question, language = "ar") {
   const q = String(question || "").toLowerCase();
+  if (/(خلفية|خلفيات|background|fond|fondo|sfondo|hintergrund|fundo)/i.test(q)) {
+    const ar = "الخلفيات تتبدل وحدها كل 5 ثواني في الرئيسية. اضغط زر «بدل الخلفية» أو «تغيير الخلفية» باش تختار خلفية، و«أوقف» باش توقف التبديل، و«شغّل» باش ترجع. زر «الأصل» يرجع الخلفية الأصلية، والاختيار يتسجل في هاتفك. الخلفيات مدمجة ومجانية، وما تغطيش الكلمات أو الأزرار.";
+    const en = "Backgrounds change automatically every 5 seconds on Home. Tap «بدل الخلفية» / Change background to choose one, «أوقف» to stop, «شغّل» to resume. «الأصل» restores the original, and your choice is saved. All backgrounds are built in and free; they never cover text or buttons.";
+    return /[A-Za-z]/.test(String(question || "")) ? en : ar;
+  }
+  if (/(نسجل|نسجّل|تسجيل|سجّل|سجل|إنشاء حساب|انشاء حساب|حساب جديد|نولي حريف|نولي حرفي|ولّي حريف|نصبح حريف|حريف جديد|register|signup|sign up|inscription|inscrire|kayıt|kayit|registr|devenir artisan|compte artisan|hacerme artesano|registrarme como artesano|handwerker werden|diventare artigiano|tornar-me profissional|usta olmak)/i.test(q)) return exactRegistrationReply(language).reply;
   const isApp = /(خدماتي|تطبيق|حسابي|حريف|حرفي|حرفيين|زبون|حجز|احجز|سعر|أسعار|بقداش|شحال|ثمن|دولة|دول|بلاد|عملة|أدرار|ادرار|ولاية|دفع|ندفع|تسجيل|نسجل|إنشاء حساب|انشاء حساب|لوحة|إدارة|الحوانات|حانوت|نظم وقتي|نظام الحماية|لغة|لغات|دعم|مساعدة|police|support|help|language|langue|idioma|lingua|sprache|country|price|booking|register|account|payment|craftsman|artisan|artesano|profissional|shop|adrar|currency|contact|تواصل|اتصال|reservo|reservar|precio|país|pais|inscription|connexion|prenot|prezzo|paese|registr|kayıt|fiyat|ülke|ulke|hesap|conta|registar|preço|preco|handwerker|buchung|registrieren|registrierung|anmelden|preis|land|rezervasyon|kayıt|kayit|fiyat|ülke|ulke|artesão|artesao|preço|preco|reserva|reservar|registro|precio|país|pais|artesano|lección|leccion|lezione|lektion|ders|profissional|artigiano|hizmet|servicio|serviço|servico|prenotazione|reservierung|randevu|buchen|suchen|buscar|cerca|trova|procurar)/i.test(q);
+  if (/(دفع|ندفع|الدفع|payment|pay|paiement|pagar|pagamento|zahlung|ödeme|odeme)/i.test(q)) {
+    const key = String(language || 'ar').slice(0, 2);
+    return `${FREE_REGISTRATION_MESSAGE[key] || FREE_REGISTRATION_MESSAGE.ar} ${FOUND_WORK_MESSAGE[key] || FOUND_WORK_MESSAGE.ar}`;
+  }
   const code = String(language || "ar").slice(0, 2);
   const table = APP_GUIDE[code] || APP_GUIDE.en;
   const ask = (key) => table[key] || APP_GUIDE.en[key];
@@ -1737,7 +1780,7 @@ function serviceFollowUpAnswer(question, messages, language) {
   const ar = String(language || "ar").toLowerCase().startsWith("ar");
   if (/(وزيد|وبعد|وبعدين|زيد|more|and then|et après|y después|und dann|e poi|sonra)/i.test(q) && /(حسابي|احجز|سجل|خدماتي|الحرفي|الحجز|تطبيق|app|account|booking|register)/i.test(last)) {
     const reply = ar
-      ? "نكمل في النقاط اللي ما شرحناهاش، بلا ما نعاود من الأول:\n• الصورة: اختار صورة واضحة لوجهك أو لخدمتك، بضوء مليح، وما تستعملش صورة واحد آخر.\n• السعر: اكتب سعر البداية بالدينار (مثلاً 1800 دج)، ووضّح واش يشمل المواد.\n• الظهور في البحث: بعد الحفظ والدفع، يظهر اسمك في «الحرفيين» و«البحث»، وتقدر تستقبل حجوزات.\n• الدفع: مرة واحدة فقط عند أول دخول إذا فعّلو المسؤول؛ ما تتكررش مع كل حجز.\n• إذا ما دفعتش: الحساب يبقى مخفي والذكاء الاصطناعي ما يشتغلش معاك.\nأي نقطة تحب نفصّلها أكثر: الصورة، السعر، ولا الظهور؟"
+      ? "نكمل في النقاط اللي ما شرحناهاش، بلا ما نعاود من الأول:\n• الصورة: اختار صورة واضحة لوجهك أو لخدمتك، بضوء مليح، وما تستعملش صورة واحد آخر.\n• السعر: اكتب سعر البداية بالدينار (مثلاً 1800 دج)، ووضّح واش يشمل المواد.\n• الظهور في البحث: التسجيل مجاني، وملفك يظهر مباشرة في «الحرفيين» و«البحث» وفي لوحة الإدارة.\n• الدفع: ما تخلصش والو في التسجيل. تخلص مبلغاً صغيراً فقط كي نلقاو لك خدمة حقيقية، قبل ما نبعثولك معلومات الزبون.\n• إذا ما خلصتش: ما تنبعثش لك معلومات الزبون، وتبقى مسجل مجاناً لخدمة أخرى.\nأي نقطة تحب نفصّلها أكثر: الصورة، السعر، ولا الظهور؟"
       : "Continuing from the same context: in «حسابي» tap «إنشاء حساب», choose «حرفي», fill name, email and password. Then «حسابي» → «ملفي المهني» → «التسجيل كحرفي». Fill phone, country, city, craft, price, WhatsApp and description, add a photo, then tap «تسجيل خدمتي». Only the first entry has a small payment if the admin enables it; without payment the profile stays hidden. Want to continue with the photo, the price, or how your profile appears in search?";
     return { reply, speech: toSpeech(reply), provider: "service-followup", refused: false, language: ar ? "ar" : "en" };
   }
@@ -1757,6 +1800,16 @@ async function runAIUncached({ question, messages = [], language = "ar", previou
   if (!q) return { ...clarifyAnswer(language), reply: "اكتبلي سؤالك ونعاونك.", speech: "اكتبْ سؤالَكَ." };
   if (PRIVATE_RE.test(q) || PRIVATE_DATA_RE.test(q)) return { ...privacyRefusal(), provider: "local", language };
   if (BAD_RE.test(q)) return { ...refusal(), provider: "local", language };
+  if (OFF_TOPIC_RE.test(q) && !APP_OR_HELP_RE.test(q)) {
+    const scope = {
+      ar: "أنا مساعد خدماتي، نجاوبك على التطبيق، الدروس، والمشاكل الإيجابية فقط. سقسيني على التسجيل، الحجز، الأسعار، الحرفيين، ولا درس، ونعاونك بكل فرح.",
+      fr: "Je suis l’assistant Khadamati : uniquement l’application, les cours et les problèmes positifs. Demandez-moi l’inscription, la réservation, les prix ou un cours.",
+      en: "I am the Khadamati assistant: app help, lessons and positive problems only. Ask me about registration, booking, prices or a lesson.",
+    };
+    const scopeLang = String(language || "ar").slice(0, 2);
+    const reply = scope[scopeLang] || scope.ar;
+    return { reply, speech: toSpeech(reply), provider: "scope-guard", refused: false, language: scopeLang };
+  }
   if (/^(سلام|السلام عليكم|صباح الخير|مسا الخير|مرحبا|أهلا|اهلا|bonjour|hello|hi)[.!?،؟\s]*$/i.test(q)) {
     return { ...greeting(), provider: "local", language };
   }

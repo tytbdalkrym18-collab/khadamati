@@ -521,7 +521,10 @@
     }
     const main = document.querySelector("main");
     if (!main) return;
-    if (existing && existing.dataset.lang === lang()) return;
+    if (existing && existing.dataset.lang === lang()) {
+      if (main.firstElementChild !== existing) main.prepend(existing);
+      return;
+    }
     existing?.remove();
     const copy = ASSISTANT_COPY[lang()] || ASSISTANT_COPY.ar;
     const section = document.createElement("section");

@@ -13,6 +13,10 @@
     customer: "khadamati.shop-customer.v1",
     cart: "khadamati.shop-cart.v1"
   };
+  let feeStatus = { smallFeeEnabled: false, smallFeeDzd: 100, paymentMethod: "BaridiMob / CCP" };
+  fetch("/api/growth/fee").then(function (r) { return r.json(); }).then(function (data) {
+    if (data) feeStatus = Object.assign(feeStatus, data);
+  }).catch(function () {});
   const state = {
     routeKey: "",
     search: "",
@@ -63,6 +67,27 @@
   function getOrders() { const list = read(KEYS.orders, []); return Array.isArray(list) ? list : []; }
   function getCart() { const list = read(KEYS.cart, []); return Array.isArray(list) ? list.filter(function (item) { return item && item.id && Number(item.quantity) > 0; }) : []; }
   function saveCart(list) { write(KEYS.cart, Array.isArray(list) ? list : []); }
+  function orderPaymentFields() {
+    return { paymentRequired: false, paymentStatus: "not_required", customerVisible: true, feeDzd: 0, paymentMethod: feeStatus.paymentMethod || "BaridiMob / CCP" };
+  }
+  function syncSellerOrders(shop) {
+    const session = getSession();
+    if (!session || session.shopId !== shop.id || state.syncingOrders) return;
+    state.syncingOrders = true;
+    api("/api/shops/" + encodeURIComponent(shop.id) + "/orders", { headers: { "X-Shop-Token": session.token } }).then(function (data) {
+      const remote = data && Array.isArray(data.orders) ? data.orders : [];
+      if (!remote.length) return;
+      const current = getOrders();
+      let changed = false;
+      remote.forEach(function (order) {
+        const index = current.findIndex(function (item) { return String(item.id) === String(order.id); });
+        if (index >= 0) {
+          if (order.customerVisible !== current[index].customerVisible || order.paymentStatus !== current[index].paymentStatus) { current[index] = Object.assign({}, current[index], order); changed = true; }
+        } else { current.unshift(order); changed = true; }
+      });
+      if (changed) { saveOrders(current); requestRender(); }
+    }).catch(function () {}).then(function () { state.syncingOrders = false; });
+  }
   function cartCount() { return getCart().reduce(function (sum, item) { return sum + Number(item.quantity || 0); }, 0); }
   function addToCart(product) {
     const cart = getCart();
@@ -574,6 +599,7 @@
       '<p class="khs-error" data-khs-error hidden></p><div class="khs-two"><button class="khs-btn khs-btn-primary" type="submit">حفظ السلعة</button><button class="khs-btn khs-btn-ghost" type="button" data-khs-action="cancel-seller">إلغاء</button></div></form></div></div>';
   }
   function renderDashboard(shop) {
+    syncSellerOrders(shop);
     const products = productsFor(shop.id);
     const soldOut = products.filter(function (p) { return p.soldOut || Number(p.quantity) < 1; }).length;
     const orders = getOrders().filter(function (o) { return o.shopId === shop.id; });
@@ -594,7 +620,13 @@
     return '<article class="khs-product-row"><div class="khs-row-thumb">' + (product.image ? '<img src="' + esc(product.image) + '" alt="">' : esc(productEmoji(product))) + '</div><div class="khs-row-copy"><strong>' + esc(product.name) + '</strong><small>' + money(product.price) + ' · ' + esc(product.category) + ' · ' + (sold ? "كملت" : "الكمية: " + Number(product.quantity)) + '</small></div><div class="khs-row-actions"><button type="button" class="khs-btn khs-btn-ghost" data-khs-action="edit-product" data-id="' + esc(product.id) + '">تعديل</button><button type="button" class="khs-btn khs-btn-soft" data-khs-action="toggle-soldout" data-id="' + esc(product.id) + '">' + (sold ? "رجع متوفر" : "كملت") + '</button><button type="button" class="khs-btn khs-btn-danger" data-khs-action="delete-product" data-id="' + esc(product.id) + '">حذف</button></div></article>';
   }
   function orderCard(order) {
-    return '<article class="khs-order-card"><div class="khs-order-head"><strong>' + esc(order.productName || "طلب") + ' · ' + Number(order.quantity || 1) + ' قطعة</strong><span class="khs-tag ' + (order.status === "done" ? "green" : "orange") + '">' + (order.status === "done" ? "تم" : "جديد") + '</span></div><p>👤 ' + esc(order.customerName) + ' · 📞 ' + esc(order.phone) + '<br>📍 ' + esc(order.wilaya) + (order.note ? '<br>📝 ' + esc(order.note) : '') + '</p><div class="khs-row-actions" style="justify-content:flex-start;margin-top:6px"><a class="khs-btn khs-btn-ghost" href="' + telHref(order.phone) + '">اتصال</a><a class="khs-btn khs-btn-green" href="' + waHref(order.phone, "سلام، بخصوص طلبك: " + (order.productName || "")) + '" target="_blank" rel="noopener">واتساب</a>' + (order.status === "done" ? '' : '<button type="button" class="khs-btn khs-btn-soft" data-khs-action="mark-order" data-id="' + esc(order.id) + '">تم</button>') + '</div></article>';
+    const hidden = Boolean(order.paymentRequired && !order.customerVisible);
+    const status = String(order.paymentStatus || "");
+    const pill = hidden ? (status === "pending" ? '<span class="khs-tag orange">إثبات بانتظار التأكيد</span>' : '<span class="khs-tag orange">الزبون مخفي</span>') : '';
+    const contact = hidden
+      ? '<p>👤 الزبون مخفي · 📞 الرقم مخفي<br>🔒 باش يظهر لك الزبون ورقمه، أرسل إثبات الدفع الصغير. إذا ما خلصتش، ما تنبعثش لك معلوماته.</p><div class="khs-row-actions" style="justify-content:flex-start;margin-top:6px">' + (status === "pending" ? '<span class="khs-tag orange">بانتظار تأكيد المسؤول</span>' : '<button type="button" class="khs-btn khs-btn-primary" data-khs-action="pay-order" data-id="' + esc(order.id) + '">أرسل إثبات الدفع</button>') + '</div>'
+      : '<p>👤 ' + esc(order.customerName) + ' · 📞 ' + esc(order.phone) + '<br>📍 ' + esc(order.wilaya) + (order.note ? '<br>📝 ' + esc(order.note) : '') + '</p><div class="khs-row-actions" style="justify-content:flex-start;margin-top:6px"><a class="khs-btn khs-btn-ghost" href="' + telHref(order.phone) + '">اتصال</a><a class="khs-btn khs-btn-green" href="' + waHref(order.phone, "سلام، بخصوص طلبك: " + (order.productName || "")) + '" target="_blank" rel="noopener">واتساب</a>' + (order.status === "done" ? '' : '<button type="button" class="khs-btn khs-btn-soft" data-khs-action="mark-order" data-id="' + esc(order.id) + '">تم</button>') + '</div>';
+    return '<article class="khs-order-card"><div class="khs-order-head"><strong>' + esc(order.productName || "طلب") + ' · ' + Number(order.quantity || 1) + ' قطعة</strong><span class="khs-tag ' + (order.status === "done" ? "green" : "orange") + '">' + (order.status === "done" ? "تم" : "جديد") + '</span>' + pill + '</div>' + contact + '</article>';
   }
 
   function onClick(event) {
@@ -673,6 +705,17 @@
     if (action === "edit-shop") { event.preventDefault(); const shop = ownedShop(); if (!shop) return; state.logoDraft = shop.logo || ""; state.sellerView = "shop"; requestRender(); return; }
     if (action === "cancel-seller") { event.preventDefault(); state.sellerView = "dashboard"; state.editingProduct = ""; state.productImage = ""; state.logoDraft = ""; requestRender(); return; }
     if (action === "logout") { event.preventDefault(); state.confirm = { type: "logout" }; requestRender(); return; }
+    if (action === "pay-order") {
+      event.preventDefault();
+      const shop = ownedShop();
+      const session = getSession();
+      const order = getOrders().find(function (o) { return String(o.id) === String(id); });
+      if (!shop || !session || !order || order.shopId !== shop.id) { toast("ما عندكش صلاحية.", "error"); return; }
+      if (window.KhGrowth && window.KhGrowth.openPayment) {
+        window.KhGrowth.openPayment({ shopId: shop.id, orderId: order.id, token: session.token, amount: order.feeDzd || feeStatus.smallFeeDzd, paymentMethod: order.paymentMethod || feeStatus.paymentMethod });
+      } else { toast("تعذّر فتح صفحة الدفع. عاود تحميل الصفحة.", "error"); }
+      return;
+    }
     if (action === "mark-order") {
       event.preventDefault();
       const shop = ownedShop();
@@ -797,7 +840,7 @@
         const order = {
           id: newId("order"), shopId: line.shop.id, productId: product.id, productName: product.name,
           customerName: customerName, phone: phone, wilaya: wilaya, quantity: quantity,
-          note: String(data.note || "").trim(), status: "new", createdAt: new Date().toISOString()
+          note: String(data.note || "").trim(), status: "new", ...orderPaymentFields(), createdAt: new Date().toISOString()
         };
         created.push(order);
         product.quantity = Math.max(0, Number(product.quantity) - quantity);
@@ -829,7 +872,7 @@
       const order = {
         id: newId("order"), shopId: shop.id, productId: product.id, productName: product.name,
         customerName: customerName, phone: phone, wilaya: wilaya, quantity: quantity,
-        note: String(data.note || "").trim(), status: "new", createdAt: new Date().toISOString()
+        note: String(data.note || "").trim(), status: "new", ...orderPaymentFields(), createdAt: new Date().toISOString()
       };
       saveOrders([order].concat(getOrders()));
       product.quantity = Math.max(0, Number(product.quantity) - quantity);
