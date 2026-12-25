@@ -641,11 +641,3 @@ html { scroll-padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
   .kh-bg-pill, .kh-bg-auto-mini { min-height: 32px !important; }
 }
 
-/* Keep short assistant voice labels on one line on small phones. */
-[data-kh-uc-speak],
-[data-kh-voice-replay],
-[data-kh-voice-stop] {
-  white-space: nowrap !important;
-  flex: 0 0 auto;
-  max-width: calc(100vw - 96px);
-}
