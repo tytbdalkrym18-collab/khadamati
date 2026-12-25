@@ -22,8 +22,8 @@ const APP_CONTEXT = `حقائق تطبيق خدماتي المؤكدة (استع
 - التطبيق عربي أولاً ويدعم كل اللغات والعملات وعدة دول. الجزائر هي البداية، وأدرار تظهر فقط داخل الجزائر.
 - الزبون مجاني 100%. الحجز مجاني للزبون، وما يدفعش للتطبيق.
 - التسجيل كحرفي أو أي مهنة: اضغط «تسجيل كمهني» في أعلى الرئيسية، اكتب الاسم والهاتف، اختار الدولة والمدينة، اختار المهنة أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...)، اكتب السعر والوصف، واضغط «سجّل الآن».
-- التسجيل مجاني. أول دخول فقط يدفع الحرفي مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع. بعد الدفع يظهر ملفه في البحث ويشتغل الذكاء الاصطناعي.
-- إذا ما دفعش، يبقى ملفه مخفي وما يشتغلش الذكاء الاصطناعي. ما كاينش دفع آخر بعد أول دخول.
+- التسجيل مجاني وملف الحرفي يبان مباشرة في البحث، والذكاء الاصطناعي يشتغل معاه من أول يوم. ما كاينش دفع عند التسجيل.
+- الدفع الصغير مرة واحدة فقط عند أول خدمة حقيقية، قبل ما تنبعث له معلومات الزبون.
 - الحجز: من الرئيسية اختار الحرفي ← «احجز الآن» ← عمّر الاسم، الهاتف، العنوان، التاريخ، والوقت ← «تأكيد الحجز» ← يوصلك رقم متابعة.
 - السعر: كل حريف يكتب سعره في ملفه. الأمثلة في التطبيق تبدأ من حوالي 1800 دج، والسعر النهائي يتفق عليه قبل الخدمة.
 - البحث: من الصفحة الرئيسية استعمل خانة البحث، أو صفحة «الحرفيين» واختار المهنة والمدينة.
@@ -323,32 +323,31 @@ function detectAppIntent(question) {
 }
 
 const FREE_REGISTRATION_MESSAGE = {
-  ar: "التسجيل مجاني. أول دخول فقط تدفع مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع. إذا ما دفعتش، يبقى ملفك مخفي وما يشتغلش الذكاء الاصطناعي.",
-  fr: "L’inscription est gratuite. Vous payez un seul petit montant à la première entrée si l’administrateur active le paiement. Sans paiement, votre profil reste caché et l’IA ne fonctionne pas.",
-  en: "Registration is free. You pay one small amount at first entry only if the admin enables payment. Without payment, your profile stays hidden and AI does not work.",
-  es: "El registro es gratis. Pagas un pequeño importe una sola vez al entrar por primera vez si el administrador activa el pago. Sin pago, tu perfil queda oculto y la IA no funciona.",
-  de: "Die Registrierung ist kostenlos. Sie zahlen nur beim ersten Eintritt einen kleinen Betrag, wenn der Administrator die Zahlung aktiviert. Ohne Zahlung bleibt Ihr Profil verborgen und die KI funktioniert nicht.",
-  it: "La registrazione è gratuita. Paghi una sola piccola somma al primo accesso se l’amministratore attiva il pagamento. Senza pagamento il profilo resta nascosto e l’IA non funziona.",
-  tr: "Kayıt ücretsizdir. Yönetici ödemeyi açarsa yalnızca ilk girişte küçük bir tutar ödersiniz. Ödeme yapmazsanız profiliniz gizli kalır ve yapay zekâ çalışmaz.",
-  pt: "O registo é gratuito. Paga um pequeno valor uma única vez no primeiro acesso se o administrador ativar o pagamento. Sem pagamento, o perfil fica oculto e a IA não funciona.",
+  ar: "التسجيل مجاني وملفك يبان مباشرة في البحث. ما تخلص والو عند التسجيل. الدفع الصغير يجي فقط كي نلقاو لك خدمة حقيقية، وقبل ما نعطيك معلومات الزبون.",
+  fr: "L’inscription est gratuite et votre profil apparaît immédiatement. Vous ne payez rien à l’inscription. Le petit paiement n’est demandé que lorsqu’une vraie mission est trouvée, avant de transmettre les coordonnées du client.",
+  en: "Registration is free and your profile appears immediately. You pay nothing at registration. The small fee is due only when we find you a real job, before customer contact is released.",
+  es: "El registro es gratis y tu perfil aparece inmediatamente. No pagas nada al registrarte. El pequeño pago solo se pide cuando encontramos un trabajo real, antes de entregar los datos del cliente.",
+  de: "Die Registrierung ist kostenlos und Ihr Profil erscheint sofort. Bei der Registrierung zahlen Sie nichts. Die kleine Gebühr wird erst fällig, wenn wir eine echte Arbeit finden, bevor Kundendaten freigegeben werden.",
+  it: "La registrazione è gratuita e il profilo appare subito. Non paghi nulla alla registrazione. Il piccolo pagamento è richiesto solo quando troviamo un lavoro reale, prima di consegnare i dati del cliente.",
+  tr: "Kayıt ücretsizdir ve profiliniz hemen görünür. Kayıtta hiçbir şey ödemezsiniz. Küçük ücret yalnızca gerçek bir iş bulunduğunda, müşteri bilgileri verilmeden önce istenir.",
+  pt: "O registo é gratuito e o perfil aparece imediatamente. Não paga nada no registo. O pequeno pagamento só é pedido quando encontramos um trabalho real, antes de entregar os dados do cliente.",
 };
 const FOUND_WORK_MESSAGE = {
-  ar: "ما كاينش دفع آخر بعد أول دخول.",
-  fr: "Aucun autre paiement après la première entrée.",
-  en: "No other payment after the first entry.",
-  es: "No hay otro pago después de la primera entrada.",
-  de: "Keine weitere Zahlung nach dem ersten Eintritt.",
-  it: "Nessun altro pagamento dopo il primo accesso.",
-  tr: "İlk girişten sonra başka ödeme yok.",
-  pt: "Nenhum outro pagamento após o primeiro acesso.",
+  ar: "الدفع الصغير مرة واحدة فقط عند أول خدمة حقيقية.",
+  fr: "Le petit paiement se fait une seule fois, à la première mission réelle.",
+  en: "One small fee only when the first real job is found.",
+  es: "Un pequeño pago único cuando se encuentra el primer trabajo real.",
+  de: "Eine kleine Gebühr nur einmal, wenn die erste echte Arbeit gefunden wird.",
+  it: "Un piccolo pagamento una sola volta, quando si trova il primo lavoro reale.",
+  tr: "Küçük ücret yalnızca ilk gerçek iş bulunduğunda bir kez alınır.",
+  pt: "Um pequeno pagamento único quando o primeiro trabalho real é encontrado.",
 };
 function exactRegistrationReply(language) {
   const key = String(language || 'ar').slice(0, 2);
   const free = FREE_REGISTRATION_MESSAGE[key] || FREE_REGISTRATION_MESSAGE.ar;
-  const found = FOUND_WORK_MESSAGE[key] || FOUND_WORK_MESSAGE.ar;
   const steps = key === 'ar'
-    ? `التسجيل كحرفي أو مهني مجاني: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة. ٤) اختار مهنتك أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن». ${free} ${found}`
-    : `Registration is free: tap the registration button at the top, enter your name, phone, country, city and profession (or type any other profession), then submit. ${free} ${found}`;
+    ? `التسجيل كحرفي أو مهني مجاني: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة. ٤) اختار مهنتك أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن». ${free}`
+    : `Registration is free: tap the registration button at the top, enter your name, phone, country, city and profession (or type any other profession), then submit. ${free}`;
   return { reply: steps, speech: steps.replace(/[«»]/g, ''), provider: 'exact-registration', refused: false, language: key };
 }
 function appAnswer(question, history) {
@@ -1102,7 +1101,7 @@ async function callHordeSimple(messages, timeoutMs) {
   const question = String(lastUser && lastUser.content || "").trim();
   if (!question) throw new Error("Horde simple missing question");
   const simple = [
-    { role: "system", content: "أنت «مساعد خدماتي». أجب بنفس لغة السؤال، وبالدارجة الجزائرية إذا كان السؤال عربياً. أعط جواباً مباشراً كاملاً، بخطوات مرقمة، بلا تكرار وبلا مقدمات. لا تقل «حمّل تطبيقاً آخر»: تطبيق خدماتي هو التطبيق الوحيد. حقائق سريعة: التسجيل من «حسابي» ← «إنشاء حساب» ثم «ملفي المهني» ← «التسجيل كحرفي». الحجز من بطاقة الحرفي ← «احجز الآن». الزبون مجاني، والتسجيل مجاني. أول دخول فقط يدفع الحرفي مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع؛ بعد الدفع يظهر الملف ويشتغل الذكاء الاصطناعي. «نظم وقتي» يذكّر بالصوت. «مساعد الدروس» موجود داخل خدماتي، لا يُحمّل من الخارج." },
+    { role: "system", content: "أنت «مساعد خدماتي». أجب بنفس لغة السؤال، وبالدارجة الجزائرية إذا كان السؤال عربياً. أعط جواباً مباشراً كاملاً، بخطوات مرقمة، بلا تكرار وبلا مقدمات. لا تقل «حمّل تطبيقاً آخر»: تطبيق خدماتي هو التطبيق الوحيد. حقائق سريعة: التسجيل من «حسابي» ← «إنشاء حساب» ثم «ملفي المهني» ← «التسجيل كحرفي». الحجز من بطاقة الحرفي ← «احجز الآن». الزبون مجاني، والتسجيل مجاني وملف الحرفي يبان مباشرة. الدفع الصغير فقط كي نلقاو له خدمة حقيقية. «نظم وقتي» يذكّر بالصوت. «مساعد الدروس» موجود داخل خدماتي، لا يُحمّل من الخارج." },
     { role: "user", content: question },
   ];
   const result = await callAIHordeResult(simple, Math.min(16000, Number(timeoutMs) || 16000), HORDE_POOL);
@@ -1253,7 +1252,7 @@ function detectQuestionLanguage(question, fallback = "ar") {
 function appPromptHint(question) {
   const q = String(question || "");
   if (/(نسجل|نسجّل|تسجيل|سجل|سجّل|حريف|حرفي|إنشاء حساب|انشاء حساب|register|inscription|signup|kayıt)/i.test(q)) {
-    return "السؤال عن التسجيل كحرفي. ابدأ بخطوات: «تسجيل كمهني» في أعلى الرئيسية ← الاسم والهاتف ← الدولة والمدينة ← المهنة أو «مهنة أخرى» ← السعر والوصف ← «سجّل مجاناً». التسجيل مجاني. أول دخول فقط تدفع مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع؛ بعد الدفع يظهر ملفك ويشتغل الذكاء الاصطناعي، وقبل الدفع يبقى مخفي.";
+    return "السؤال عن التسجيل كحرفي. ابدأ بخطوات: «تسجيل كمهني» في أعلى الرئيسية ← الاسم والهاتف ← الدولة والمدينة ← المهنة أو «مهنة أخرى» ← السعر والوصف ← «سجّل مجاناً». التسجيل مجاني وملفك يبان مباشرة. الدفع الصغير فقط كي نلقاو لك خدمة حقيقية، قبل ما تنبعث لك معلومات الزبون.";
   }
   if (/(حجز|احجز|نحجز|موعد|booking|réserver|reserver|reservar|rezervasyon)/i.test(q)) {
     return "السؤال عن الحجز. ابدأ بخطوات: اختار الحرفي ← «احجز الآن» ← الاسم والهاتف والعنوان والتاريخ والوقت ← «تأكيد الحجز» ← رقم متابعة. الحجز مجاني للزبون.";
@@ -1263,6 +1262,9 @@ function appPromptHint(question) {
   }
   if (/(دولة|دول|بلاد|ولاية|أدرار|ادرار|country|pays|país|pais|land|ülke|ulke)/i.test(q)) {
     return "السؤال عن الدول. وضّح أن التطبيق يدعم عدة دول وعملات، الجزائر أولاً، وأن أدرار تظهر فقط داخل الجزائر. تغيير الدولة من زر الدولة في الأعلى.";
+  }
+  if (/(حساب|account|compte|cuenta|hesap|conta)/i.test(q) && /(مشكل|مشكلة|problem|problème|problema|sorun|نسيت|forgot|oublie|olvid|dimentic|vergessen|unutt|محظور|bloqu|دخول|login)/i.test(q)) {
+    return "السؤال عن مشكل في الحساب. اشرح: «حسابي» ← «تسجيل الدخول»، واستعمل استرجاع كلمة المرور، ولا تطلب كلمة مرور الإدارة. إذا استمر المشكل، وجّهه لـ «مساعد خدماتي» أو الدعم.";
   }
   if (/(مشكل|مشكلة|حزين|قلق|ضغط|تعب|problem|sad|stress|anxious)/i.test(q)) {
     return "السؤال عن مشكل إيجابي. اسمع أولاً، ثم اقترح خطوة صغيرة واحدة، ووجّهه لمختص إذا كان الخطر أو الألم كبيراً. لا تعطي تشخيصاً طبياً.";
@@ -1277,7 +1279,7 @@ function appPromptHint(question) {
    so the endpoint never falls back to one repeated "busy" sentence. */
 const APP_GUIDE = {
   ar: {
-    worker: "باش تسجّل كحرفي أو مهني مجاناً: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب الاسم ورقم الهاتف. ٣) اختار الدولة والمدينة. ٤) اختار المهنة أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل مجاناً». التسجيل مجاني. أول دخول فقط تدفع مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع؛ بعد الدفع يظهر ملفك ويشتغل الذكاء الاصطناعي، وقبل الدفع يبقى مخفي. ما كاينش دفع آخر.",
+    worker: "باش تسجّل كحرفي أو مهني مجاناً: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب الاسم ورقم الهاتف. ٣) اختار الدولة والمدينة. ٤) اختار المهنة أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل مجاناً». التسجيل مجاني وملفك يبان مباشرة. الدفع الصغير فقط كي نلقاو لك خدمة حقيقية، قبل ما تنبعث لك معلومات الزبون. ما كاينش دفع آخر.",
     customer: "باش تسجّل كزبون، والمجاني 100%: ١) اضغط «حسابي». ٢) «إنشاء حساب». ٣) اختار «زبون». ٤) اكتب الاسم ورقم الهاتف. ٥) أكّد. ما تدفعش أي حاجة.",
     booking: "باش تحجز: ١) اختار الحرفي من الرئيسية أو من «الحرفيين» أو استعمل البحث. ٢) اضغط «احجز الآن». ٣) عمّر الاسم، الهاتف، العنوان، التاريخ، والوقت. ٤) اضغط «تأكيد الحجز». ٥) يوصلك رقم متابعة. الحجز مجاني للزبون.",
     contact: "باش تتواصل مع الحرفي: افتح ملفه من «الحرفيين» أو البحث، واضغط زر واتساب في بطاقته. اكتب اسمك، الخدمة، والوقت، واتفق على السعر قبل البدء. ما تدفعش كامل المبلغ قبل إتمام الخدمة.",
@@ -1285,18 +1287,18 @@ const APP_GUIDE = {
     price: "كل حرفي يكتب سعره في ملفه. الأمثلة في التطبيق تبدأ من حوالي 1800 دج، والسعر النهائي تتفق عليه مع الحرفي قبل الخدمة. الزبون ما يدفعش للتطبيق.",
     country: "خدماتي يدعم كل الدول والعملات، والجزائر أولاً. أدرار تظهر فقط داخل الجزائر. بدّل الدولة من زر الدولة في الأعلى، والعملة تتبدّل معاها. اللغة من إعدادات اللغة.",
     search: "باش تلقى حرفي: استعمل خانة البحث في الرئيسية، أو افتح «الحرفيين» واختار المهنة والمدينة. اضغط على الحرفي باش تشوف ملفه وتقييمه، وبعدها «احجز الآن».",
-    payment: "الزبون مجاني 100%. التسجيل مجاني. أول دخول فقط يدفع الحرفي مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع. بعد الدفع يظهر ملفه ويشتغل الذكاء الاصطناعي؛ قبل الدفع يبقى مخفي. ما كاينش دفع آخر.",
+    payment: "الزبون مجاني 100%. التسجيل مجاني وملف الحرفي يبان مباشرة. ما كاينش دفع عند التسجيل. الدفع الصغير فقط كي نلقاو له خدمة حقيقية، قبل ما تنبعث له معلومات الزبون.",
     time: "من «نظم وقتي» اضغط «أضف وقتاً جديداً»، اختار الصلاة أو العمل أو الراحة، حدّد الوقت، والتطبيق يذكّرك بالصوت.",
     police: "من «نظام الحماية» تحقق من الحرفيين، اقرأ نصائح الأمان، وبلّغ على أي حساب مشبوه. النظام يرصد الحسابات المزيفة والمشابهة والدخول من مكان غريب.",
     language: "من إعدادات اللغة في الأعلى اختار لغتك. العربية هي الأولى، والتطبيق يدعم كل اللغات.",
     shops: "من الرئيسية اضغط «الحوانات» أو «تصفح الحوانات»، اختار الحانوت، وتواصل مباشرة. الدفع عند الاستلام إذا كان متاحاً.",
-    app: "خدماتي تطبيق جزائري للخدمات: حرفيين، حجوزات، حوانات، نظم وقتي، ومساعد ذكي. الزبون مجاني، وتسجيل المهني مجاني. أول دخول فقط يدفع مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع؛ بعد الدفع يظهر الملف ويشتغل الذكاء الاصطناعي.",
-    support: "إذا عندك مشكل في التطبيق: افتح «مساعدة» أو «مساعد خدماتي» واكتب المشكل بالتفصيل، ولا تشارك كلمة مرور الإدارة.",
+    app: "خدماتي تطبيق جزائري للخدمات: حرفيين، حجوزات، حوانات، نظم وقتي، ومساعد ذكي. الزبون مجاني، وتسجيل المهني مجاني وملفه يبان مباشرة. الدفع الصغير فقط كي نلقاو له خدمة حقيقية.",
+    support: "إذا عندك مشكل في الحساب أو التطبيق: افتح «حسابي» ← «تسجيل الدخول»، واستعمل استرجاع كلمة المرور إذا نسيتها. إذا الحساب محظور أو فيه دخول غريب، افتح «نظام الحماية / Police AI» وقدّم بلاغاً. ما تشاركش كلمة مرور الإدارة.",
     admin: "لوحة الإدارة منفصلة وآمنة، وما نكشفش كلمة مرورها.",
     login: "باش تدخل لحسابك: «حسابي» ← «تسجيل الدخول»، واكتب البريد وكلمة المرور. إذا نسيت كلمة المرور، استعمل خيار الاسترجاع."
   },
   fr: {
-    worker: "Pour devenir artisan : 1) «حسابي» en bas. 2) «إنشاء حساب» : nom complet, e-mail et mot de passe. 3) Après connexion, ouvrez «حسابي» puis «ملفي المهني». 4) Choisissez «التسجيل كحرفي» / compte artisan. 5) Remplissez téléphone, pays, wilaya/ville, métier, prix, WhatsApp, description et photo si vous voulez. 6) Acceptez les conditions puis «تسجيل خدمتي». 7) Un seul petit paiement à la première connexion (100 DA en général) si l’admin active le paiement. 8) Sans paiement, le compte reste masqué et l’IA ne s’active pas.",
+    worker: "Pour devenir artisan : 1) «حسابي» en bas. 2) «إنشاء حساب» : nom complet, e-mail et mot de passe. 3) Après connexion, ouvrez «حسابي» puis «ملفي المهني». 4) Choisissez «التسجيل كحرفي» / compte artisan. 5) Remplissez téléphone, pays, wilaya/ville, métier, prix, WhatsApp, description et photo si vous voulez. 6) Acceptez les conditions puis «تسجيل خدمتي». 7) L’inscription est gratuite et le profil apparaît immédiatement. 8) Le petit paiement n’est demandé que lorsqu’une vraie mission est trouvée, avant de transmettre les coordonnées du client.",
     customer: "Inscription client 100% gratuite : 1) «حسابي». 2) «إنشاء حساب». 3) Choisissez «زبون». 4) Nom et téléphone. 5) Confirmez. Aucun paiement.",
     booking: "Pour réserver : 1) Choisissez l’artisan depuis l’accueil, «الحرفيين» ou la recherche. 2) «احجز الآن». 3) Nom, téléphone, adresse, date et heure. 4) «تأكيد الحجز». 5) Vous recevez un numéro de suivi. La réservation est gratuite.",
     contact: "Pour contacter l’artisan : ouvrez son profil depuis «الحرفيين» ou la recherche, puis appuyez sur WhatsApp dans sa fiche. Écrivez votre nom, le service et l’heure, et convenez du prix avant de commencer. Ne payez pas tout avant la fin du service.",
@@ -1304,18 +1306,18 @@ const APP_GUIDE = {
     price: "Chaque artisan fixe son prix dans son profil. Les exemples commencent à 1800 DA, et le prix final se confirme avant la prestation. Le client ne paie pas l’application.",
     country: "Khadamati prend en charge tous les pays et devises, l’Algérie en premier. Adrar apparaît uniquement en Algérie. Changez le pays avec le bouton en haut ; la devise suit. La langue se règle dans les paramètres.",
     search: "Pour trouver un artisan : utilisez la recherche de l’accueil, ou «الحرفيين» et filtrez par métier et ville. Ouvrez le profil et les avis, puis «احجز الآن».",
-    payment: "Le client est 100% gratuit. L’artisan paie un seul petit montant à la première connexion si l’admin active le paiement (100 DA en général). Sans paiement, le profil reste masqué et l’IA est désactivée.",
+    payment: "Le client est 100% gratuit. L’inscription de l’artisan est gratuite et son profil apparaît immédiatement. Le petit paiement n’est demandé que lorsqu’une vraie mission est trouvée, avant de transmettre les coordonnées du client.",
     time: "Dans «نظم وقتي», appuyez sur «أضف وقتاً جديداً», choisissez prière, travail ou repos, réglez l’heure : l’application vous rappelle par la voix.",
     police: "Dans «نظام الحماية», vérifiez les artisans, lisez les conseils de sécurité et signalez tout profil suspect. Le système détecte les faux profils, les profils similaires et les connexions d’un lieu étrange.",
     language: "Choisissez votre langue dans les paramètres en haut. L’arabe est la première langue, et l’application prend en charge toutes les langues.",
     shops: "Depuis l’accueil, ouvrez «الحوانات» ou «تصفح الحوانات», choisissez la boutique et contactez-la directement. Paiement à la livraison si disponible.",
-    app: "Khadamati est une application algérienne de services : artisans, réservations, boutiques, organisation du temps et assistant intelligent. Le client est gratuit ; l’artisan paie une seule petite fois à la première connexion.",
+    app: "Khadamati est une application algérienne de services : artisans, réservations, boutiques, organisation du temps et assistant intelligent. Le client est gratuit ; l’inscription est gratuite et le profil apparaît immédiatement. Le petit paiement ne vient qu’après une vraie mission.",
     support: "En cas de problème dans l’application : ouvrez «مساعدة» ou «مساعد خدماتي», décrivez le problème, et ne partagez jamais le mot de passe admin.",
     admin: "Le panneau d’administration est séparé et sécurisé ; son mot de passe n’est jamais révélé.",
     login: "Pour vous connecter : «حسابي» ← «تسجيل الدخول», puis e-mail et mot de passe. Utilisez la récupération si vous l’avez oublié."
   },
   en: {
-    worker: "To register as a craftsman: 1) Tap «حسابي» in the bottom bar. 2) Tap «إنشاء حساب»: full name, email and password. 3) After signing in, open «حسابي» then «ملفي المهني». 4) Choose «التسجيل كحرفي» / craftsman account. 5) Fill phone, country, wilaya/city, craft, price, WhatsApp, description and an optional photo. 6) Accept the terms and tap «تسجيل خدمتي». 7) Only the first entry has one small payment (usually 100 DZD) if the admin enables it. 8) After payment your profile appears in search and AI works; without payment it stays hidden.",
+    worker: "To register as a craftsman: 1) Tap «حسابي» in the bottom bar. 2) Tap «إنشاء حساب»: full name, email and password. 3) After signing in, open «حسابي» then «ملفي المهني». 4) Choose «التسجيل كحرفي» / craftsman account. 5) Fill phone, country, wilaya/city, craft, price, WhatsApp, description and an optional photo. 6) Accept the terms and tap «تسجيل خدمتي». 7) Registration is free and your profile appears immediately. 8) The small fee is due only when a real job is found, before customer contact is released.",
     customer: "Customer registration is 100% free: 1) «حسابي». 2) «إنشاء حساب». 3) Choose «زبون». 4) Name and phone. 5) Confirm. No payment.",
     booking: "To book: 1) Choose the craftsman from Home, «الحرفيين» or search. 2) Tap «احجز الآن». 3) Enter name, phone, address, date and time. 4) Tap «تأكيد الحجز». 5) You receive a tracking number. Booking is free for the customer.",
     contact: "To contact the craftsman: open his profile from «الحرفيين» or search, then tap WhatsApp on his card. Write your name, the service and the time, and agree the price before starting. Do not pay in full before the service is finished.",
@@ -1323,102 +1325,102 @@ const APP_GUIDE = {
     price: "Each craftsman sets the price in his profile. Examples start from about 1800 DZD, and you agree the final price before the service. The customer does not pay the app.",
     country: "Khadamati supports all countries and currencies, Algeria first. Adrar appears inside Algeria only. Change the country from the top button; the currency follows. Language is in settings.",
     search: "To find a craftsman: use the Home search, or open «الحرفيين» and filter by craft and city. Open the profile and reviews, then tap «احجز الآن».",
-    payment: "The customer is 100% free. Registration is free. A craftsman pays one small amount at first entry only if the admin enables payment. After payment the profile appears and AI works; before payment it stays hidden.",
+    payment: "The customer is 100% free. Registration is free and the craftsman profile appears immediately. You pay nothing at registration. The small fee is due only when a real job is found, before customer contact is released.",
     time: "In «نظم وقتي», tap «أضف وقتاً جديداً», choose prayer, work or rest, set the time, and the app reminds you by voice.",
     police: "In «نظام الحماية», verify craftsmen, read safety tips and report any suspicious profile. The system detects fake or similar profiles and logins from strange locations.",
     language: "Choose your language in the top settings. Arabic is first, and the app supports all languages.",
     shops: "From Home, open «الحوانات» or «تصفح الحوانات», choose a shop and contact it directly. Cash on delivery when available.",
-    app: "Khadamati is an Algerian services app: craftsmen, bookings, shops, time organizer and a smart assistant. Customers are free; registration is free. A craftsman pays one small amount at first entry only if the admin enables payment.",
+    app: "Khadamati is an Algerian services app: craftsmen, bookings, shops, time organizer and a smart assistant. Customers are free; registration is free. One small fee only when the first real job is found.",
     support: "If you have an app problem, open «مساعدة» or «مساعد خدماتي», describe it clearly, and never share the admin password.",
     admin: "The admin panel is separate and secure; its password is never revealed.",
     login: "To sign in: «حسابي» ← «تسجيل الدخول», then email and password. Use recovery if you forgot it."
   },
     es: {
-      worker: "Para registrarte como artesano: 1) «حسابي» abajo. 2) «إنشاء حساب»: nombre, correo y contraseña. 3) Tras entrar, abre «حسابي» y luego «ملفي المهني». 4) Elige «التسجيل كحرفي» / cuenta de artesano. 5) Rellena teléfono, país, provincia/ciudad, oficio, precio, WhatsApp, descripción y foto opcional. 6) Acepta las condiciones y pulsa «تسجيل خدمتي». 7) Solo la primera entrada tiene un pago pequeño (100 DA normalmente) si el admin lo activa. 8) Sin pago, el perfil queda oculto y la IA no se activa.",
+      worker: "Para registrarte como artesano: 1) «حسابي» abajo. 2) «إنشاء حساب»: nombre, correo y contraseña. 3) Tras entrar, abre «حسابي» y luego «ملفي المهني». 4) Elige «التسجيل كحرفي» / cuenta de artesano. 5) Rellena teléfono, país, provincia/ciudad, oficio, precio, WhatsApp, descripción y foto opcional. 6) Acepta las condiciones y pulsa «تسجيل خدمتي». 7) El registro es gratis y el perfil aparece de inmediato. 8) El pago pequeño se pide solo cuando se encuentra un trabajo real, antes de dar los datos del cliente.",
       customer: "Registro de cliente 100% gratis: 1) «حسابي». 2) «إنشاء حساب». 3) Elige «زبون». 4) Nombre y teléfono. 5) Confirma. Sin pago.",
       booking: "Para reservar: 1) Elige al artesano en Inicio, «الحرفيين» o la búsqueda. 2) «احجز الآن». 3) Nombre, teléfono, dirección, fecha y hora. 4) «تأكيد الحجز». 5) Recibes un número de seguimiento. La reserva es gratis para el cliente.",
       problem: "Si tienes un problema con un artesano: 1) Escríbele por WhatsApp y explica claramente. 2) Si no se resuelve, abre «الحماية / Police AI» y denuncia: nombre, teléfono y descripción, con foto si es posible. 3) No pagues todo antes de terminar el servicio. 4) Denuncia perfiles falsos o duplicados para que los bloqueemos.",
       price: "Cada artesano fija su precio en su perfil. Los ejemplos empiezan en unos 1800 DA, y el precio final se acuerda antes del servicio. El cliente no paga a la aplicación.",
       country: "Khadamati admite todos los países y monedas, Argelia primero. Adrar aparece solo dentro de Argelia. Cambia el país con el botón de arriba; la moneda cambia también. El idioma está en ajustes.",
       search: "Para encontrar un artesano: usa la búsqueda de Inicio o abre «الحرفيين» y filtra por oficio y ciudad. Abre el perfil y las reseñas, luego «احجز الآن».",
-      payment: "El cliente es 100% gratis. El artesano paga una sola cantidad pequeña al entrar por primera vez si el admin activa el pago (normalmente 100 DA). Sin pago, el perfil queda oculto y la IA desactivada.",
+      payment: "El cliente es 100 % gratis. El registro es gratis y el perfil aparece de inmediato. El pago pequeño se hace solo cuando se encuentra un trabajo real.",
       time: "En «نظم وقتي» pulsa «أضف وقتاً جديداً», elige oración, trabajo o descanso, fija la hora y la app te recuerda por voz.",
       police: "En «نظام الحماية» verifica artesanos, lee consejos de seguridad y denuncia perfiles sospechosos. El sistema detecta perfiles falsos o similares y accesos desde lugares extraños.",
       language: "Elige tu idioma en los ajustes de arriba. El árabe es el primero y la app admite todos los idiomas.",
       shops: "Desde Inicio abre «الحوانات» o «تصفح الحوانات», elige una tienda y contacta directamente. Pago contra reembolso si está disponible.",
-      app: "Khadamati es una app argelina de servicios: artesanos, reservas, tiendas, organización del tiempo y asistente inteligente. El cliente es gratis; el artesano paga una sola vez al entrar.",
+      app: "Khadamati es una app argelina de servicios: artesanos, reservas, tiendas, organización del tiempo y asistente inteligente. El cliente es gratis; el artesano se registra gratis y paga solo cuando se encuentra un trabajo real.",
       support: "Si tienes un problema en la app: abre «مساعدة» o «مساعد خدماتي», describe el problema y nunca compartas la contraseña de administración.",
       admin: "El panel de administración es separado y seguro; su contraseña nunca se revela.",
       login: "Para entrar: «حسابي» ← «تسجيل الدخول», luego correo y contraseña. Usa la recuperación si la olvidaste."
     },
     de: {
-      worker: "Als Handwerker registrieren: 1) «حسابي» unten. 2) «إنشاء حساب»: Name, E-Mail und Passwort. 3) Nach dem Login «حسابي» → «ملفي المهني». 4) «التسجيل كحرفي» / Handwerkerkonto wählen. 5) Telefon, Land, Provinz/Stadt, Beruf, Preis, WhatsApp, Beschreibung und optional Foto ausfüllen. 6) Bedingungen akzeptieren und «تسجيل خدمتي» drücken. 7) Nur beim ersten Eintritt eine kleine Zahlung (meist 100 DA), wenn der Admin sie aktiviert. 8) Ohne Zahlung bleibt das Profil verborgen und die KI ist aus.",
+      worker: "Als Handwerker registrieren: 1) «حسابي» unten. 2) «إنشاء حساب»: Name, E-Mail und Passwort. 3) Nach dem Login «حسابي» → «ملفي المهني». 4) «التسجيل كحرفي» / Handwerkerkonto wählen. 5) Telefon, Land, Provinz/Stadt, Beruf, Preis, WhatsApp, Beschreibung und optional Foto ausfüllen. 6) Bedingungen akzeptieren und «تسجيل خدمتي» drücken. 7) Die Registrierung ist kostenlos und das Profil erscheint sofort. 8) Die kleine Zahlung wird nur bei einem echten Auftrag fällig, bevor Kundendaten freigegeben werden.",
       customer: "Kundenregistrierung 100% kostenlos: 1) «حسابي». 2) «إنشاء حساب». 3) «زبون» wählen. 4) Name und Telefon. 5) Bestätigen. Keine Zahlung.",
       booking: "Buchen: 1) Handwerker auf Start, «الحرفيين» oder Suche wählen. 2) «احجز الآن». 3) Name, Telefon, Adresse, Datum und Uhrzeit. 4) «تأكيد الحجز». 5) Sie erhalten eine Tracking-Nummer. Die Buchung ist für Kunden gratis.",
       problem: "Bei einem Problem mit einem Handwerker: 1) Kontaktieren Sie ihn per WhatsApp und erklären Sie es klar. 2) Ohne Lösung «الحماية / Police AI» öffnen und melden: Name, Telefon und Beschreibung, wenn möglich mit Foto. 3) Zahlen Sie nicht alles vor Abschluss der Arbeit. 4) Melden Sie falsche oder doppelte Profile, damit wir sie blockieren.",
       price: "Jeder Handwerker legt seinen Preis im Profil fest. Beispiele beginnen bei etwa 1800 DA; der Endpreis wird vor dem Service vereinbart. Der Kunde zahlt nichts an die App.",
       country: "Khadamati unterstützt alle Länder und Währungen, Algerien zuerst. Adrar erscheint nur in Algerien. Land oben ändern; die Währung folgt. Sprache in den Einstellungen.",
       search: "Handwerker finden: Suche auf Start nutzen oder «الحرفيين» öffnen und nach Beruf und Stadt filtern. Profil und Bewertungen öffnen, dann «احجز الآن».",
-      payment: "Der Kunde ist 100% gratis. Der Handwerker zahlt einmalig einen kleinen Betrag beim ersten Eintritt, wenn der Admin die Zahlung aktiviert (meist 100 DA). Ohne Zahlung bleibt das Profil verborgen und die KI aus.",
+      payment: "Der Kunde ist 100 % gratis. Die Registrierung ist kostenlos und das Profil erscheint sofort. Die kleine Zahlung wird nur bei einem echten Auftrag fällig.",
       time: "In «نظم وقتي» auf «أضف وقتاً جديداً» tippen, Gebet, Arbeit oder Ruhe wählen, Zeit setzen; die App erinnert per Stimme.",
       police: "In «نظام الحماية» Handwerker prüfen, Sicherheitstipps lesen und verdächtige Profile melden. Das System erkennt falsche oder ähnliche Profile und Logins von fremden Orten.",
       language: "Sprache oben in den Einstellungen wählen. Arabisch ist zuerst; die App unterstützt alle Sprachen.",
       shops: "Auf Start «الحوانات» oder «تصفح الحوانات» öffnen, Shop wählen und direkt kontaktieren. Zahlung bei Lieferung, wenn verfügbar.",
-      app: "Khadamati ist eine algerische Service-App: Handwerker, Buchungen, Shops, Zeitplanung und intelligenter Assistent. Kunden sind gratis; Handwerker zahlen einmalig beim ersten Eintritt.",
+      app: "Khadamati ist eine algerische Service-App: Handwerker, Buchungen, Shops, Zeitplanung und intelligenter Assistent. Kunden sind gratis; Handwerker registrieren sich kostenlos und zahlen nur bei einem echten Auftrag.",
       support: "Bei einem App-Problem: «مساعدة» oder «مساعد خدماتي» öffnen, das Problem beschreiben und nie das Admin-Passwort teilen.",
       admin: "Das Admin-Panel ist getrennt und sicher; sein Passwort wird nie veröffentlicht.",
       login: "Anmelden: «حسابي» ← «تسجيل الدخول», dann E-Mail und Passwort. Nutze die Wiederherstellung bei Vergessen."
     },
     it: {
-      worker: "Per registrarti come artigiano: 1) «حسابي» in basso. 2) «إنشاء حساب»: nome, email e password. 3) Dopo l’accesso apri «حسابي» → «ملفي المهني». 4) Scegli «التسجيل كحرفي» / account artigiano. 5) Compila telefono, paese, provincia/città, mestiere, prezzo, WhatsApp, descrizione e foto opzionale. 6) Accetta i termini e premi «تسجيل خدمتي». 7) Solo al primo accesso un piccolo pagamento (di solito 100 DA) se l’admin lo attiva. 8) Senza pagamento il profilo resta nascosto e l’IA è disattivata.",
+      worker: "Per registrarti come artigiano: 1) «حسابي» in basso. 2) «إنشاء حساب»: nome, email e password. 3) Dopo l’accesso apri «حسابي» → «ملفي المهني». 4) Scegli «التسجيل كحرفي» / account artigiano. 5) Compila telefono, paese, provincia/città, mestiere, prezzo, WhatsApp, descrizione e foto opzionale. 6) Accetta i termini e premi «تسجيل خدمتي». 7) La registrazione è gratuita e il profilo appare subito. 8) Il piccolo pagamento si paga solo quando si trova un lavoro reale, prima di dare i dati del cliente.",
       customer: "Registrazione cliente 100% gratuita: 1) «حسابي». 2) «إنشاء حساب». 3) Scegli «زبون». 4) Nome e telefono. 5) Conferma. Nessun pagamento.",
       booking: "Per prenotare: 1) Scegli l’artigiano da Home, «الحرفيين» o ricerca. 2) «احجز الآن». 3) Nome, telefono, indirizzo, data e ora. 4) «تأكيد الحجز». 5) Ricevi un numero di tracciamento. La prenotazione è gratuita per il cliente.",
       problem: "Se hai un problema con un artigiano: 1) Contattalo su WhatsApp e spiega chiaramente. 2) Se non si risolve, apri «الحماية / Police AI» e segnala: nome, telefono e descrizione, con foto se possibile. 3) Non pagare tutto prima di completare il servizio. 4) Segnala profili falsi o duplicati per bloccarli.",
       price: "Ogni artigiano fissa il prezzo nel suo profilo. Gli esempi partono da circa 1800 DA; il prezzo finale si concorda prima del servizio. Il cliente non paga l’app.",
       country: "Khadamati supporta tutti i paesi e le valute, l’Algeria per prima. Adrar appare solo in Algeria. Cambia il paese dal pulsante in alto; la valuta segue. La lingua è nelle impostazioni.",
       search: "Per trovare un artigiano: usa la ricerca in Home o apri «الحرفيين» e filtra per mestiere e città. Apri profilo e recensioni, poi «احجز الآن».",
-      payment: "Il cliente è 100% gratuito. L’artigiano paga una sola piccola cifra al primo accesso se l’admin attiva il pagamento (di solito 100 DA). Senza pagamento il profilo resta nascosto e l’IA disattivata.",
+      payment: "Il cliente è 100 % gratuito. La registrazione è gratuita e il profilo appare subito. Il piccolo pagamento si fa solo quando si trova un lavoro reale.",
       time: "In «نظم وقتي» premi «أضف وقتاً جديداً», scegli preghiera, lavoro o riposo, imposta l’ora e l’app ti ricorda a voce.",
       police: "In «نظام الحماية» verifica gli artigiani, leggi i consigli di sicurezza e segnala profili sospetti. Il sistema rileva profili falsi o simili e accessi da luoghi strani.",
       language: "Scegli la lingua nelle impostazioni in alto. L’arabo è la prima e l’app supporta tutte le lingue.",
       shops: "Da Home apri «الحوانات» o «تصفح الحوانات», scegli il negozio e contatta direttamente. Pagamento alla consegna se disponibile.",
-      app: "Khadamati è un’app algerina di servizi: artigiani, prenotazioni, negozi, organizzazione del tempo e assistente intelligente. Il cliente è gratis; l’artigiano paga una volta al primo accesso.",
+      app: "Khadamati è un’app algerina di servizi: artigiani, prenotazioni, negozi, organizzazione del tempo e assistente intelligente. Il cliente è gratis; l’artigiano si registra gratis e paga solo quando si trova un lavoro reale.",
       support: "Se hai un problema nell’app: apri «مساعدة» o «مساعد خدماتي», descrivi il problema e non condividere mai la password admin.",
       admin: "Il pannello admin è separato e sicuro; la sua password non viene mai rivelata.",
       login: "Per accedere: «حسابي» ← «تسجيل الدخول», poi email e password. Usa il recupero se l’hai dimenticata."
     },
     tr: {
-      worker: "Usta olarak kaydolmak için: 1) Altta «حسابي». 2) «إنشاء حساب»: ad, e-posta ve şifre. 3) Girişten sonra «حسابي» → «ملفي المهني». 4) «التسجيل كحرفي» / usta hesabı seç. 5) Telefon, ülke, il/şehir, meslek, fiyat, WhatsApp, açıklama ve isteğe bağlı fotoğraf gir. 6) Koşulları kabul et ve «تسجيل خدمتي» bas. 7) İlk girişte yalnızca bir küçük ödeme (genelde 100 DA), admin etkinleştirirse. 8) Ödeme yoksa profil gizli kalır ve yapay zekâ çalışmaz.",
+      worker: "Usta olarak kaydolmak için: 1) Altta «حسابي». 2) «إنشاء حساب»: ad, e-posta ve şifre. 3) Girişten sonra «حسابي» → «ملفي المهني». 4) «التسجيل كحرفي» / usta hesabı seç. 5) Telefon, ülke, il/şehir, meslek, fiyat, WhatsApp, açıklama ve isteğe bağlı fotoğraf gir. 6) Koşulları kabul et ve «تسجيل خدمتي» bas. 7) Kayıt ücretsizdir ve profil hemen görünür. 8) Küçük ödeme yalnızca gerçek bir iş bulunduğunda, müşteri bilgileri verilmeden önce alınır.",
       customer: "Müşteri kaydı %100 ücretsiz: 1) «حسابي». 2) «إنشاء حساب». 3) «زبون» seç. 4) Ad ve telefon. 5) Onayla. Ödeme yok.",
       booking: "Rezervasyon: 1) Ustayı Ana sayfa, «الحرفيين» veya aramadan seç. 2) «احجز الآن». 3) Ad, telefon, adres, tarih ve saat. 4) «تأكيد الحجز». 5) Takip numarası alırsın. Rezervasyon müşteri için ücretsiz.",
       problem: "Bir ustayla sorun yaşarsan: 1) WhatsApp’tan yaz ve durumu açıkça anlat. 2) Çözülmezse «الحماية / Police AI» aç ve bildir: ad, telefon ve açıklama, mümkünse fotoğraf. 3) İş bitmeden tüm parayı ödeme. 4) Sahte veya benzer profilleri bildir, engelleyelim.",
       price: "Her usta fiyatını profilinde yazar. Örnekler yaklaşık 1800 DA’dan başlar; son fiyat hizmetten önce anlaşılır. Müşteri uygulamaya ödeme yapmaz.",
       country: "Khadamati tüm ülkeleri ve para birimlerini destekler, önce Cezayir. Adrar yalnızca Cezayir içinde görünür. Ülkeyi üstteki düğmeden değiştir; para birimi de değişir. Dil ayarlarda.",
       search: "Usta bulmak için: Ana sayfa aramasını kullan veya «الحرفيين» açıp meslek ve şehre göre filtrele. Profili ve yorumları aç, sonra «احجز الآن».",
-      payment: "Müşteri %100 ücretsiz. Usta ilk girişte yalnızca bir kez küçük ödeme yapar, admin ödemeyi etkinleştirirse (genelde 100 DA). Ödeme yoksa profil gizli ve yapay zekâ kapalı.",
+      payment: "Müşteri %100 ücretsiz. Kayıt ücretsizdir ve profil hemen görünür. Küçük ödeme yalnızca gerçek bir iş bulunduğunda alınır.",
       time: "«نظم وقتي» içinde «أضف وقتاً جديداً» bas, namaz, iş veya dinlenme seç, saati ayarla; uygulama sesle hatırlatır.",
       police: "«نظام الحماية» içinde ustaları kontrol et, güvenlik ipuçlarını oku ve şüpheli profilleri bildir. Sistem sahte veya benzer profilleri ve yabancı konum girişlerini algılar.",
       language: "Dili üstteki ayarlardan seç. Arapça ilk sırada ve uygulama tüm dilleri destekler.",
       shops: "Ana sayfadan «الحوانات» veya «تصفح الحوانات» aç, dükkânı seç ve doğrudan iletişime geç. Mümkünse kapıda ödeme.",
-      app: "Khadamati Cezayir hizmet uygulamasıdır: ustalar, rezervasyonlar, dükkânlar, zaman yönetimi ve akıllı asistan. Müşteri ücretsiz; usta ilk girişte bir kez öder.",
+      app: "Khadamati Cezayir hizmet uygulamasıdır: ustalar, rezervasyonlar, dükkânlar, zaman yönetimi ve akıllı asistan. Müşteri ücretsiz; usta ücretsiz kaydolur ve yalnızca gerçek bir iş bulunduğunda öder.",
       support: "Uygulamada sorun varsa: «مساعدة» veya «مساعد خدماتي» aç, sorunu anlat ve admin şifresini asla paylaşma.",
       admin: "Admin paneli ayrı ve güvenlidir; şifresi asla açıklanmaz.",
       login: "Giriş: «حسابي» ← «تسجيل الدخول», sonra e-posta ve şifre. Unuttuysan kurtarma kullan."
     },
     pt: {
-      worker: "Para se registar como artesão: 1) «حسابي» em baixo. 2) «إنشاء حساب»: nome, e-mail e palavra-passe. 3) Depois de entrar, abra «حسابي» → «ملفي المهني». 4) Escolha «التسجيل كحرفي» / conta de artesão. 5) Preencha telefone, país, província/cidade, profissão, preço, WhatsApp, descrição e foto opcional. 6) Aceite os termos e toque em «تسجيل خدمتي». 7) Só na primeira entrada há um pequeno pagamento (normalmente 100 DA) se o admin o ativar. 8) Sem pagamento o perfil fica oculto e a IA não funciona.",
+      worker: "Para se registar como artesão: 1) «حسابي» em baixo. 2) «إنشاء حساب»: nome, e-mail e palavra-passe. 3) Depois de entrar, abra «حسابي» → «ملفي المهني». 4) Escolha «التسجيل كحرفي» / conta de artesão. 5) Preencha telefone, país, província/cidade, profissão, preço, WhatsApp, descrição e foto opcional. 6) Aceite os termos e toque em «تسجيل خدمتي». 7) O registo é grátis e o perfil aparece imediatamente. 8) O pequeno pagamento só é pedido quando se encontra um trabalho real, antes de dar os dados do cliente.",
       customer: "Registo de cliente 100% grátis: 1) «حسابي». 2) «إنشاء حساب». 3) Escolha «زبون». 4) Nome e telefone. 5) Confirme. Sem pagamento.",
       booking: "Para reservar: 1) Escolha o artesão no Início, «الحرفيين» ou na pesquisa. 2) «احجز الآن». 3) Nome, telefone, endereço, data e hora. 4) «تأكيد الحجز». 5) Recebe um número de acompanhamento. A reserva é grátis para o cliente.",
       problem: "Se tiver um problema com um artesão: 1) Contacte-o por WhatsApp e explique claramente. 2) Se não resolver, abra «الحماية / Police AI» e denuncie: nome, telefone e descrição, com foto se possível. 3) Não pague tudo antes de concluir o serviço. 4) Denuncie perfis falsos ou duplicados para os bloquearmos.",
       price: "Cada artesão define o preço no perfil. Os exemplos começam em cerca de 1800 DA; o preço final combina-se antes do serviço. O cliente não paga à aplicação.",
       country: "Khadamati suporta todos os países e moedas, Argélia primeiro. Adrar aparece apenas dentro da Argélia. Mude o país no botão de cima; a moeda acompanha. O idioma está nas definições.",
       search: "Para encontrar um artesão: use a pesquisa do Início ou abra «الحرفيين» e filtre por profissão e cidade. Abra o perfil e as avaliações, depois «احجز الآن».",
-      payment: "O cliente é 100% grátis. O artesão paga uma única vez um pequeno valor na primeira entrada se o admin ativar o pagamento (normalmente 100 DA). Sem pagamento o perfil fica oculto e a IA desativada.",
+      payment: "O cliente é 100 % grátis. O registo é grátis e o perfil aparece imediatamente. O pequeno valor só é pago quando se encontra um trabalho real.",
       time: "Em «نظم وقتي» toque em «أضف وقتاً جديداً», escolha oração, trabalho ou descanso, defina a hora e a app lembra por voz.",
       police: "Em «نظام الحماية» verifique artesãos, leia dicas de segurança e denuncie perfis suspeitos. O sistema deteta perfis falsos ou semelhantes e acessos de locais estranhos.",
       language: "Escolha o idioma nas definições de cima. O árabe é o primeiro e a app suporta todos os idiomas.",
       shops: "No Início abra «الحوانات» ou «تصفح الحوانات», escolha a loja e contacte diretamente. Pagamento na entrega se disponível.",
-      app: "Khadamati é uma app argelina de serviços: artesãos, reservas, lojas, organização do tempo e assistente inteligente. O cliente é grátis; o artesão paga uma vez na primeira entrada.",
+      app: "Khadamati é uma app argelina de serviços: artesãos, reservas, lojas, organização do tempo e assistente inteligente. O cliente é grátis; o artesão regista-se grátis e paga apenas quando se encontra um trabalho real.",
       support: "Se tiver um problema na app: abra «مساعدة» ou «مساعد خدماتي», descreva o problema e nunca partilhe a palavra-passe de admin.",
       admin: "O painel de admin é separado e seguro; a palavra-passe nunca é revelada.",
       login: "Para entrar: «حسابي» ← «تسجيل الدخول», depois e-mail e palavra-passe. Use a recuperação se a esqueceu."
@@ -1436,7 +1438,7 @@ function appGuideAnswer(question, language = "ar") {
   const isApp = /(خدماتي|تطبيق|حسابي|حريف|حرفي|حرفيين|زبون|حجز|احجز|سعر|أسعار|بقداش|شحال|ثمن|دولة|دول|بلاد|عملة|أدرار|ادرار|ولاية|دفع|ندفع|تسجيل|نسجل|إنشاء حساب|انشاء حساب|لوحة|إدارة|الحوانات|حانوت|نظم وقتي|نظام الحماية|لغة|لغات|دعم|مساعدة|police|support|help|language|langue|idioma|lingua|sprache|country|price|booking|register|account|payment|craftsman|artisan|artesano|profissional|shop|adrar|currency|contact|تواصل|اتصال|reservo|reservar|precio|país|pais|inscription|connexion|prenot|prezzo|paese|registr|kayıt|fiyat|ülke|ulke|hesap|conta|registar|preço|preco|handwerker|buchung|registrieren|registrierung|anmelden|preis|land|rezervasyon|kayıt|kayit|fiyat|ülke|ulke|artesão|artesao|preço|preco|reserva|reservar|registro|precio|país|pais|artesano|lección|leccion|lezione|lektion|ders|profissional|artigiano|hizmet|servicio|serviço|servico|prenotazione|reservierung|randevu|buchen|suchen|buscar|cerca|trova|procurar)/i.test(q);
   if (/(دفع|ندفع|الدفع|payment|pay|paiement|pagar|pagamento|zahlung|ödeme|odeme)/i.test(q)) {
     const key = String(language || 'ar').slice(0, 2);
-    return `${FREE_REGISTRATION_MESSAGE[key] || FREE_REGISTRATION_MESSAGE.ar} ${FOUND_WORK_MESSAGE[key] || FOUND_WORK_MESSAGE.ar}`;
+    return FREE_REGISTRATION_MESSAGE[key] || FREE_REGISTRATION_MESSAGE.ar;
   }
   const code = String(language || "ar").slice(0, 2);
   const table = APP_GUIDE[code] || APP_GUIDE.en;
@@ -1447,6 +1449,7 @@ function appGuideAnswer(question, language = "ar") {
   if (/(خلفية|خلفيات|background|fond|fondo)/i.test(q)) return "";
   const hasProblem = /(مشكل|مشكلة|problem|problème|probleme|problema|sorun)/i.test(q);
   const hasAppTopic = /(تطبيق|حجز|حساب|دفع|حريف|حرفي|تسجيل|خدمة|app|booking|account|payment|register|service|artisan|craftsman)/i.test(q);
+  if (/(حساب|account|compte|cuenta|hesap|conta)/i.test(q) && (hasProblem || /(نسيت|forgot|oublie|olvid|dimentic|vergessen|unutt|محظور|bloqu|دخول|login|sign in|connexion)/i.test(q))) return ask("support");
   if (hasProblem && hasAppTopic) return ask("problem");
   if (hasProblem) return "";
   if (/(لوحة|إدارة|admin|administrator)/i.test(q)) return ask("admin");
@@ -1781,7 +1784,7 @@ function serviceFollowUpAnswer(question, messages, language) {
   if (/(وزيد|وبعد|وبعدين|زيد|more|and then|et après|y después|und dann|e poi|sonra)/i.test(q) && /(حسابي|احجز|سجل|خدماتي|الحرفي|الحجز|تطبيق|app|account|booking|register)/i.test(last)) {
     const reply = ar
       ? "نكمل في النقاط اللي ما شرحناهاش، بلا ما نعاود من الأول:\n• الصورة: اختار صورة واضحة لوجهك أو لخدمتك، بضوء مليح، وما تستعملش صورة واحد آخر.\n• السعر: اكتب سعر البداية بالدينار (مثلاً 1800 دج)، ووضّح واش يشمل المواد.\n• الظهور في البحث: التسجيل مجاني، وملفك يظهر مباشرة في «الحرفيين» و«البحث» وفي لوحة الإدارة.\n• الدفع: ما تخلصش والو في التسجيل. تخلص مبلغاً صغيراً فقط كي نلقاو لك خدمة حقيقية، قبل ما نبعثولك معلومات الزبون.\n• إذا ما خلصتش: ما تنبعثش لك معلومات الزبون، وتبقى مسجل مجاناً لخدمة أخرى.\nأي نقطة تحب نفصّلها أكثر: الصورة، السعر، ولا الظهور؟"
-      : "Continuing from the same context: in «حسابي» tap «إنشاء حساب», choose «حرفي», fill name, email and password. Then «حسابي» → «ملفي المهني» → «التسجيل كحرفي». Fill phone, country, city, craft, price, WhatsApp and description, add a photo, then tap «تسجيل خدمتي». Only the first entry has a small payment if the admin enables it; without payment the profile stays hidden. Want to continue with the photo, the price, or how your profile appears in search?";
+      : "Continuing from the same context: in «حسابي» tap «إنشاء حساب», choose «حرفي», fill name, email and password. Then «حسابي» → «ملفي المهني» → «التسجيل كحرفي». Fill phone, country, city, craft, price, WhatsApp and description, add a photo, then tap «تسجيل خدمتي». Registration is free and the profile appears immediately. The small fee is due only when a real job is found, before customer contact is released. Want to continue with the photo, the price, or how your profile appears in search?";
     return { reply, speech: toSpeech(reply), provider: "service-followup", refused: false, language: ar ? "ar" : "en" };
   }
   return null;

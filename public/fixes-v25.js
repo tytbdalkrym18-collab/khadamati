@@ -668,6 +668,8 @@
     const nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
     nodes.forEach((node) => {
+      const parent = node.parentElement;
+      if (parent && parent.closest(".kh-growth-overlay, [data-keep-emoji]")) return;
       const next = node.nodeValue.replace(EMOJI_RE, "").replace(/[ \t]{2,}/g, " ");
       if (next !== node.nodeValue) node.nodeValue = next;
     });

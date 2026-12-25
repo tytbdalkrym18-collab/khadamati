@@ -432,7 +432,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  padding: 14px;
+  padding: 14px 14px calc(96px + env(safe-area-inset-bottom, 0px));
   background: var(--kh-surface);
 }
 .kh-bg-note {

@@ -73,7 +73,7 @@ const KB = {
     register: [
       "باش تسجّل كحرفي: «حسابي» ← «إنشاء حساب» ← الاسم والبريد وكلمة المرور.",
       "بعد الدخول: «حسابي» ← «ملفي المهني» ← «التسجيل كحرفي»، وعمّر الهاتف والولاية والمهنة والسعر وواتساب.",
-      "الزبون مجاني 100%. التسجيل مجاني. أول دخول فقط يدفع الحرفي مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع. بعد الدفع يظهر ملفه ويشتغل الذكاء الاصطناعي؛ قبل الدفع يبقى مخفي.",
+      "الزبون مجاني 100%. التسجيل مجاني وملفه يبان مباشرة. الدفع الصغير فقط كي نلقاو له خدمة حقيقية، قبل ما تنبعث له معلومات الزبون.",
     ],
     cancel: [
       "باش تلغي ولا تبدّل حجزك:",
@@ -201,7 +201,7 @@ const KB = {
     register: [
       "Pour devenir artisan : « Mon compte » → « Créer un compte » → nom, e-mail et mot de passe.",
       "Puis « Mon compte » → « Mon profil pro » → « S'inscrire comme artisan » : téléphone, wilaya, métier, prix et WhatsApp.",
-      "Le client est gratuit. L'artisan paie un petit montant une seule fois à la première connexion si l'admin active le paiement ; sinon son profil reste masqué.",
+      "Le client est gratuit. L’artisan s’inscrit gratuitement et son profil apparaît immédiatement. Le petit montant n’est demandé que lorsqu’une vraie mission est trouvée.",
     ],
     cancel: [
       "Pour annuler ou modifier votre réservation :",
@@ -328,7 +328,7 @@ const KB = {
     register: [
       "To register as a craftsman: “My account” → “Create account” → name, email and password.",
       "Then “My account” → “Professional profile” → “Register as craftsman”: phone, wilaya, job, price and WhatsApp.",
-      "Customers are free. Registration is free. A craftsman pays one small amount at first entry only if the admin enables payment. After payment the profile appears and AI works; before payment it stays hidden.",
+      "Customers are free. Registration is free and the profile appears immediately. The small fee is due only when a real job is found, before customer contact is released.",
     ],
     cancel: [
       "To cancel or change your booking:",

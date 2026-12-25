@@ -197,7 +197,7 @@
 
       <section class="card" id="work-payments">
         <h2>مدفوعات الخدمة</h2>
-        <p class="hint">التسجيل مجاني. أول دخول فقط يدفع المهني مبلغاً صغيراً واحداً إذا فعّل المسؤول الدفع. بعد الدفع يظهر ملفه ويشتغل الذكاء الاصطناعي؛ قبل الدفع يبقى مخفي. ما كاينش دفع آخر.</p>
+        <p class="hint">التسجيل مجاني وملف المهني يبان مباشرة في البحث، والذكاء الاصطناعي يشتغل معاه. ما كاينش دفع عند التسجيل. الدفع الصغير فقط عند أول خدمة حقيقية، قبل ما تنبعث معلومات الزبون.</p>
         <h3 style="font-size:14px;margin:10px 0 6px">خدمات الحرفيين والمهنيين</h3>
         <div id="work-payments-list" class="list"></div>
         <h3 style="font-size:14px;margin:14px 0 6px">طلبات الحوانيت</h3>
@@ -206,10 +206,10 @@
 
       <section class="card" id="payment">
         <h2>الدفع</h2>
-        <p class="hint">التسجيل مجاني. فعّل أو أوقف الدفع الصغير الذي يُطلب مرة واحدة عند أول دخول. المبلغ وطريقة الدفع يحددهما المسؤول.</p>
+        <p class="hint">التسجيل مجاني. فعّل أو أوقف الدفع الصغير الذي يُطلب مرة واحدة عند أول خدمة حقيقية. المبلغ وطريقة الدفع يحددهما المسؤول.</p>
         <div class="switch">
-          <div><strong>دفع صغير عند أول دخول</strong><small id="payment-state" style="display:block;color:var(--muted);font-size:11px">جاري التحميل…</small></div>
-          <input id="payment-toggle" type="checkbox" aria-label="تشغيل أو إيقاف الدفع عند أول دخول" />
+          <div><strong>دفع صغير عند أول خدمة</strong><small id="payment-state" style="display:block;color:var(--muted);font-size:11px">جاري التحميل…</small></div>
+          <input id="payment-toggle" type="checkbox" aria-label="تشغيل أو إيقاف الدفع عند أول خدمة" />
         </div>
         <label style="max-width:260px">مبلغ الدفع (دج)<input id="payment-amount" type="number" min="0" step="10" value="100" /></label>
         <label style="max-width:360px">طريقة الدفع التي تظهر للمهني<input id="payment-method" type="text" maxlength="160" placeholder="BaridiMob / CCP" /></label>
@@ -397,7 +397,7 @@
         $('payment-amount').value = state.fee?.smallFeeDzd || 100;
         $('payment-method').value = state.fee?.paymentMethod || 'BaridiMob / CCP';
         $('payment-state').textContent = enabled
-          ? 'مفعّل: الدفع الصغير يظهر مرة واحدة عند أول دخول، وبعد الدفع يظهر ملف المهني.'
+          ? 'مفعّل: الدفع الصغير يظهر مرة واحدة عند أول خدمة حقيقية، وبعد التأكيد تنبعث معلومات الزبون.'
           : 'متوقف: لا يُطلب أي دفع، ومعلومات الزبون تظهر مباشرة.';
       }
 

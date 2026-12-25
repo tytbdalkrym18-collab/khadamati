@@ -175,13 +175,13 @@ const I18N = {
     block: "حظر",
     blockReason: "السبب: حساب مكرر / مزيّف",
     reviewed: "تمت المراجعة",
-    feeTitle: "رسوم دخول الحرفي",
-    feeDesc: "الدخول مجاني للزبائن. الحرفي يخلّص مرة وحدة صغيرة في أول دخول. الحرفي اللي ما خلّصش: الذكاء الاصطناعي ما يخدمش معاه، وما يبانش للزبائن.",
+    feeTitle: "ملفك المهني",
+    feeDesc: "التسجيل مجاني وملفك يبان مباشرة في البحث، والذكاء الاصطناعي يشتغل معاك. ما تخلص والو عند التسجيل. الدفع الصغير فقط كي نلقاو لك خدمة حقيقية، قبل ما تنبعث لك معلومات الزبون.",
     feeActive: "الرسوم مفعّلة",
     feeRemoved: "الرسوم مرفوعة (مجاني للجميع)",
     toggleFee: "تفعيل / رفع الرسوم",
-    payFee: "خلّص رسوم الدخول",
-    feePaid: "خلّصت الرسوم ✓",
+    payFee: "تفعيل الدفع",
+    feePaid: "ملفك ظاهر ✓",
     feeUnpaid: "ما خلّصتش الرسوم",
     emailDelivery: "إرسال البريد الإلكتروني",
     emailNotConfigured: "غير مُهيّأ (يحتاج مفتاح مزوّد بريد مجاني)",
@@ -351,13 +351,13 @@ const I18N = {
     block: "Bloquer",
     blockReason: "Motif : compte dupliqué / faux",
     reviewed: "Examiné",
-    feeTitle: "Frais d'entrée artisan",
-    feeDesc: "L'entrée est gratuite pour les clients. L'artisan paie une petite fois à sa première entrée. S'il n'a pas payé : l'IA ne marche pas pour lui et il n'apparaît pas aux clients.",
+    feeTitle: "Profil professionnel",
+    feeDesc: "L'inscription est gratuite et votre profil apparaît immédiatement dans la recherche. Vous ne payez rien à l'inscription. Le petit paiement n'est demandé que lorsqu'une vraie mission est trouvée, avant de transmettre les coordonnées du client.",
     feeActive: "Frais activés",
     feeRemoved: "Frais retirés (gratuit pour tous)",
     toggleFee: "Activer / retirer les frais",
-    payFee: "Payer les frais d'entrée",
-    feePaid: "Frais payés ✓",
+    payFee: "Activer le paiement",
+    feePaid: "Profil visible ✓",
     feeUnpaid: "Frais non payés",
     emailDelivery: "Envoi d'e-mails",
     emailNotConfigured: "Non configuré (clé d'un fournisseur gratuit requise)",
@@ -527,13 +527,13 @@ const I18N = {
     block: "Block",
     blockReason: "Reason: duplicate / fake account",
     reviewed: "Reviewed",
-    feeTitle: "Craftsman entry fee",
-    feeDesc: "Entry is free for customers. A craftsman pays a small fee once at first entry. If unpaid: the AI does not work for him and he is not shown to customers.",
+    feeTitle: "Professional profile",
+    feeDesc: "Registration is free and your profile appears immediately in search. You pay nothing at registration. The small fee is due only when a real job is found, before customer contact is released.",
     feeActive: "Fee enabled",
     feeRemoved: "Fee removed (free for everyone)",
     toggleFee: "Enable / remove fee",
-    payFee: "Pay entry fee",
-    feePaid: "Fee paid ✓",
+    payFee: "Activate payment",
+    feePaid: "Profile visible ✓",
     feeUnpaid: "Fee not paid",
     emailDelivery: "Email delivery",
     emailNotConfigured: "Not configured (a free provider key is required)",
@@ -934,10 +934,10 @@ function favoritesSection() {
 /* ------------------------------------------------------------------ pages */
 function registrationStrip() {
   const copy = {
-    ar: { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مجاني • الدفع الصغير مرة واحدة عند أول دخول فقط" },
-    fr: { pro: "Inscription pro", seller: "Inscription commerçant", customer: "Inscription client", emergency: "Urgences", note: "Inscription gratuite • petit paiement une seule fois à la première entrée" },
-    en: { pro: "Register as a pro", seller: "Register as a seller", customer: "Register as a customer", emergency: "Emergency", note: "Free registration • one small payment at first entry only" },
-  }[state.lang] || { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مجاني • الدفع الصغير مرة واحدة عند أول دخول فقط" };
+    ar: { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مجاني • ملفك يبان مباشرة • الدفع الصغير فقط كي نلقاو لك خدمة" },
+    fr: { pro: "Inscription pro", seller: "Inscription commerçant", customer: "Inscription client", emergency: "Urgences", note: "Inscription gratuite • profil visible immédiatement • petit paiement seulement quand une mission est trouvée" },
+    en: { pro: "Register as a pro", seller: "Register as a seller", customer: "Register as a customer", emergency: "Emergency", note: "Free registration • profile visible immediately • small fee only when a job is found" },
+  }[state.lang] || { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مجاني • ملفك يبان مباشرة • الدفع الصغير فقط كي نلقاو لك خدمة" };
   return `
   <section class="kh-reg-strip" aria-label="${copy.pro}">
     <div class="kh-reg-strip-head">
@@ -1388,9 +1388,14 @@ function pageAccount() {
 
     ${u.role === "craftsman" ? `
     <div class="panel" style="margin-bottom:18px">
+      ${u.justRegistered ? `<div class="badge" data-keep-emoji style="display:block;background:#ECFDF5;color:#065F46;padding:12px 14px;border-radius:12px;margin-bottom:12px;font-weight:800;line-height:1.8">✅ راك سجلت بنجاح<br>مبروك، راك سجلت وبان حسابك ✅ ما تخلص والو درك. كي نلقاو لك خدمة، نعلموك.</div>` : ""}
       <h3 class="section-title" style="font-size:16px">${t("feeTitle")}</h3>
       <p class="muted" style="line-height:1.7;margin:8px 0 12px">${t("feeDesc")}</p>
-      ${u.feePaid ? `<span class="badge">${t("feePaid")}</span>` : `<button class="btn-primary" data-action="pay-fee">${t("payFee")}</button>`}
+      <span class="badge">${t("feePaid")}</span>
+      ${u.worker ? `<div style="display:flex;gap:12px;align-items:center;margin-top:14px;padding:12px;border:1px solid #E2E8F0;border-radius:14px;background:#fff;text-align:start">
+        <img src="${escapeHtml(u.worker.photoUrl || "/images/worker-plumber.jpg")}" alt="${escapeHtml(u.worker.name || u.fullName || "مهني")}" style="width:56px;height:56px;border-radius:14px;object-fit:cover;flex:0 0 56px">
+        <div style="min-width:0"><b style="display:block">${escapeHtml(u.worker.name || u.fullName || "مهني")}</b><small style="display:block">${escapeHtml(u.worker.profession || u.worker.category || "")} · ${escapeHtml(u.worker.city || "")}</small><small style="display:block">📞 ${escapeHtml(u.worker.whatsappPhone || u.worker.phone || "")}</small></div>
+      </div>` : ""}
     </div>` : ""}
 
     <div class="panel" style="max-width:560px">
@@ -1908,8 +1913,10 @@ async function submitAuth(e) {
       if (state.authRole === "craftsman") {
         user.role = "craftsman";
         const reg = await api("/craftsman/register", { method: "POST", body: JSON.stringify({ email, name: fullName, phone, countryCode: state.countryCode }) });
+        user.worker = reg.worker || null;
         user.feePaid = !!reg.feePaid;
-        user.needsFee = !!reg.feeRequired && !reg.feePaid;
+        user.needsFee = false;
+        user.justRegistered = true;
       }
     } else {
       const res = await api("/auth/login", { method: "POST", body: JSON.stringify({ email, password, countryCode: state.countryCode }) });
@@ -1930,7 +1937,11 @@ async function submitAuth(e) {
       state.adminUnlocked = false;
     }
     showToast(suspicious ? t("locationSuspicious") : t("welcomeBack"));
-    speak(suspicious ? t("locationSuspicious") : `${t("welcomeBack")} ${user.fullName || ""}`);
+    if (user.role === "craftsman" && user.justRegistered) {
+      speak("مبروك، راك سجلت وبان حسابك ✅ ما تخلص والو درك. كي نلقاو لك خدمة، نعلموك.", "ar", true);
+    } else {
+      speak(suspicious ? t("locationSuspicious") : `${t("welcomeBack")} ${user.fullName || ""}`);
+    }
     render();
   } catch (err) {
     state.authError = t("error");

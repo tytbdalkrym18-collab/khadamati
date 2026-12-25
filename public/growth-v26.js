@@ -4,8 +4,9 @@
 (function () {
   "use strict";
 
-  const FREE_MESSAGE = "التسجيل مجاني. أول دخول: مبلغ صغير واحد فقط إذا فعّل المسؤول الدفع، وبعدها يظهر ملفك ويشتغل الذكاء الاصطناعي.";
-  const FOUND_MESSAGE = "الدفع الصغير مرة واحدة فقط عند أول دخول. بعد الدفع يظهر ملفك للزبائن ويشتغل الذكاء الاصطناعي.";
+  const FREE_MESSAGE = "التسجيل مجاني، وملفك ظاهر للزبائن. الدفع الصغير فقط كي نلقاو لك خدمة حقيقية.";
+  const FOUND_MESSAGE = "لقينا لك خدمة حقيقية. خلّص المبلغ الصغير مرة واحدة باش تنبعث لك معلومات الزبون.";
+  const REGISTERED_AI_MESSAGE = "مبروك، راك سجلت وبان حسابك ✅ ما تخلص والو درك. كي نلقاو لك خدمة، نعلموك.";
   const PRO_KEY = "khadamati.proWorker.v1";
   const PRO_EMAIL_KEY = "khadamati.proEmail.v1";
   const PROS = ["سباك", "كهربائي", "طبيب", "أستاذ", "سائق", "حلاق", "خياط", "مبرمج", "فلاح", "نجار", "ميكانيكي", "تكييف", "نقاش", "بناء", "طباخ", "مصور", "مترجم", "محاسب", "أخرى / مهنة أخرى"];
@@ -108,7 +109,7 @@
   }
   function readFile(file) {
     return new Promise(function (resolve, reject) {
-      if (!file) { resolve(""); return; }
+      if (!file || !file.size) { resolve(""); return; }
       if (file.size > 1200000) { reject(new Error("الصورة كبيرة بزاف. اختار صورة أصغر من 1.2 ميغا.")); return; }
       const reader = new FileReader();
       reader.onload = function () { resolve(String(reader.result || "")); };
@@ -177,10 +178,6 @@
       const saved = readSavedWorker();
       if (saved) {
         state.worker = saved;
-        if (saved.feePaid === false && state.fee && state.fee.required) {
-          showProFee({ worker: saved, feeRequired: true, feePaid: false, smallFeeDzd: state.fee.smallFeeDzd, paymentMethod: state.fee.paymentMethod });
-          return;
-        }
         showProDashboard(saved, false);
         return;
       }
@@ -201,7 +198,7 @@
         '<label class="kh-growth-field"><span>وصف قصير لخدمتك</span><textarea name="description" maxlength="1200" placeholder="واش تخدم بالضبط؟ خبرتك، أوقات العمل..."></textarea></label>' +
         '<label class="kh-growth-check"><input type="checkbox" name="terms" required><span>نوافق على الشروط: معلومات صحيحة، خدمات قانونية وإيجابية فقط، وما نستعملش صور أو أسماء ناس آخرين.</span></label>' +
         '<button class="kh-growth-btn green block" type="submit">سجّل وافتح ملفي</button>' +
-        '<p style="margin:0;font-size:11px">إذا فعّل المسؤول الدفع، تدفع مبلغاً صغيراً واحداً عند أول دخول باش يظهر ملفك ويشتغل الذكاء الاصطناعي. الزبائن مجانيون 100%.</p>' +
+        '<p style="margin:0;font-size:11px">التسجيل مجاني وملفك يبان مباشرة. ما تخلص والو عند التسجيل. كي نلقاو لك خدمة حقيقية، نعلموك قبل ما نعطيك معلومات الزبون. الزبائن مجانيون 100%.</p>' +
         '</form>');
       const form = document.getElementById("kh-pro-form");
       form.addEventListener("submit", submitPro);
@@ -257,13 +254,14 @@
       state.worker = result.worker;
       state.jobs = [];
       if (window.Khadamati && window.Khadamati.setCountry) await window.Khadamati.setCountry(countryCode);
-      if (result.feeRequired && !result.feePaid) {
-        showProFee(result);
-        return;
-      }
       persistReactWorker(result.worker, countryCode, profession === "أخرى / مهنة أخرى" ? other : profession, email);
       if (window.Khadamati && window.Khadamati.refreshWorkers) await window.Khadamati.refreshWorkers();
       showProDashboard(result.worker, true);
+      window.setTimeout(function () {
+        try {
+          if (window.Khadamati && typeof window.Khadamati.speak === "function") window.Khadamati.speak(REGISTERED_AI_MESSAGE, "ar", true);
+        } catch (_error) { /* speech is optional */ }
+      }, 250);
     } catch (error) {
       if (button) { button.disabled = false; button.textContent = "سجّل وافتح ملفي"; }
       showError(form, error.message || "تعذّر التسجيل. عاود المحاولة.");
@@ -278,8 +276,8 @@
   function showProFee(result) {
     const amount = result.smallFeeDzd || (state.fee && state.fee.smallFeeDzd) || 100;
     const method = result.paymentMethod || (state.fee && state.fee.paymentMethod) || "BaridiMob / CCP";
-    shell("دفع أول دخول", "مبلغ صغير واحد فقط باش يظهر ملفك", '' +
-      '<div class="kh-growth-warn">التسجيل مجاني. باش يظهر ملفك للزبائن ويشتغل الذكاء الاصطناعي، خلّص مبلغاً صغيراً واحداً فقط عند أول دخول. إذا ما خلصتش، يبقى ملفك مخفي وما يشتغلش الذكاء الاصطناعي.</div>' +
+    shell("دفع الخدمة", "مبلغ صغير واحد فقط كي نلقاو لك خدمة", '' +
+      '<div class="kh-growth-warn">التسجيل مجاني وملفك ظاهر مباشرة. الدفع الصغير يجي فقط كي نلقاو لك خدمة حقيقية وقبل ما تنبعث لك معلومات الزبون.</div>' +
       '<div class="kh-growth-grid" style="margin-top:10px"><label class="kh-growth-field"><span>المبلغ</span><input value="' + esc(amount) + ' دج" readonly></label><label class="kh-growth-field"><span>طريقة الدفع</span><input value="' + esc(method) + '" readonly></label></div>' +
       '<button type="button" class="kh-growth-btn green block" id="kh-pro-pay-entry">دفعت المبلغ الصغير — فعّل ملفي</button>' +
       '<p style="margin-top:8px">بعد التفعيل يظهر ملفك مباشرة في البحث، وتستقبل طلبات الزبائن. ما كاينش دفع آخر.</p>');
@@ -301,15 +299,20 @@
     });
   }
   function showProDashboard(worker, justRegistered) {
-    const title = justRegistered ? "تم تفعيل ملفك ✅" : "ملفي المهني";
+    const title = justRegistered ? "راك سجلت بنجاح ✅" : "ملفي المهني";
+    const photo = String(worker.photoUrl || "").trim();
+    const usablePhoto = /^data:image\//i.test(photo) || /^https?:\/\//i.test(photo) || photo.startsWith("/");
+    const avatar = usablePhoto
+      ? '<img src="' + esc(photo) + '" alt="' + esc(worker.name || "مهني") + '" style="width:58px;height:58px;border-radius:16px;object-fit:cover;flex:0 0 58px;border:2px solid #fff;box-shadow:0 4px 12px rgba(15,23,42,.14)">'
+      : '<span aria-hidden="true" style="width:58px;height:58px;border-radius:16px;background:#FFF7ED;display:grid;place-items:center;font-size:28px;flex:0 0 58px">👤</span>';
     const body = '' +
-      (justRegistered ? '<div class="kh-growth-success"><span>✅</span><div><strong>ملفك ظهر مباشرة في خدماتي</strong><p>ملفك ظاهر للزبائن وفي لوحة الإدارة، وتقدر تستقبل طلبات من درك.</p></div></div>' : '') +
+      (justRegistered ? '<div class="kh-growth-success" style="display:flex;gap:12px;align-items:flex-start"><span>✅</span><div><strong>ملفك جاهز وبان مباشرة</strong><p style="margin-top:4px">' + esc(REGISTERED_AI_MESSAGE) + '</p></div></div>' : '') +
       '<div class="kh-growth-note" style="margin-top:10px">' + esc(FREE_MESSAGE) + '</div>' +
-      '<div class="kh-growth-profile" style="margin-top:10px"><b>' + esc(worker.name || "مهني") + '</b><small>' + esc(worker.profession || worker.category || "مهنة") + ' · ' + esc(worker.city || "") + ' · ' + esc(countryLabel(worker.countryCode)) + '</small><small>📞 ' + esc(worker.whatsappPhone || worker.phone || "") + ' · 💰 ' + esc(worker.priceDzd || 0) + ' دج</small><small>' + esc(worker.description || "ما كاينش وصف إضافي.") + '</small></div>' +
+      '<div class="kh-growth-profile" style="margin-top:10px;display:flex;gap:12px;align-items:center;text-align:start">' + avatar + '<div style="min-width:0;display:flex;flex-direction:column;gap:3px"><b>' + esc(worker.name || "مهني") + '</b><small>' + esc(worker.profession || worker.category || "مهنة") + ' · ' + esc(worker.city || "") + ' · ' + esc(countryLabel(worker.countryCode)) + '</small><small>هاتف: ' + esc(worker.whatsappPhone || worker.phone || "") + ' · السعر: ' + esc(worker.priceDzd || 0) + ' دج</small><small>' + esc(worker.description || "ما كاينش وصف إضافي.") + '</small></div></div>' +
       '<div class="kh-growth-actions"><button type="button" class="kh-growth-btn green" data-kh-view-profile="' + esc(worker.id) + '">عرض ملفي في البحث</button><a class="kh-growth-btn soft" href="/services">تصفح الحرفيين</a><button type="button" class="kh-growth-btn soft" data-kh-refresh-jobs>تحديث الطلبات</button></div>' +
-      '<h3 style="margin:16px 0 4px">طلبات الزبائن</h3><p>طلبات الزبائن اللي يطابقو ملفك تبان هنا مع الاسم والرقم.</p>' +
+      '<h3 style="margin:16px 0 4px">طلبات الزبائن</h3><p style="margin:0 0 8px">ملفك ظاهر للزبائن. أول ما يطلبك زبون، تبان هنا خدمة حقيقية، ونعلموك قبل ما تدفع.</p>' +
       '<div class="kh-growth-jobs" id="kh-growth-jobs"><div class="kh-growth-loading">جاري تحميل الطلبات...</div></div>';
-    shell(title, worker.feePaid === false ? "ملفك مخفي حتى تدفع مبلغ أول دخول" : "ملفك يظهر مباشرة في البحث وفي لوحة الإدارة", body);
+    shell(title, "ملفك ظاهر مباشرة في البحث — ما تخلص والو حتى نلقاو لك خدمة", body);
     bindDashboard(worker);
     loadJobs(worker);
     if (state.poll) clearInterval(state.poll);
@@ -472,12 +475,12 @@
     const opts = options || {};
     const amount = opts.amount || (state.fee && state.fee.smallFeeDzd) || 100;
     const method = opts.paymentMethod || (state.fee && state.fee.paymentMethod) || "BaridiMob / CCP";
-    shell("دفع أول دخول", "مبلغ صغير واحد فقط عند أول دخول", '' +
+    shell("دفع الخدمة", "مبلغ صغير واحد فقط عند أول خدمة", '' +
       '<div class="kh-growth-warn">' + esc(FOUND_MESSAGE) + '</div>' +
       '<div class="kh-growth-grid" style="margin-top:10px"><label class="kh-growth-field"><span>المبلغ</span><input value="' + esc(amount) + ' دج" readonly></label><label class="kh-growth-field"><span>طريقة الدفع</span><input value="' + esc(method) + '" readonly></label></div>' +
       '<label class="kh-growth-field" style="margin-top:8px"><span>صورة إثبات الدفع *</span><input id="kh-shop-proof" type="file" accept="image/*"></label>' +
       '<button type="button" class="kh-growth-btn green block" id="kh-shop-pay">أرسل إثبات الدفع</button>' +
-      '<p style="margin-top:8px">هذا الدفع مرة واحدة فقط عند أول دخول، وما كاينش دفع آخر.</p>');
+      '<p style="margin-top:8px">هذا الدفع مرة واحدة فقط عند أول خدمة حقيقية، وما كاينش دفع آخر.</p>');
     const button = document.getElementById("kh-shop-pay");
     if (!button) return;
     button.addEventListener("click", function () {
@@ -523,10 +526,10 @@
   function stripCopy() {
     const code = String(document.documentElement.lang || "ar").slice(0, 2);
     return {
-      ar: { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مجاني • الدفع الصغير مرة واحدة عند أول دخول فقط", proSub: "أي مهنة، أي مدينة", sellerSub: "حانوت وسلع", customerSub: "تسوّق واطلب", emergencySub: "اتصال مباشر" },
-      fr: { pro: "Inscription pro", seller: "Inscription commerçant", customer: "Inscription client", emergency: "Urgences", note: "Inscription gratuite • petit paiement une seule fois à la première entrée", proSub: "Tout métier", sellerSub: "Boutique", customerSub: "Acheter", emergencySub: "Appel direct" },
-      en: { pro: "Register as a pro", seller: "Register as a seller", customer: "Register as a customer", emergency: "Emergency", note: "Free registration • one small payment at first entry only", proSub: "Any profession", sellerSub: "Shop", customerSub: "Shop & order", emergencySub: "Tap to call" }
-    }[code] || { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مجاني • الدفع الصغير مرة واحدة عند أول دخول فقط", proSub: "أي مهنة، أي مدينة", sellerSub: "حانوت وسلع", customerSub: "تسوّق واطلب", emergencySub: "اتصال مباشر" };
+      ar: { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مجاني • ملفك يبان مباشرة • الدفع الصغير فقط كي نلقاو لك خدمة", proSub: "أي مهنة، أي مدينة", sellerSub: "حانوت وسلع", customerSub: "تسوّق واطلب", emergencySub: "اتصال مباشر" },
+      fr: { pro: "Inscription pro", seller: "Inscription commerçant", customer: "Inscription client", emergency: "Urgences", note: "Inscription gratuite • profil visible immédiatement • petit paiement seulement quand une mission est trouvée", proSub: "Tout métier", sellerSub: "Boutique", customerSub: "Acheter", emergencySub: "Appel direct" },
+      en: { pro: "Register as a pro", seller: "Register as a seller", customer: "Register as a customer", emergency: "Emergency", note: "Free registration • profile visible immediately • small fee only when a job is found", proSub: "Any profession", sellerSub: "Shop", customerSub: "Shop & order", emergencySub: "Tap to call" }
+    }[code] || { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مجاني • ملفك يبان مباشرة • الدفع الصغير فقط كي نلقاو لك خدمة", proSub: "أي مهنة، أي مدينة", sellerSub: "حانوت وسلع", customerSub: "تسوّق واطلب", emergencySub: "اتصال مباشر" };
   }
   function injectRegistrationStrip() {
     const home = location.pathname === "/" || location.pathname === "/services" || location.pathname === "/local-services";
