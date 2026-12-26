@@ -8,7 +8,9 @@ const require = createRequire(import.meta.url);
 const { runAI } = require('../../public/api/ai-core.js');
 const { EdgeTTS } = require('node-edge-tts');
 import { WORLD_COUNTRIES } from '../../public/world-data.js';
+import { renderProfilePage, renderMissingProfile, decodeProfilePayload } from './profile-page.mjs';
 
+const SITE_URL = 'https://khadamati-one-pro.vercel.app';
 const ADMIN_EMAIL = 'khadamati.dz.admin@gmail.com';
 const ADMIN_TOKEN_SECRET = 'khadamati-admin-session-v1';
 const ADMIN_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
@@ -226,6 +228,24 @@ function hasValidAdminToken(event) {
 function publicShop(shop) {
   const { ownerTokenHash, ...rest } = shop;
   return { ...rest, productCount: shopProducts.filter((p) => p.shopId === shop.id).length };
+}
+
+function publicWorkerProfile(worker) {
+  if (!worker) return null;
+  return {
+    id: worker.id,
+    name: worker.name,
+    category: worker.category,
+    profession: worker.profession || '',
+    city: worker.city,
+    countryCode: worker.countryCode || 'DZ',
+    priceDzd: worker.priceDzd,
+    rating: worker.rating,
+    reviewCount: worker.reviewCount,
+    topListing: Boolean(worker.topListing),
+    photoUrl: worker.photoUrl || '',
+    description: worker.description || '',
+  };
 }
 
 function publicShopOrder(order) {
@@ -581,6 +601,38 @@ export async function handler(event) {
     try { body = JSON.parse(event.body); } catch { body = {}; }
   }
 
+  // Public, server-rendered profile pages. They are routed from /worker/:id
+  // and /shop/:id so Google and social crawlers receive the real title,
+  // description and image instead of the generic home page metadata.
+  const profileMatch = normalizedPath.match(/^\/api\/profile\/(worker|shop)\/([^/]+)$/);
+  if (profileMatch && method === 'GET') {
+    const type = profileMatch[1];
+    const id = decodeURIComponent(profileMatch[2]);
+    const fromPayload = decodeProfilePayload(type, query.d);
+    let profileData = null;
+    if (fromPayload) {
+      profileData = { ...fromPayload, id };
+    } else if (type === 'worker') {
+      const worker = workers.find((item) => String(item.id) === id && !blockedWorkerIds.has(item.id));
+      profileData = publicWorkerProfile(worker);
+    } else {
+      const shop = shops.find((item) => String(item.id) === id);
+      profileData = shop ? publicShop(shop) : null;
+    }
+    const html = profileData
+      ? renderProfilePage({ type, data: profileData, siteUrl: SITE_URL, version: '20261230pro33', fromPayload: Boolean(fromPayload) })
+      : renderMissingProfile(SITE_URL, '20261230pro33');
+    return {
+      statusCode: profileData ? 200 : 404,
+      headers: {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'public, max-age=0, must-revalidate',
+        'X-Robots-Tag': profileData ? 'index, follow' : 'noindex, follow',
+      },
+      body: html,
+    };
+  }
+
   if ((normalizedPath === '/api/admin/logout' || normalizedPath === '/api/auth/logout') && method === 'POST') {
     const token = cookieValue(event, ADMIN_SESSION_COOKIE) || String((event.headers && (event.headers['x-admin-token'] || event.headers['X-Admin-Token'])) || '');
     const payload = token.split('.')[0];
@@ -887,6 +939,13 @@ export async function handler(event) {
       }
       return json(200, { ok: true, shop: publicShop(owned) });
     }
+  }
+
+  const workerDetailMatch = normalizedPath.match(/^\/api\/workers\/(\d+)$/);
+  if (workerDetailMatch && method === 'GET') {
+    const worker = workers.find((item) => String(item.id) === workerDetailMatch[1] && !blockedWorkerIds.has(item.id));
+    if (!worker) return json(404, { ok: false, error: 'worker_not_found' });
+    return json(200, publicWorkerProfile(worker));
   }
 
   if (normalizedPath === '/api/workers' && method === 'GET') {

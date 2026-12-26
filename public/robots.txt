@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /admin-k9r4m2x7/
+Disallow: /api/
 
 Sitemap: https://khadamati-one-pro.vercel.app/sitemap.xml

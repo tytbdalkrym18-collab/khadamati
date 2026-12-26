@@ -641,3 +641,14 @@ html { scroll-padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
   .kh-bg-pill, .kh-bg-auto-mini { min-height: 32px !important; }
 }
 
+
+/* Share/profile action kept compact beside WhatsApp and booking. */
+.kh-worker-profile-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 34px;
+  white-space: nowrap;
+}
+.kh-worker-profile-link > span:first-child { font-size: 14px; line-height: 1; }

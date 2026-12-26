@@ -1,7 +1,7 @@
 {
-  "name": "خدماتي · Khadamati",
-  "short_name": "Khadamati",
-  "description": "خدماتي: الحرفيين والعملاء، نظم وقتك بالصوت، الذكاء الاصطناعي، والحماية Police AI.",
+  "name": "خدماتي",
+  "short_name": "خدماتي",
+  "description": "سجل كحرفي بأي مهنة، انشر حانوتك، تسوق، والق حرفي قريب منك. التسجيل بلاش.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -66,5 +66,11 @@
       "url": "/time-organizer",
       "description": "نظم يومك ومواعيدك بالصوت"
     }
-  ]
+  ],
+  "categories": [
+    "business",
+    "shopping",
+    "productivity"
+  ],
+  "prefer_related_applications": false
 }

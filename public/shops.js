@@ -374,6 +374,7 @@
     else if (info.view === "orders") body = renderMyOrders();
     else body = renderSeller();
     page.innerHTML = topBar(info) + body + confirmMarkup();
+    hydrateShare();
   }
   function confirmMarkup() {
     if (!state.confirm) return "";
@@ -418,6 +419,7 @@
       } else if (info.view === "shop") {
         const shop = findShop(info.shopId);
         document.title = (shop ? shop.name : "الحانوت") + " · خدماتي";
+        updateShopMeta(shop);
       } else document.title = "الحوانيت · خدماتي";
     } catch (_e) {}
     ensureHomeCard();
@@ -454,6 +456,62 @@
       '<div class="khs-shop-actions"><a href="/shops/' + encodeURIComponent(shop.id) + '" data-khs-link class="khs-btn khs-btn-primary">افتح الحانوت</a><a href="' + telHref(shop.phone) + '" class="khs-btn khs-btn-ghost">اتصال</a></div>' +
     '</article>';
   }
+  function shareUrlForShop(shop) {
+    const payload = window.KhShare && window.KhShare.profilePayload
+      ? window.KhShare.profilePayload("shop", shop)
+      : "";
+    return "https://khadamati-one-pro.vercel.app/shop/" + encodeURIComponent(shop.id) + (payload ? "?d=" + payload : "");
+  }
+  function sharePanel(shop) {
+    const url = shareUrlForShop(shop);
+    const displayUrl = "https://khadamati-one-pro.vercel.app/shop/" + encodeURIComponent(shop.id);
+    const title = shop.name + " · خدماتي";
+    const text = (shop.description || (shop.name + " — حانوت على خدماتي"));
+    return '<section class="khs-share-panel" data-share-root data-share-url="' + esc(url) + '" data-share-title="' + esc(title) + '" data-share-text="' + esc(text) + '">' +
+      '<h2>شارك الحانوت ورمز QR</h2>' +
+      '<p>شارك رابط الحانوت مع صاحبك، أو خلّيه يمسح الرمز ويوصل مباشرة.</p>' +
+      '<div class="khs-share-grid">' +
+        '<div>' +
+          '<div class="khs-share-url"><div class="khs-share-url-text" dir="ltr" data-share-url-input data-share-display="' + esc(displayUrl) + '" aria-label="رابط مشاركة الحانوت">' + esc(displayUrl) + '</div><button type="button" data-share-copy>نسخ</button></div>' +
+          '<div class="khs-share-buttons">' +
+            '<a class="is-wa" href="#" target="_blank" rel="noopener" data-share-platform="whatsapp">واتساب</a>' +
+            '<a class="is-fb" href="#" target="_blank" rel="noopener" data-share-platform="facebook">فيسبوك</a>' +
+            '<button type="button" data-share-native>مشاركة</button>' +
+          '</div>' +
+          '<p class="khs-share-status" data-share-status hidden></p>' +
+        '</div>' +
+        '<div class="khs-share-qr" data-share-qr aria-label="رمز QR لفتح الحانوت"></div>' +
+      '</div>' +
+    '</section>';
+  }
+  function hydrateShare() {
+    if (!window.KhShare) return;
+    document.querySelectorAll("[data-share-root]").forEach(function (root) { window.KhShare.setup(root); });
+  }
+  function updateShopMeta(shop) {
+    if (!shop) return;
+    const base = "https://khadamati-one-pro.vercel.app";
+    const url = base + "/shop/" + encodeURIComponent(shop.id);
+    const title = shop.name + " | خدماتي";
+    const desc = (shop.description || (shop.name + " — حانوت على خدماتي في " + shop.wilaya)).slice(0, 155);
+    document.title = shop.name + " · خدماتي";
+    const set = function (selector, value, attr) {
+      let el = document.head.querySelector(selector);
+      if (!el) { el = document.createElement("meta"); document.head.appendChild(el); }
+      el.setAttribute(attr || "content", value);
+    };
+    set('meta[name="description"]', desc);
+    set('meta[property="og:title"]', title);
+    set('meta[property="og:description"]', desc);
+    set('meta[property="og:url"]', url);
+    set('meta[property="og:type"]', "business.business");
+    set('meta[name="twitter:title"]', title);
+    set('meta[name="twitter:description"]', desc);
+    let canonical = document.head.querySelector('link[rel="canonical"]');
+    if (!canonical) { canonical = document.createElement("link"); canonical.rel = "canonical"; document.head.appendChild(canonical); }
+    canonical.href = url;
+  }
+
   function renderShops() {
     const q = state.search.trim();
     const shops = getShops().filter(function (shop) {
@@ -478,6 +536,7 @@
     const products = productsFor(shop.id).filter(function (p) { return !state.category || p.category === state.category; });
     return '<div class="khs-wrap">' +
       '<section class="khs-shop-hero">' + shopLogo(shop) + '<div class="khs-shop-copy"><h1>' + esc(shop.name) + '</h1><div class="khs-shop-meta"><span>📍 ' + esc(shop.wilaya) + (shop.commune ? ' · ' + esc(shop.commune) : '') + '</span><span>🛒 ' + productsFor(shop.id).length + ' سلعة</span></div><p>' + esc(shop.description || "حانوت على خدماتي") + '</p><div class="khs-contact-row"><a class="khs-btn khs-btn-green" href="' + waHref(shop.whatsapp || shop.phone, "سلام، شفت حانوتك في خدماتي") + '" target="_blank" rel="noopener">واتساب</a><a class="khs-btn khs-btn-ghost" href="' + telHref(shop.phone) + '">اتصال</a>' + (isOwner(shop) ? '<a class="khs-btn khs-btn-soft" href="/my-shop" data-khs-link>إدارة الحانوت</a>' : '') + '</div></div></section>' +
+      sharePanel(shop) +
       categoryChips(state.category) +
       '<div class="khs-section-head"><h2>واجهة السلع</h2><span>' + products.length + ' سلعة</span></div>' +
       (products.length ? '<div class="khs-product-grid">' + products.map(function (p) { return productCard(p); }).join("") + '</div>' : '<div class="khs-empty"><strong>ما كاينش سلع في هذي الفئة</strong><p>جرّب فئة أخرى أو شوف كل السلع.</p><button type="button" class="khs-btn khs-btn-soft" data-khs-action="clear-filters">كل السلع</button></div>') +
