@@ -132,12 +132,12 @@ function pageShell({ title, description, canonical, image, robots, body, schema,
   <meta name="twitter:image" content="${escapeHtml(image)}">
   <meta name="theme-color" content="#FF6B00">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="stylesheet" href="/profile-share.css?v=${encodeURIComponent(version || "20261230pro34")}">
+  <link rel="stylesheet" href="/profile-share.css?v=${encodeURIComponent(version || "20261230pro35")}">
   ${schema ? `<script type="application/ld+json">${safeJson(schema)}</script>` : ""}
 </head>
 <body class="khp-page">
 ${body}
-<script src="/share-kit.js?v=${encodeURIComponent(version || "20261230pro34")}" defer></script>
+<script src="/share-kit.js?v=${encodeURIComponent(version || "20261230pro35")}" defer></script>
 </body>
 </html>`;
 }
