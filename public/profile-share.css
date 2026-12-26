@@ -53,7 +53,7 @@ body.khp-page {
 .khp-share-grid { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 14px; align-items: center; margin-top: 13px; }
 .khp-share-copy { min-width: 0; }
 .khp-url-row { display: flex; gap: 6px; }
-.khp-url-row .khp-url-text { min-width: 0; flex: 1; min-height: 38px; border: 1px solid var(--khp-line); border-radius: 10px; padding: 7px 8px; direction: ltr; font-family: Arial, sans-serif; font-size: 9.5px; line-height: 1.5; color: #475569; background: #fff; overflow-wrap: anywhere; word-break: break-all; text-align: left; }
+.khp-url-row .khp-url-text { min-width: 0; flex: 1; min-height: 38px; border: 1px solid var(--khp-line); border-radius: 10px; padding: 7px 8px; direction: ltr; font-family: Arial, sans-serif; font-size: 9.5px; line-height: 1.5; color: #475569; background: #fff; overflow-wrap: anywhere; text-align: left; }
 .khp-url-row button { min-height: 38px; white-space: nowrap; padding: 0 11px; border: 0; border-radius: 10px; background: var(--khp-ink); color: #fff; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
 .khp-share-buttons { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
 .khp-share-buttons a, .khp-share-buttons button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 11px; border-radius: 10px; border: 1px solid var(--khp-line); background: #fff; color: #334155; text-decoration: none; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
@@ -78,7 +78,7 @@ body.khp-page {
 .khs-share-panel > p { margin: 4px 0 0; color: #64748b; font-size: 12px; line-height: 1.7; }
 .khs-share-grid { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 14px; align-items: center; margin-top: 13px; }
 .khs-share-url { display: flex; gap: 6px; }
-.khs-share-url .khs-share-url-text { min-width: 0; flex: 1; min-height: 38px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 7px 8px; direction: ltr; font-family: Arial, sans-serif; font-size: 9.5px; line-height: 1.5; color: #475569; background: #fff; overflow-wrap: anywhere; word-break: break-all; text-align: left; }
+.khs-share-url .khs-share-url-text { min-width: 0; flex: 1; min-height: 38px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 7px 8px; direction: ltr; font-family: Arial, sans-serif; font-size: 9.5px; line-height: 1.5; color: #475569; background: #fff; overflow-wrap: anywhere; text-align: left; }
 .khs-share-url button { min-height: 38px; white-space: nowrap; padding: 0 11px; border: 0; border-radius: 10px; background: #0f172a; color: #fff; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
 .khs-share-buttons { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
 .khs-share-buttons a, .khs-share-buttons button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 11px; border-radius: 10px; border: 1px solid #e2e8f0; background: #fff; color: #334155; text-decoration: none; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
