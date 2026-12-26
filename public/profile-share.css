@@ -9,8 +9,7 @@
   --khp-cream: #fffbf5;
 }
 
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+.khp-page, .khp-page *, .khp-share, .khp-share *, .khs-share-panel, .khs-share-panel * { box-sizing: border-box; }
 body.khp-page {
   margin: 0;
   min-height: 100vh;
