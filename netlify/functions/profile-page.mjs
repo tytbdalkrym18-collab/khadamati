@@ -105,7 +105,7 @@ export function decodeProfilePayload(type, raw) {
   }
 }
 
-function pageShell({ title, description, canonical, image, robots, body, schema, version }) {
+function pageShell({ title, description, canonical, image, robots, body, schema, version, imageMeta = true }) {
   return `<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -122,8 +122,8 @@ function pageShell({ title, description, canonical, image, robots, body, schema,
   <meta property="og:url" content="${escapeHtml(canonical)}">
   <meta property="og:image" content="${escapeHtml(image)}">
   <meta property="og:image:secure_url" content="${escapeHtml(image)}">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
+  ${imageMeta ? `<meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">` : ""}
   <meta property="og:image:alt" content="${escapeHtml(title)}">
   <meta property="og:locale" content="ar_DZ">
   <meta name="twitter:card" content="summary_large_image">
@@ -301,6 +301,7 @@ export function renderProfilePage({ type, data, siteUrl, version, fromPayload = 
     body,
     schema,
     version,
+    imageMeta: image === siteUrl + DEFAULT_IMAGE,
   });
 }
 
