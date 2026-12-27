@@ -284,7 +284,7 @@
       : '<span aria-hidden="true" style="width:58px;height:58px;border-radius:16px;background:#FFF7ED;display:grid;place-items:center;font-size:28px;flex:0 0 58px">👤</span>';
     const body = '' +
       (justRegistered ? '<div class="kh-growth-success" style="display:flex;gap:12px;align-items:flex-start"><span>✅</span><div><strong>ملفك جاهز وبان مباشرة</strong><p style="margin-top:4px">' + esc(REGISTERED_AI_MESSAGE) + '</p></div></div>' : '') +
-      '<div class="kh-growth-note" style="margin-top:10px">' + esc(FREE_MESSAGE) + '</div>' +
+      (justRegistered ? '' : '<div class="kh-growth-note" style="margin-top:10px">' + esc(FREE_MESSAGE) + '</div>') +
       '<div class="kh-growth-profile" style="margin-top:10px;display:flex;gap:12px;align-items:center;text-align:start">' + avatar + '<div style="min-width:0;display:flex;flex-direction:column;gap:3px"><b>' + esc(worker.name || "مهني") + '</b><small>' + esc(worker.profession || worker.category || "مهنة") + ' · ' + esc(worker.city || "") + ' · ' + esc(countryLabel(worker.countryCode)) + '</small><small>هاتف: ' + esc(worker.whatsappPhone || worker.phone || "") + ' · السعر: ' + esc(worker.priceDzd || 0) + ' دج</small><small>' + esc(worker.description || "ما كاينش وصف إضافي.") + '</small></div></div>' +
       '<div class="kh-growth-actions"><button type="button" class="kh-growth-btn green" data-kh-view-profile="' + esc(worker.id) + '">عرض ملفي في البحث</button><a class="kh-growth-btn soft" href="/services">تصفح الحرفيين</a><button type="button" class="kh-growth-btn soft" data-kh-refresh-jobs>تحديث الطلبات</button></div>' +
       '<h3 style="margin:16px 0 4px">طلبات الزبائن</h3><p style="margin:0 0 8px">ملفك ظاهر للزبائن. أول ما يطلبك زبون، تبان هنا خدمة حقيقية ونعلموك.</p>' +
