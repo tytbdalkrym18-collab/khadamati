@@ -77,22 +77,25 @@ function publicDirectoryWorker(worker) {
 }
 
 async function readSharedWorkers(force) {
-  if (!force && Date.now() - sharedStoreCache.at < 4000) return sharedStoreCache.workers;
-  try {
-    const response = await fetch(SHARED_STORE_API, {
-      cache: 'no-store',
-      headers: { accept: 'application/json', 'user-agent': 'Khadamati/1.0' },
-      signal: AbortSignal.timeout(4500),
-    });
-    if (!response.ok) throw new Error(`shared store ${response.status}`);
-    const data = await response.json();
-    const list = Array.isArray(data && data.workers) ? data.workers.map(publicDirectoryWorker).filter(Boolean) : [];
-    sharedStoreCache = { at: Date.now(), workers: list };
-    return list;
-  } catch (error) {
-    console.warn('shared worker read failed', error && error.message);
-    return sharedStoreCache.workers || [];
+  if (!force && Date.now() - sharedStoreCache.at < 15000) return sharedStoreCache.workers;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const response = await fetch(`${SHARED_STORE_API}?ts=${Date.now()}-${attempt}`, {
+        cache: 'no-store',
+        headers: { accept: 'application/json', 'user-agent': 'Khadamati/1.0' },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) throw new Error(`shared store ${response.status}`);
+      const data = await response.json();
+      const list = Array.isArray(data && data.workers) ? data.workers.map(publicDirectoryWorker).filter(Boolean) : [];
+      sharedStoreCache = { at: Date.now(), workers: list };
+      return list;
+    } catch (error) {
+      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 350));
+      else console.warn('shared worker read failed', error && error.message);
+    }
   }
+  return Date.now() - sharedStoreCache.at < 60000 ? sharedStoreCache.workers || [] : [];
 }
 
 async function saveSharedWorker(worker) {
@@ -1215,6 +1218,10 @@ export async function handler(event) {
     const keyMatches = Boolean(ownerKey && worker.ownerKey && ownerKey === worker.ownerKey);
     if (email ? !emailMatches : !keyMatches) return json(403, { ok: false, error: 'worker_owner_required' });
     workers = workers.filter((item) => String(item.id) !== String(worker.id));
+    sharedStoreCache = {
+      at: Date.now(),
+      workers: (sharedStoreCache.workers || []).filter((item) => String(item.id) !== String(worker.id)),
+    };
     const profileIndex = craftProfiles.findIndex((item) => String(item.ownerEmail || '').toLowerCase() === email);
     if (profileIndex >= 0) craftProfiles.splice(profileIndex, 1);
     await removeSharedWorker(worker.id, worker.ownerKey);

@@ -135,7 +135,7 @@
     window.clearInterval(timer);
     timer = window.setInterval(function () {
       if (!document.hidden) refresh();
-    }, 9000);
+    }, 60000);
     window.addEventListener("khadamati:workers-updated", function (event) {
       var worker = event && event.detail && event.detail.worker;
       if (worker && worker.id) {
