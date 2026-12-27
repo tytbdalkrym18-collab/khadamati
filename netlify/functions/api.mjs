@@ -154,10 +154,14 @@ async function removeSharedWorker(id, ownerKey) {
 
 async function directoryWorkers() {
   const shared = await readSharedWorkers();
+  const sharedIds = new Set(shared.map((item) => String(item.id || '')));
+  const localCutoff = Date.now() - 5 * 60 * 1000;
+  const local = workers.filter((item) => sharedIds.has(String(item.id || ''))
+    || (Date.parse(item.createdAt || '') || 0) > localCutoff);
   const merged = [];
   const seenIds = new Set();
   const seenOwners = new Set();
-  for (const item of [...workers, ...shared]) {
+  for (const item of [...local, ...shared]) {
     const id = String(item.id || '');
     const ownerKey = String(item.ownerKey || '');
     if (!id || seenIds.has(id)) continue;
@@ -229,13 +233,16 @@ function normKey(s) {
 function findSimilarProfiles() {
   const all = [...craftProfiles, ...workers.filter((w) => !w.ownerEmail).map((w) => ({
     id: `w-${w.id}`, workerId: w.id, name: w.name, phone: w.whatsappPhone || '',
-    photoUrl: w.photoUrl || '', category: w.category, city: w.city,
+    photoUrl: w.photoUrl || '', photoHidden: w.photoHidden === true,
+    category: w.category, city: w.city,
   }))];
   const groups = { name: {}, phone: {}, photo: {} };
   all.forEach((p) => {
     const n = normKey(p.name);
     const ph = String(p.phone || '').replace(/\D/g, '');
-    const img = /worker-plumber|placeholder/i.test(p.photoUrl || '') ? '' : (p.photoUrl || '');
+    // Generated profession avatars are shared by design and must never count
+    // as duplicate photos, otherwise hidden-photo profiles block each other.
+    const img = p.photoHidden || /worker-plumber|placeholder|^data:image\/svg\+xml/i.test(p.photoUrl || '') ? '' : (p.photoUrl || '');
     if (n) (groups.name[n] = groups.name[n] || []).push(p);
     if (ph) (groups.phone[ph] = groups.phone[ph] || []).push(p);
     if (img) (groups.photo[img] = groups.photo[img] || []).push(p);
