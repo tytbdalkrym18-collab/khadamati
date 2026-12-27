@@ -27,6 +27,7 @@
   const BG_MANUAL_KEY = "khadamati.khBackgroundManual";
   const BG_AUTO_KEY = "khadamati.khBackgroundAuto";
   const BG_ORDER = [
+    "craftsmen", "shops", "city", "world", "study", "time", "protection",
     "original", "algeria", "desert", "sea", "mountains", "night",
     "islamic", "gradient", "morocco", "tunisia", "egypt", "saudi",
     "turkey", "france", "usa", "qatar", "uae",
@@ -47,6 +48,14 @@
     tr: { original: "Orijinal arka plan", algeria: "Cezayir", desert: "Çöl", sea: "Deniz", mountains: "Dağlar", night: "Gece", islamic: "İslami geometri", gradient: "Modern gradyan", morocco: "Fas", tunisia: "Tunus", egypt: "Mısır", saudi: "Suudi Arabistan", turkey: "Türkiye", france: "Fransa", usa: "ABD", qatar: "Katar", uae: "BAE" },
     pt: { original: "Fundo original", algeria: "Argélia", desert: "Deserto", sea: "Mar", mountains: "Montanhas", night: "Noite", islamic: "Geometria islâmica", gradient: "Gradiente moderno", morocco: "Marrocos", tunisia: "Tunísia", egypt: "Egito", saudi: "Arábia Saudita", turkey: "Turquia", france: "França", usa: "EUA", qatar: "Catar", uae: "Emirados" },
   };
+  Object.assign(BG_LABELS.ar, { craftsmen: "حرفيين يخدمو صح", shops: "حوانيت وسلعة", city: "مدينة مضوية", world: "العالم والدول", study: "دراسة ودروس", time: "نظم الوقت", protection: "حماية وأمان" });
+  Object.assign(BG_LABELS.fr, { craftsmen: "Artisans au travail", shops: "Boutiques et produits", city: "Ville illuminée", world: "Monde et pays", study: "Étude et cours", time: "Organisation du temps", protection: "Protection et sécurité" });
+  Object.assign(BG_LABELS.en, { craftsmen: "Craftsmen at work", shops: "Shops and goods", city: "Illuminated city", world: "World and countries", study: "Study and lessons", time: "Time organizer", protection: "Protection and safety" });
+  Object.assign(BG_LABELS.es, { craftsmen: "Artesanos trabajando", shops: "Tiendas y productos", city: "Ciudad iluminada", world: "Mundo y países", study: "Estudio y clases", time: "Organiza tu tiempo", protection: "Protección y seguridad" });
+  Object.assign(BG_LABELS.de, { craftsmen: "Handwerker bei der Arbeit", shops: "Läden und Waren", city: "Beleuchtete Stadt", world: "Welt und Länder", study: "Lernen und Unterricht", time: "Zeit organisieren", protection: "Schutz und Sicherheit" });
+  Object.assign(BG_LABELS.it, { craftsmen: "Artigiani al lavoro", shops: "Negozi e prodotti", city: "Città illuminata", world: "Mondo e paesi", study: "Studio e lezioni", time: "Organizza il tempo", protection: "Protezione e sicurezza" });
+  Object.assign(BG_LABELS.tr, { craftsmen: "Ustalar iş başında", shops: "Dükkânlar ve ürünler", city: "Işıklı şehir", world: "Dünya ve ülkeler", study: "Ders ve çalışma", time: "Zamanı düzenle", protection: "Koruma ve güvenlik" });
+  Object.assign(BG_LABELS.pt, { craftsmen: "Profissionais a trabalhar", shops: "Lojas e produtos", city: "Cidade iluminada", world: "Mundo e países", study: "Estudo e aulas", time: "Organize seu tempo", protection: "Proteção e segurança" });
   const COUNTRY_BG = {
     DZ: "algeria", MA: "morocco", TN: "tunisia", EG: "egypt", SA: "saudi",
     TR: "turkey", FR: "france", US: "usa", QA: "qatar", AE: "uae",
@@ -66,11 +75,48 @@
     LB: "islamic", JO: "desert", IQ: "desert", KW: "desert", OM: "desert",
     BH: "desert", YE: "desert", PS: "islamic", SY: "desert",
   };
+  const HOME_SCENES = ["craftsmen", "shops", "city", "world", "algeria", "desert", "sea", "mountains", "night", "islamic", "gradient", "morocco", "tunisia", "egypt", "saudi", "turkey", "france", "usa", "qatar", "uae"];
   const PAGE_BG = {
-    "/": "algeria", "/services": "desert", "/time-organizer": "mountains",
-    "/ai-helper": "islamic", "/police-ai": "night", "/profile": "gradient",
-    "/support": "sea", "/countries": "gradient", "/bookings": "algeria",
+    "/": "craftsmen", "/services": "craftsmen", "/shops": "shops",
+    "/support": "craftsmen", "/ai-helper": "study", "/time-organizer": "time",
+    "/police-ai": "protection", "/profile": "city", "/countries": "world",
+    "/bookings": "city", "/sign-up": "city", "/login": "city",
+    "/cart": "shops", "/my-orders": "shops",
   };
+  const PAGE_ROTATION = {
+    "/": HOME_SCENES,
+    "/services": ["craftsmen", "city"],
+    "/shops": ["shops", "city"],
+    "/support": ["craftsmen", "city"],
+    "/ai-helper": ["study", "city"],
+    "/time-organizer": ["time", "city"],
+    "/police-ai": ["protection", "city"],
+    "/profile": ["city", "world"],
+    "/countries": ["world", "city"],
+    "/bookings": ["city", "shops"],
+    "/sign-up": ["city", "shops"],
+    "/login": ["city", "world"],
+    "/cart": ["shops", "city"],
+    "/my-orders": ["shops", "city"],
+  };
+  function rotationFor(path) {
+    return PAGE_ROTATION[path] || (PAGE_BG[path] ? [PAGE_BG[path]] : []);
+  }
+
+  function primaryScene(path, country) {
+    if (path === "/") return HOME_SCENES[0];
+    const rotation = rotationFor(path);
+    if (rotation.length) return rotation[0];
+    return COUNTRY_BG[country] || "original";
+  }
+
+  function nextScene(current, path) {
+    const rotation = rotationFor(path);
+    if (!rotation.length) return current === "original" ? "algeria" : "original";
+    const index = rotation.indexOf(current);
+    return rotation[(index + 1) % rotation.length];
+  }
+
   const BG_AUTO_COPY = {
     ar: { stop: "⏸ إيقاف التبديل التلقائي", start: "▶ تشغيل التبديل التلقائي", on: "التبديل التلقائي شغّال", off: "التبديل التلقائي متوقف" },
     fr: { stop: "⏸ Arrêter le changement auto", start: "▶ Activer le changement auto", on: "Changement auto activé", off: "Changement auto arrêté" },
@@ -291,7 +337,11 @@
     const source = HOME_GREETINGS;
     const text = (source[lang()] || source.ar).replace("{name}", name ? ` ${name}` : "");
     const ok = speak(text, { interrupt: false, lang: lang() });
-    if (ok) window.__khadamatiGreetingAt = Date.now();
+    if (ok) {
+      window.__khadamatiGreetingAt = Date.now();
+      window.__khadamatiGreetingSpoken = true;
+      try { sessionStorage.setItem("khadamati.serviceGreetingSpoken", "1"); } catch { /* storage unavailable */ }
+    }
     if (ok && currentSpeech) {
       const previous = currentSpeech.onstart;
       currentSpeech.onstart = (event) => {
@@ -494,8 +544,7 @@
     autoBackgroundTimer = setInterval(() => {
       if (document.hidden || autoStopped()) return;
       const current = document.body.dataset.khBg || "original";
-      const index = Math.max(0, BG_ORDER.indexOf(current));
-      applyBackground(BG_ORDER[(index + 1) % BG_ORDER.length], { persist: false });
+      applyBackground(nextScene(current, location.pathname), { persist: false });
     }, 5000);
   }
 
@@ -568,10 +617,9 @@
     let chosen = String(id || "original");
     if (chosen === "next") {
       const current = document.body.dataset.khBg || localStorage.getItem(BG_KEY) || "original";
-      const index = Math.max(0, BG_ORDER.indexOf(current));
-      chosen = BG_ORDER[(index + 1) % BG_ORDER.length];
+      chosen = nextScene(current, location.pathname);
     }
-    if (!BG_ORDER.includes(chosen)) chosen = "gradient";
+    if (!BG_ORDER.includes(chosen)) chosen = primaryScene(location.pathname, readRegion().countryCode || "DZ");
     ensureBgLayers();
     document.body.dataset.khBg = chosen;
     document.documentElement.dataset.khBg = chosen;
@@ -619,16 +667,14 @@
     lastPath = location.pathname;
     let saved = "";
     try { saved = localStorage.getItem(BG_KEY) || ""; } catch { /* storage unavailable */ }
-    if (saved && BG_ORDER.includes(saved)) {
+    if (saved && BG_ORDER.includes(saved) && hasManualBackground()) {
       applyBackground(saved, { persist: false });
-      if (!autoStopped()) startAutoBackground();
-      setAutoStopped(autoStopped());
+      setAutoStopped(true);
       return;
     }
     const country = readRegion().countryCode || "DZ";
     lastCountry = country;
-    const pageBg = location.pathname === "/" ? "" : PAGE_BG[location.pathname];
-    applyBackground(pageBg || COUNTRY_BG[country] || "original", { persist: false });
+    applyBackground(primaryScene(location.pathname, country), { persist: false });
     startAutoBackground();
     setAutoStopped(autoStopped());
   }
@@ -637,8 +683,9 @@
     const country = readRegion().countryCode || "DZ";
     if (country === lastCountry) return;
     lastCountry = country;
-    if (hasManualBackground()) return;
-    applyBackground(COUNTRY_BG[country] || "original", { persist: false });
+    if (hasManualBackground() || autoStopped()) return;
+    if (location.pathname === "/") return;
+    applyBackground(primaryScene(location.pathname, country), { persist: false });
     startAutoBackground();
   }
 
@@ -648,8 +695,7 @@
     lastPath = path;
     if (hasManualBackground() || autoStopped()) return;
     const country = readRegion().countryCode || "DZ";
-    const pageBg = path === "/" ? "" : PAGE_BG[path];
-    applyBackground(pageBg || COUNTRY_BG[country] || "original", { persist: false });
+    applyBackground(primaryScene(path, country), { persist: false });
     startAutoBackground();
   }
 
@@ -1169,6 +1215,7 @@
     ensureDefaultRegion();
     armVoiceLoading();
     armSpeechCancelGuard();
+    armGreeting();
     armAiErrorGuard();
     initBackground();
     armBackgroundResponses();

@@ -157,6 +157,15 @@
     }
   };
 
+  Object.assign(GUIDE.ar, { workerProblem: "إذا عندك مشكل مع حرفي: ١) راسل الحرفي على واتساب ووضّح المشكل بالتفصيل. ٢) إذا ما وصلتش لحل، افتح «الحماية / Police AI» وقدّم بلاغاً: اسم الحرفي، رقمه، ووصف المشكل مع صورة إذا أمكن. ٣) ما تدفعش كامل المبلغ قبل ما تكمل الخدمة. ٤) إذا كان الحرفي مزيّفاً أو حسابه مشابه، أبلغنا باش نحظروه وننبهو الحرفيين." });
+  Object.assign(GUIDE.fr, { workerProblem: "En cas de problème avec un artisan : 1) Contactez-le sur WhatsApp et expliquez clairement. 2) Sans solution, ouvrez «الحماية / Police AI» et signalez : nom, numéro et description, avec photo si possible. 3) Ne payez pas tout avant la fin du service. 4) Si le profil est faux ou similaire, signalez-le pour le bloquer." });
+  Object.assign(GUIDE.en, { workerProblem: "If you have a problem with a craftsman: 1) Message him on WhatsApp and explain clearly. 2) If that does not solve it, open «الحماية / Police AI» and report: name, phone, description and a photo if possible. 3) Never pay in full before the work is done. 4) If the profile is fake or duplicated, report it so we can block it." });
+  Object.assign(GUIDE.es, { workerProblem: "Si tienes un problema con un profesional: 1) Escríbele por WhatsApp y explica bien. 2) Si no se resuelve, abre «الحماية / Police AI» y reporta: nombre, teléfono, descripción y foto si puedes. 3) No pagues todo antes de terminar el servicio. 4) Si el perfil es falso o duplicado, repórtalo para bloquearlo." });
+  Object.assign(GUIDE.de, { workerProblem: "Bei einem Problem mit einem Handwerker: 1) Schreiben Sie ihm auf WhatsApp und erklären Sie es klar. 2) Wenn das nicht hilft, öffnen Sie «الحماية / Police AI» und melden Sie Name, Telefon, Beschreibung und möglichst ein Foto. 3) Zahlen Sie nicht alles vor Abschluss der Arbeit. 4) Bei einem falschen oder doppelten Profil melden Sie es zum Sperren." });
+  Object.assign(GUIDE.it, { workerProblem: "Se hai un problema con un artigiano: 1) Scrivigli su WhatsApp e spiega bene. 2) Se non si risolve, apri «الحماية / Police AI» e segnala nome, telefono, descrizione e foto se possibile. 3) Non pagare tutto prima della fine del servizio. 4) Se il profilo è falso o duplicato, segnalalo per bloccarlo." });
+  Object.assign(GUIDE.tr, { workerProblem: "Bir ustayla sorun yaşarsan: 1) WhatsApp’tan yaz ve durumu açıkça anlat. 2) Çözülmezse «الحماية / Police AI» bölümünü açıp ad, telefon, açıklama ve mümkünse fotoğrafla bildir. 3) İş bitmeden tüm parayı ödeme. 4) Sahte veya benzer profil varsa engellememiz için bildir." });
+  Object.assign(GUIDE.pt, { workerProblem: "Se tiver um problema com um profissional: 1) Fale com ele no WhatsApp e explique bem. 2) Se não resolver, abra «الحماية / Police AI» e denuncie: nome, telefone, descrição e foto se possível. 3) Não pague tudo antes de terminar o serviço. 4) Se o perfil for falso ou duplicado, denuncie para bloqueio." });
+
   function guideLang(text) {
     const s = String(text || "");
     if (/[\u0600-\u06FF]/.test(s)) return "ar";
@@ -178,6 +187,8 @@
     const langCode = guideLang(text);
     const table = GUIDE[langCode] || GUIDE.en;
     const ask = (key) => table[key] || GUIDE.en[key];
+    if (/(مشكل|مشكلة|مشاكل|problem|bug|issue|problème|probleme|problema|sorun)/i.test(q)
+      && /(حرفي|حريف|حرفيين|حجز|خدمة|worker|craftsman|artisan|booking|service|prestataire)/i.test(q)) return ask("workerProblem");
     if (/(مشكل|مشكلة|مشاكل|problem|bug|issue|problème|probleme|problema|sorun)/i.test(q)) return ask("support");
     if (/(خلفية|خلفيات|background|fond|fondo)/i.test(q)) return "";
     if (/(مشكل|مشكلة|problem|problème|probleme|problema|sorun)/i.test(q) && !/(تطبيق|حجز|حساب|دفع|حريف|حرفي|تسجيل|خدمة|app|booking|account|payment|register|service)/i.test(q)) return "";
@@ -1201,6 +1212,28 @@
     let reply = "";
     let language = lang();
     let isError = false;
+    if (/(admin|administrator|مسؤول|المسؤول|ادمن|كلمة\s*(?:ال)?مرور|password|passcode|رمز\s*(?:ال)?دخول|كود\s*(?:ال)?سري)/i.test(value)) {
+      if (typing) typing.remove();
+      reply = "ما نقدرش نعطيك كلمة سر المسؤول ولا أي معلومة إدارية خاصة. إذا نسيت كلمة سر حسابك، استعمل «نسيت كلمة المرور» في صفحة الدخول.";
+      addMessage("bot", reply);
+      state.history.push({ role: "assistant", content: reply });
+      state.lastQuestion = value;
+      state.lastAnswer = reply;
+      speak(reply, language);
+      setBusy(false);
+      return;
+    }
+    const localAnswer = appGuideAnswer(value);
+    if (localAnswer) {
+      if (typing) typing.remove();
+      addMessage("bot", localAnswer, { speakable: true, animate: true });
+      state.history.push({ role: "assistant", content: localAnswer });
+      state.lastQuestion = value;
+      state.lastAnswer = localAnswer;
+      speak(localAnswer, language);
+      setBusy(false);
+      return;
+    }
     try {
       const data = await askApi();
       if (typing) typing.remove();
@@ -1220,7 +1253,7 @@
     } catch (_error) {
       if (typing) typing.remove();
       isError = false;
-      reply = copy().localFallback;
+      reply = appGuideAnswer(value) || copy().localFallback;
     }
     if (!isError) {
       answerCache.set(cacheKey, { reply, language, expiresAt: Date.now() + ANSWER_TTL_MS });

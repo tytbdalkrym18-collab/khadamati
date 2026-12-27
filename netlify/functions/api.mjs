@@ -620,8 +620,8 @@ export async function handler(event) {
       profileData = shop ? publicShop(shop) : null;
     }
     const html = profileData
-      ? renderProfilePage({ type, data: profileData, siteUrl: SITE_URL, version: '20261230pro33', fromPayload: Boolean(fromPayload) })
-      : renderMissingProfile(SITE_URL, '20261230pro33');
+      ? renderProfilePage({ type, data: profileData, siteUrl: SITE_URL, version: '20261230pro38', fromPayload: Boolean(fromPayload) })
+      : renderMissingProfile(SITE_URL, '20261230pro38');
     return {
       statusCode: profileData ? 200 : 404,
       headers: {

@@ -306,8 +306,20 @@
     return null;
   }
 
+  function secretQuestion(text) {
+    return /(admin|administrator|مسؤول|المسؤول|ادمن|كلمة\s*(?:ال)?مرور|password|passcode|رمز\s*(?:ال)?دخول|كود\s*(?:ال)?سري)/i.test(String(text || ""));
+  }
+
   async function answerFor(question) {
     if (state.config.kind === "service") {
+      if (secretQuestion(question)) {
+        const refusal = "ما نقدرش نعطيك كلمة سر المسؤول ولا أي معلومة إدارية خاصة. إذا نسيت كلمة سر حسابك، استعمل «نسيت كلمة المرور» في صفحة الدخول.";
+        return { text: refusal, speech: refusal, provider: "local-guide" };
+      }
+      const local = typeof window.__khadamatiLocalGuide === "function"
+        ? window.__khadamatiLocalGuide(question)
+        : "";
+      if (local) return { text: local, speech: local, provider: "local-guide" };
       try {
         return await askServer(question, "support");
       } catch (_error) {
@@ -552,18 +564,27 @@
       }
     });
     addRow("bot", config.welcome, { speak: false, scroll: false });
-    if (config.key === "support") {
-      try {
-        if (!sessionStorage.getItem("khadamati.serviceGreetingSpoken")) {
-          sessionStorage.setItem("khadamati.serviceGreetingSpoken", "1");
-          window.setTimeout(() => { if (autoSpeakOn()) speakText(config.welcome); }, 120);
-        }
-      } catch (_error) { /* storage unavailable */ }
-    }
+    if (config.key === "support") armServiceGreeting(config);
     armCamera();
     markLegacy();
     syncViewport();
     return true;
+  }
+
+  function armServiceGreeting(config) {
+    let done = false;
+    try { done = sessionStorage.getItem("khadamati.serviceGreetingSpoken") === "1"; } catch (_error) { /* storage unavailable */ }
+    if (done || window.__khadamatiGreetingSpoken) return;
+    let fired = false;
+    const fire = () => {
+      if (fired) return;
+      fired = true;
+      try { sessionStorage.setItem("khadamati.serviceGreetingSpoken", "1"); } catch (_error) { /* storage unavailable */ }
+      window.__khadamatiGreetingSpoken = true;
+      if (autoSpeakOn()) speakText(config.welcome);
+    };
+    document.addEventListener("pointerdown", fire, { once: true, capture: true });
+    document.addEventListener("keydown", fire, { once: true, capture: true });
   }
 
   function boot() {

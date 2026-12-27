@@ -23,8 +23,8 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="خدماتي · Khadamati" />
     <meta property="og:url" content="https://khadamati-one-pro.vercel.app/" />
-    <meta property="og:image" content="https://khadamati-one-pro.vercel.app/og-image.png" />
-    <meta property="og:image:secure_url" content="https://khadamati-one-pro.vercel.app/og-image.png" />
+    <meta property="og:image" content="https://khadamati-one-pro.vercel.app/og-image-v27.png" />
+    <meta property="og:image:secure_url" content="https://khadamati-one-pro.vercel.app/og-image-v27.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -36,7 +36,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="خدماتي | حرفيين وحوانيت وزبائن في العالم" />
     <meta name="twitter:description" content="سجل كحرفي بأي مهنة، انشر حانوتك، تسوق، والق حرفي قريب منك. التسجيل بلاش." />
-    <meta name="twitter:image" content="https://khadamati-one-pro.vercel.app/og-image.png" />
+    <meta name="twitter:image" content="https://khadamati-one-pro.vercel.app/og-image-v27.png" />
     <meta name="twitter:image:alt" content="خدماتي — حرفيين وحوانيت وزبائن في العالم" />
     <meta name="theme-color" content="#FF6B00" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -60,7 +60,7 @@
             "width": 512,
             "height": 512
           },
-          "image": "https://khadamati-one-pro.vercel.app/og-image.png"
+          "image": "https://khadamati-one-pro.vercel.app/og-image-v27.png"
         },
         {
           "@type": "WebSite",
@@ -94,29 +94,57 @@
     </script>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="apple-touch-icon" sizes="512x512" href="/icon-512.png" />
+    <link rel="preload" as="image" href="/backgrounds/craftsmen.jpg" fetchpriority="high" />
+    <link rel="preload" as="image" href="/backgrounds/shops.jpg" />
+    <link rel="preload" as="image" href="/backgrounds/city.jpg" />
+    <link rel="preload" as="image" href="/backgrounds/world.jpg" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" crossorigin href="/assets/index-Csz6-SOf.css" />
-    <link rel="stylesheet" href="/fixes.css?v=20261230pro36" />
-    <link rel="stylesheet" href="/legend.css?v=20261230pro36" />
-    <link rel="stylesheet" href="/shops.css?v=20261230pro36" />
-    <link rel="stylesheet" href="/profile-share.css?v=20261230pro36" />
-    <link rel="stylesheet" href="/polish.css?v=20261230pro36" />
-    <link rel="stylesheet" href="/lesson-camera.css?v=20261230pro36" />
-    <link rel="stylesheet" href="/pro.css?v=20261230pro36" />
-    <link rel="stylesheet" href="/time-pro.css?v=20261230pro36" />
-    <link rel="stylesheet" href="/security-pro.css?v=20261230pro36" />
-    <link rel="stylesheet" href="/assistant-chat.css?v=20261230pro36" />
-    <link rel="stylesheet" href="/growth-v26.css?v=20261230pro36" />
+    <link rel="stylesheet" href="/fixes.css?v=20261230pro38" />
+    <link rel="stylesheet" href="/legend.css?v=20261230pro38" />
+    <link rel="stylesheet" href="/shops.css?v=20261230pro38" />
+    <link rel="stylesheet" href="/profile-share.css?v=20261230pro38" />
+    <link rel="stylesheet" href="/polish.css?v=20261230pro38" />
+    <link rel="stylesheet" href="/lesson-camera.css?v=20261230pro38" />
+    <link rel="stylesheet" href="/pro.css?v=20261230pro38" />
+    <link rel="stylesheet" href="/time-pro.css?v=20261230pro38" />
+    <link rel="stylesheet" href="/security-pro.css?v=20261230pro38" />
+    <link rel="stylesheet" href="/assistant-chat.css?v=20261230pro38" />
+    <link rel="stylesheet" href="/growth-v26.css?v=20261230pro38" />
+    <link rel="stylesheet" href="/backgrounds-v27.css?v=20261230pro38" />
   </head>
   <body>
+    <div id="khadamati-splash" aria-hidden="true">
+      <span class="kh-splash-scene s1"></span>
+      <span class="kh-splash-scene s2"></span>
+      <span class="kh-splash-scene s3"></span>
+      <span class="kh-splash-scene s4"></span>
+      <span class="kh-splash-veil"></span>
+      <div class="kh-splash-card">
+        <img src="/icon-192.png" alt="" width="96" height="96" />
+        <strong>خدماتي</strong>
+        <small>حرفيين · حوانيت · زبائن</small>
+        <i></i>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var splash = document.getElementById("khadamati-splash");
+        if (!splash) return;
+        var done = function () { splash.classList.add("is-done"); setTimeout(function () { splash.remove(); }, 450); };
+        var timer = setTimeout(done, 600);
+        window.addEventListener("load", function () { clearTimeout(timer); setTimeout(done, 250); }, { once: true });
+        setTimeout(done, 1200);
+      })();
+    </script>
     <script>
       // Build-aware cache cleanup. It runs without forcing a page reload, so
       // the first visit after an update never shows a reload/flicker.
       (function () {
-        var BUILD = "20261230pro36";
+        var BUILD = "20261230pro38";
         try {
           var key = "khadamati.build";
           if (localStorage.getItem(key) === BUILD) return;
@@ -139,17 +167,17 @@
     </noscript>
     <div id="root"></div>
     <script type="module" crossorigin src="/assets/index-v3-20261220.js"></script>
-    <script defer src="/fixes-v25.js?v=20261230pro36"></script>
-    <script defer src="/legend-v25.js?v=20261230pro36"></script>
-    <script defer src="/share-kit.js?v=20261230pro36"></script>
-    <script defer src="/shops.js?v=20261230pro36"></script>
-    <script defer src="/positive-ai-v25.js?v=20261230pro36"></script>
-    <script defer src="/lesson-camera-v25.js?v=20261230pro36"></script>
-    <script defer src="/pro.js?v=20261230pro36"></script>
-    <script defer src="/time-pro.js?v=20261230pro36"></script>
-    <script defer src="/security-pro-v25.js?v=20261230pro36"></script>
-    <script defer src="/assistant-chat-v25.js?v=20261230pro36"></script>
-    <script defer src="/growth-v26.js?v=20261230pro36"></script>
-    <script defer src="/worker-share-v26.js?v=20261230pro36"></script>
+    <script defer src="/fixes-v25.js?v=20261230pro38"></script>
+    <script defer src="/legend-v25.js?v=20261230pro38"></script>
+    <script defer src="/share-kit.js?v=20261230pro38"></script>
+    <script defer src="/shops.js?v=20261230pro38"></script>
+    <script defer src="/positive-ai-v25.js?v=20261230pro38"></script>
+    <script defer src="/lesson-camera-v25.js?v=20261230pro38"></script>
+    <script defer src="/pro.js?v=20261230pro38"></script>
+    <script defer src="/time-pro.js?v=20261230pro38"></script>
+    <script defer src="/security-pro-v25.js?v=20261230pro38"></script>
+    <script defer src="/assistant-chat-v25.js?v=20261230pro38"></script>
+    <script defer src="/growth-v26.js?v=20261230pro38"></script>
+    <script defer src="/worker-share-v26.js?v=20261230pro38"></script>
   </body>
 </html>

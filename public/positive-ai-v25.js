@@ -45,7 +45,7 @@
       node = document.createElement("div");
       node.id = "kh-audio-error";
       node.setAttribute("role", "alert");
-      node.style.cssText = "position:fixed;z-index:650;left:50%;top:calc(118px + env(safe-area-inset-top,0px));transform:translateX(-50%);max-width:calc(100vw - 32px);padding:9px 12px;border-radius:12px;background:#7F1D1D;color:#fff;font:800 11px/1.5 system-ui,sans-serif;text-align:center;box-shadow:0 8px 22px rgba(0,0,0,.22);direction:rtl;pointer-events:none";
+      node.style.cssText = "position:fixed;z-index:650;left:50%;top:auto;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100vw - 24px);padding:9px 12px;border-radius:12px;background:#7F1D1D;color:#fff;font:800 11px/1.5 system-ui,sans-serif;text-align:center;box-shadow:0 8px 22px rgba(0,0,0,.22);direction:rtl;pointer-events:none";
       document.body.appendChild(node);
     }
     node.textContent = "ما قدرتش نشغّل الصوت. اعفس «اسمع» مرة أخرى، وتأكد أن صوت الهاتف مفتوح.";
@@ -246,6 +246,7 @@
     return true;
   }
 
+  window.__khadamatiLocalGuide = localGuide;
   window.__khSpeakMale = speakMale;
   window.__khSpeakRobust = speakMale;
   window.__khPickMale = pickMale;
