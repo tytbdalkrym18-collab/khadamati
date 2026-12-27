@@ -90,7 +90,8 @@
     LB: "islamic", JO: "desert", IQ: "desert", KW: "desert", OM: "desert",
     BH: "desert", YE: "desert", PS: "islamic", SY: "desert",
   };
-  const HOME_SCENES = ["algeria", "desert", "sea", "mountains", "night", "islamic", "gradient", "morocco", "tunisia", "egypt", "saudi", "turkey", "france", "usa", "qatar", "uae", "craftsmen", "plumber", "electrician", "carpenter", "painter", "mechanic", "shops", "market", "city", "street", "world", "home", "landmark"];
+  const HOME_SCENES = ["craftsmen", "shops", "market", "city", "street", "home", "landmark", "world", "night", "sea", "mountains", "desert", "algeria", "islamic", "pastry", "plumber", "electrician", "carpenter", "painter", "mechanic", "study", "time", "protection", "gradient", "morocco", "tunisia", "egypt", "saudi", "turkey", "france", "usa", "qatar", "uae"];
+  const GLOBAL_SCENES = HOME_SCENES.slice();
   const PAGE_BG = {
     "/": "craftsmen", "/services": "craftsmen", "/shops": "shops",
     "/support": "craftsmen", "/ai-helper": "study", "/time-organizer": "time",
@@ -113,15 +114,35 @@
     "/login": ["city", "world", "home", "craftsmen"],
     "/cart": ["shops", "market", "pastry", "city"],
     "/my-orders": ["shops", "market", "city", "home"],
+    "/clients": ["city", "craftsmen", "home", "world", "landmark"],
+    "/global-services": ["world", "landmark", "city", "night", "sea"],
+    "/local-services": ["algeria", "craftsmen", "city", "market", "home"],
+    "/my-shop": ["shops", "market", "pastry", "home", "city"],
+    "/worker-jobs": ["craftsmen", "city", "plumber", "electrician"],
+    "/worker-earnings": ["city", "night", "craftsmen", "world"],
+    "/subscriptions": ["world", "city", "landmark", "night"],
+    "/privacy": ["home", "city", "world", "study"],
+    "/terms": ["study", "city", "world", "home"],
   };
   function rotationFor(path) {
-    return PAGE_ROTATION[path] || (PAGE_BG[path] ? [PAGE_BG[path]] : []);
+    if (PAGE_ROTATION[path]) return PAGE_ROTATION[path];
+    if (path.indexOf("/worker/") === 0) return ["craftsmen", "plumber", "electrician", "carpenter", "painter", "mechanic", "city", "home"];
+    if (path.indexOf("/shops/") === 0) return ["shops", "market", "pastry", "city", "home"];
+    if (PAGE_BG[path]) return [PAGE_BG[path]].concat(GLOBAL_SCENES.filter((scene) => scene !== PAGE_BG[path]).slice(0, 6));
+    return GLOBAL_SCENES;
+  }
+
+  function sceneSeed(path, country) {
+    const text = `${path}|${country || "DZ"}`;
+    let hash = 0;
+    for (let index = 0; index < text.length; index += 1) hash = (hash * 31 + text.charCodeAt(index)) >>> 0;
+    return hash;
   }
 
   function primaryScene(path, country) {
     if (path === "/") return HOME_SCENES[0];
     const rotation = rotationFor(path);
-    if (rotation.length) return rotation[0];
+    if (rotation.length) return rotation[sceneSeed(path, country) % rotation.length];
     return COUNTRY_BG[country] || "original";
   }
 
@@ -556,11 +577,23 @@
     autoBackgroundTimer = null;
     if (autoStopped()) return;
     setAutoStopped(false);
+    preloadBackgroundScenes();
     autoBackgroundTimer = setInterval(() => {
       if (document.hidden || autoStopped()) return;
       const current = document.body.dataset.khBg || "original";
       applyBackground(nextScene(current, location.pathname), { persist: false });
-    }, 5000);
+    }, 8000);
+  }
+
+  let scenesPreloaded = false;
+  function preloadBackgroundScenes() {
+    if (scenesPreloaded) return;
+    scenesPreloaded = true;
+    ["craftsmen", "shops", "market", "city", "street", "home", "landmark", "world", "night", "sea", "mountains", "desert", "algeria", "islamic", "pastry", "plumber", "electrician", "carpenter", "painter", "mechanic", "study", "time", "protection", "gradient"].forEach((scene) => {
+      const image = new Image();
+      image.decoding = "async";
+      image.src = `/backgrounds/${scene}.jpg`;
+    });
   }
 
   function stopAutoBackground() {
@@ -685,6 +718,7 @@
 
   function initBackground() {
     lastPath = location.pathname;
+    preloadBackgroundScenes();
     let saved = "";
     try { saved = localStorage.getItem(BG_KEY) || ""; } catch { /* storage unavailable */ }
     if (saved && BG_ORDER.includes(saved) && hasManualBackground()) {

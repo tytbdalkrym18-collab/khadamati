@@ -85,3 +85,40 @@
   .kh-growth-body { padding-inline: 12px; }
   .kh-growth-head { padding-inline: 12px; }
 }
+
+/* Optional profile photo: upload your own face or keep a profession avatar. */
+.kh-growth-photo { margin: 2px 0 0; padding: 12px; border: 1px solid #e2e8f0; border-radius: 14px; background: #f8fafc; }
+.kh-growth-photo legend { padding: 0 6px; color: #0f172a; font-size: 12.5px; font-weight: 900; }
+.kh-growth-photo-row { display: flex; align-items: center; gap: 11px; }
+.kh-growth-photo-preview { width: 64px; height: 64px; flex: 0 0 64px; border-radius: 17px; object-fit: cover; border: 2px solid #fff; box-shadow: 0 5px 14px rgba(15,23,42,.14); background: #fff7ed; }
+.kh-growth-photo-options { display: grid; gap: 6px; min-width: 0; }
+.kh-growth-radio { display: flex; align-items: flex-start; gap: 7px; color: #334155; font-size: 12px; font-weight: 700; line-height: 1.55; cursor: pointer; }
+.kh-growth-radio input { margin-top: 2px; accent-color: #ea580c; }
+.kh-growth-photo-upload { margin-top: 9px; }
+.kh-growth-photo-upload input[type="file"] { width: 100%; font-size: 11.5px; }
+.kh-growth-photo-upload small { display: block; margin-top: 5px; color: #64748b; font-size: 10.5px; line-height: 1.55; }
+.kh-growth-photo-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 9px; padding: 10px; border: 1px dashed #cbd5e1; border-radius: 12px; background: #f8fafc; }
+.kh-growth-photo-edit .kh-growth-btn { min-height: 36px; padding: 6px 10px; font-size: 11px; }
+.kh-growth-photo-edit small { flex-basis: 100%; color: #64748b; font-size: 10.5px; line-height: 1.55; }
+
+/* React /profile photo choice (photo-choice-v30.js). */
+.kh-photo-choice { margin: 10px 0 0; padding: 12px; border: 1px solid #e2e8f0; border-radius: 14px; background: #f8fafc; }
+.kh-photo-choice-title { margin: 0 0 9px; color: #0f172a; font-size: 12.5px; font-weight: 900; }
+.kh-photo-choice-row { display: flex; align-items: center; gap: 11px; }
+.kh-photo-choice-preview { width: 64px; height: 64px; flex: 0 0 64px; border-radius: 17px; object-fit: cover; border: 2px solid #fff; box-shadow: 0 5px 14px rgba(15,23,42,.14); background: #fff7ed; }
+.kh-photo-choice-options { display: grid; gap: 6px; min-width: 0; }
+.kh-photo-choice-options label { display: flex; align-items: flex-start; gap: 7px; color: #334155; font-size: 12px; font-weight: 700; line-height: 1.55; cursor: pointer; }
+.kh-photo-choice-options input { margin-top: 2px; accent-color: #ea580c; }
+.kh-photo-choice-upload { margin-top: 9px; }
+.kh-photo-choice-upload input[type="file"] { width: 100%; font-size: 11.5px; }
+.kh-photo-choice-upload small { display: block; margin-top: 5px; color: #64748b; font-size: 10.5px; line-height: 1.55; }
+
+/* Customer photo editor shown on /profile for a saved customer account. */
+.kh-customer-photo-panel { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; padding: 11px; border: 1px solid rgba(255,255,255,.72); border-radius: 16px; background: rgba(255,255,255,.92); box-shadow: 0 8px 22px rgba(2,6,23,.1); }
+.kh-customer-photo-img { width: 54px; height: 54px; flex: 0 0 54px; border-radius: 15px; object-fit: cover; border: 2px solid #fff; box-shadow: 0 4px 12px rgba(15,23,42,.14); background: #fff7ed; }
+.kh-customer-photo-copy { min-width: 0; flex: 1 1 160px; display: grid; gap: 2px; }
+.kh-customer-photo-copy strong { color: #0f172a; font-size: 12.5px; font-weight: 900; }
+.kh-customer-photo-copy small { color: #64748b; font-size: 10.5px; line-height: 1.55; }
+.kh-customer-photo-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.kh-customer-photo-btn { min-height: 34px; padding: 0 10px; border: 0; border-radius: 9px; background: #ea580c; color: #fff; font-family: inherit; font-size: 10.5px; font-weight: 800; cursor: pointer; }
+.kh-customer-photo-btn.soft { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }

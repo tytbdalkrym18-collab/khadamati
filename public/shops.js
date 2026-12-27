@@ -602,7 +602,7 @@
 
   function uploadBox(kind, src, label, emoji) {
     const preview = src ? '<img src="' + esc(src) + '" alt="">' : '<span>' + esc(emoji || "🖼️") + '</span>';
-    return '<div class="khs-upload"><div class="khs-upload-preview" data-khs-preview="' + kind + '">' + preview + '</div><div><label for="khs-file-' + kind + '">' + esc(label) + '</label><input id="khs-file-' + kind + '" type="file" accept="image/*" data-khs-image="' + kind + '"><small>صورة واضحة، JPG أو PNG. يتم ضغطها تلقائياً.</small></div></div>';
+    return '<div class="khs-upload"><div class="khs-upload-preview" data-khs-preview="' + kind + '">' + preview + '</div><div><label for="khs-file-' + kind + '">' + esc(label) + '</label><input id="khs-file-' + kind + '" type="file" accept="image/*" data-khs-image="' + kind + '"><small>اختياري. صورة واضحة JPG أو PNG، وتُضغط تلقائياً. إذا ما رفعتش شعار، نستعمل أيقونة الحانوت.</small></div></div>';
   }
   function renderSeller() {
     const shop = ownedShop();

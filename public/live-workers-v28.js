@@ -1,10 +1,12 @@
-/* Live public directory: registered craftsmen appear for every visitor,
-   including the same browser right after registration. */
+/* Live public directory: newest registered professionals appear for every
+   visitor below the homepage assistants. Data comes from the shared API,
+   never from this browser alone. Phone numbers are never requested here. */
 (function () {
   "use strict";
-  var lastKey = "";
   var timer = 0;
   var busy = false;
+  var pending = [];
+  var mutationTimer = 0;
 
   function lang() {
     var value = String(document.documentElement.lang || "ar").toLowerCase();
@@ -19,24 +21,15 @@
   }
 
   var COPY = {
-    ar: { title: "أحدث المهنيين المسجلين", note: "ملفات ظاهرة للجميع، والتواصل يتم من داخل الخدمة.", view: "عرض الملف", from: "يبدأ من" },
-    fr: { title: "Derniers professionnels inscrits", note: "Profils visibles par tous ; le contact se fait dans l’application.", view: "Voir le profil", from: "À partir de" },
-    en: { title: "Newest registered professionals", note: "Public profiles; contact happens inside the app.", view: "View profile", from: "From" },
-    es: { title: "Últimos profesionales registrados", note: "Perfiles visibles para todos; el contacto se hace en la app.", view: "Ver perfil", from: "Desde" },
-    de: { title: "Neueste registrierte Fachleute", note: "Öffentliche Profile; Kontakt in der App.", view: "Profil ansehen", from: "Ab" },
-    it: { title: "Ultimi professionisti registrati", note: "Profili visibili a tutti; il contatto avviene nell’app.", view: "Vedi profilo", from: "Da" },
-    tr: { title: "Son kayıtlı profesyoneller", note: "Herkese açık profiller; iletişim uygulama içinde.", view: "Profili gör", from: "Başlangıç" },
-    pt: { title: "Profissionais registados recentemente", note: "Perfis visíveis para todos; o contacto é na app.", view: "Ver perfil", from: "Desde" }
+    ar: { title: "أحدث المهنيين المسجلين", note: "ملفات حقيقية من قاعدة بيانات خدماتي، تظهر لكل الزوار. رقم الهاتف محفوظ خاص.", view: "عرض الملف", empty: "مهني" },
+    fr: { title: "Derniers professionnels inscrits", note: "Profils réels de la base Khadamati, visibles par tous. Le téléphone reste privé.", view: "Voir le profil", empty: "Professionnel" },
+    en: { title: "Newest registered professionals", note: "Real profiles from the Khadamati database, visible to every visitor. Phone numbers stay private.", view: "View profile", empty: "Professional" },
+    es: { title: "Últimos profesionales registrados", note: "Perfiles reales de la base de Khadamati, visibles para todos. El teléfono es privado.", view: "Ver perfil", empty: "Profesional" },
+    de: { title: "Neueste registrierte Fachleute", note: "Echte Profile aus der Khadamati-Datenbank, für alle sichtbar. Telefonnummern bleiben privat.", view: "Profil ansehen", empty: "Fachkraft" },
+    it: { title: "Ultimi professionisti registrati", note: "Profili reali dal database Khadamati, visibili a tutti. Il telefono resta privato.", view: "Vedi profilo", empty: "Professionista" },
+    tr: { title: "Son kayıtlı profesyoneller", note: "Khadamati veritabanından gerçek profiller, herkese açık. Telefon gizli kalır.", view: "Profili gör", empty: "Profesyonel" },
+    pt: { title: "Profissionais registados recentemente", note: "Perfis reais da base Khadamati, visíveis para todos. O telefone fica privado.", view: "Ver perfil", empty: "Profissional" }
   };
-
-  function country() {
-    try {
-      var settings = JSON.parse(localStorage.getItem("khadamati.region-settings") || "{}");
-      return String(settings.countryCode || localStorage.getItem("khadamati.country") || "DZ").toUpperCase().slice(0, 2);
-    } catch (_error) {
-      return "DZ";
-    }
-  }
 
   function safe(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
@@ -44,11 +37,22 @@
     });
   }
 
+  function avatarFor(worker) {
+    var photo = String(worker && worker.photoUrl || "").trim();
+    if (/^data:image\//i.test(photo) || /^https?:\/\//i.test(photo) || photo.charAt(0) === "/") return photo;
+    try {
+      if (window.KhAvatar && typeof window.KhAvatar.professionAvatar === "function") {
+        return window.KhAvatar.professionAvatar(worker && (worker.profession || worker.category) || "مهنة");
+      }
+    } catch (_error) { /* fall through */ }
+    return "/icon-192.png";
+  }
+
   function fetchWorkers(callback) {
     if (busy) return;
     busy = true;
     var xhr = new XMLHttpRequest();
-    xhr.open("GET", "/api/workers?countryCode=" + encodeURIComponent(country()) + "&t=" + Date.now(), true);
+    xhr.open("GET", "/api/workers?countryCode=ALL&t=" + Date.now(), true);
     xhr.timeout = 9000;
     xhr.onload = function () {
       busy = false;
@@ -62,67 +66,67 @@
     xhr.send();
   }
 
-  function mainText() {
-    var main = document.querySelector("main");
-    if (!main) return "";
-    var text = String(main.innerText || main.textContent || "");
-    var own = document.getElementById("khadamati-live-workers");
-    if (own) text = text.replace(String(own.innerText || own.textContent || ""), "");
-    return text;
+  function sortNewest(workers) {
+    return workers.slice().sort(function (a, b) {
+      return (Date.parse(b.createdAt || "") || 0) - (Date.parse(a.createdAt || "") || 0);
+    });
+  }
+
+  function mergePending(workers) {
+    pending = pending.filter(function (item) { return Date.now() - Number(item.__pendingAt || 0) < 15000; });
+    if (!pending.length) return workers;
+    var seen = new Set();
+    var merged = [];
+    pending.concat(workers).forEach(function (worker) {
+      var id = String(worker && worker.id || "");
+      if (!id || seen.has(id)) return;
+      seen.add(id);
+      merged.push(worker);
+    });
+    return sortNewest(merged);
   }
 
   function card(worker, copy) {
     var name = String(worker.name || "").trim();
-    var photo = String(worker.photoUrl || "").trim();
-    var usable = /^data:image\//i.test(photo) || /^https?:\/\//i.test(photo) || photo.charAt(0) === "/";
-    var initial = safe(name.charAt(0) || "خ");
-    var avatar = usable
-      ? '<img class="kh-live-avatar" src="' + safe(photo) + '" alt="" loading="lazy" decoding="async">'
-      : '<span class="kh-live-avatar kh-live-initial" aria-hidden="true">' + initial + '</span>';
     var profession = String(worker.profession || worker.category || "").trim();
     var city = String(worker.city || "").trim();
-    var price = Number(worker.priceDzd || 0);
-    var meta = [profession, city].filter(Boolean).join(" · ");
+    var country = String(worker.countryCode || "").toUpperCase();
+    var meta = [profession || copy.empty, city, country].filter(Boolean).join(" · ");
     var link = "/services?q=" + encodeURIComponent(name);
     return '<article class="kh-live-card" data-kh-live-id="' + safe(worker.id) + '">' +
-      avatar +
-      '<div class="kh-live-copy"><strong dir="auto">' + safe(name || "مهني") + '</strong><small dir="auto">' + safe(meta || "مهني") + '</small>' +
-      (price > 0 ? '<span class="kh-live-price">' + copy.from + ' ' + price.toLocaleString("ar-DZ") + ' دج</span>' : '') +
-      '</div><a class="kh-live-link" href="' + link + '">' + copy.view + '</a></article>';
+      '<img class="kh-live-avatar" src="' + safe(avatarFor(worker)) + '" alt="" loading="lazy" decoding="async">' +
+      '<div class="kh-live-copy"><strong dir="auto">' + safe(name || copy.empty) + '</strong><small dir="auto">' + safe(meta) + '</small></div>' +
+      '<a class="kh-live-link" href="' + link + '">' + copy.view + '</a></article>';
   }
 
   function ensureSection(workers) {
     var path = location.pathname;
     var main = document.querySelector("main");
-    var allowed = path === "/" || path === "/services" || path === "/local-services";
+    var allowed = path === "/" || path === "/local-services";
     var existing = document.getElementById("khadamati-live-workers");
     if (!allowed || !main) { if (existing) existing.remove(); return; }
+    var list = sortNewest(workers).slice(0, 12);
+    if (!list.length) { if (existing) existing.remove(); return; }
     var copy = COPY[lang()] || COPY.ar;
-    var text = mainText();
-    var missing = workers.filter(function (worker) {
-      var name = String(worker.name || "").trim();
-      return name && text.indexOf(name) === -1;
-    }).slice(0, 8);
-    if (!missing.length) { if (existing) existing.remove(); return; }
-    var key = missing.map(function (worker) { return String(worker.id) + ":" + worker.name; }).join("|") + ":" + lang();
+    var key = list.map(function (worker) { return String(worker.id) + ":" + worker.name + ":" + worker.photoUrl; }).join("|") + ":" + lang();
     if (existing && existing.dataset.key === key) return;
     if (existing) existing.remove();
     var section = document.createElement("section");
     section.id = "khadamati-live-workers";
     section.dataset.key = key;
     section.setAttribute("aria-label", copy.title);
-    section.innerHTML = '<div class="kh-live-head"><div><h2>' + copy.title + '</h2><p>' + copy.note + '</p></div><span class="kh-live-badge">' + missing.length + '</span></div>' +
-      '<div class="kh-live-grid">' + missing.map(function (worker) { return card(worker, copy); }).join("") + '</div>';
+    section.innerHTML = '<div class="kh-live-head"><div><h2>' + copy.title + '</h2><p>' + copy.note + '</p></div><span class="kh-live-badge">' + list.length + '</span></div>' +
+      '<div class="kh-live-grid">' + list.map(function (worker) { return card(worker, copy); }).join("") + '</div>';
     var assistants = document.getElementById("khadamati-home-assistants");
     var ask = document.getElementById("khadamati-ask");
-    if (path === "/" && assistants && assistants.parentElement === main) assistants.insertAdjacentElement("afterend", section);
-    else if (path === "/" && ask && ask.parentElement === main) ask.insertAdjacentElement("afterend", section);
+    if (assistants && assistants.parentNode) assistants.insertAdjacentElement("afterend", section);
+    else if (ask && ask.parentNode) ask.insertAdjacentElement("afterend", section);
     else main.prepend(section);
   }
 
   function refresh() {
     fetchWorkers(function (workers) {
-      ensureSection(workers);
+      ensureSection(mergePending(workers));
     });
   }
 
@@ -131,15 +135,22 @@
     window.clearInterval(timer);
     timer = window.setInterval(function () {
       if (!document.hidden) refresh();
-    }, 7000);
-    window.addEventListener("khadamati:workers-updated", refresh);
+    }, 9000);
+    window.addEventListener("khadamati:workers-updated", function (event) {
+      var worker = event && event.detail && event.detail.worker;
+      if (worker && worker.id) {
+        worker.__pendingAt = Date.now();
+        pending = [worker].concat(pending.filter(function (item) { return String(item.id) !== String(worker.id); })).slice(0, 12);
+      }
+      refresh();
+    });
     window.addEventListener("popstate", refresh);
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden) refresh();
     });
     new MutationObserver(function () {
-      // React may finish rendering after us; re-check once, without loops.
-      window.setTimeout(refresh, 500);
+      window.clearTimeout(mutationTimer);
+      mutationTimer = window.setTimeout(refresh, 650);
     }).observe(document.body, { childList: true, subtree: true });
   }
 

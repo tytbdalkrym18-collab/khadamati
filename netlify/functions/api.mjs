@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { runAI } = require('../../public/api/ai-core.js');
+const KhAvatar = require('../../public/avatar-kit.js');
 const { EdgeTTS } = require('node-edge-tts');
 import { WORLD_COUNTRIES } from '../../public/world-data.js';
 import { renderProfilePage, renderMissingProfile, decodeProfilePayload } from './profile-page.mjs';
@@ -35,20 +36,38 @@ function isAdrarOutsideAlgeria(city, countryCode) {
   return /(^|\s)(أدرار|ادرار|adrar)(\s|$)/i.test(String(city || '').trim()) && String(countryCode || 'DZ').toUpperCase() !== 'DZ';
 }
 
+function professionAvatarUrl(profession) {
+  try {
+    return KhAvatar.professionAvatar(profession || 'مهنة');
+  } catch (_error) {
+    return '';
+  }
+}
+
+function publicPhotoUrl(value, profession, hidden) {
+  const raw = String(value || '').trim();
+  const usable = /^data:image\//i.test(raw) || /^https?:\/\//i.test(raw) || raw.startsWith('/');
+  if (hidden || !usable) return professionAvatarUrl(profession);
+  return raw.slice(0, 900000);
+}
+
 function publicDirectoryWorker(worker) {
   if (!worker) return null;
+  const profession = String(worker.profession || worker.category || 'مهنة').slice(0, 100);
+  const photoHidden = worker.photoHidden === true;
   return {
     id: worker.id,
     name: String(worker.name || '').slice(0, 100),
     category: String(worker.category || worker.profession || 'مهنة').slice(0, 100),
-    profession: String(worker.profession || worker.category || 'مهنة').slice(0, 100),
+    profession,
     city: String(worker.city || '').slice(0, 80),
     countryCode: String(worker.countryCode || 'DZ').toUpperCase().slice(0, 2),
     priceDzd: Math.max(0, Number(worker.priceDzd || 0)),
     rating: Number(worker.rating || 5),
     reviewCount: Number(worker.reviewCount || 0),
     topListing: Boolean(worker.topListing),
-    photoUrl: String(worker.photoUrl || '').slice(0, 900000),
+    photoUrl: publicPhotoUrl(worker.photoUrl, profession, photoHidden),
+    photoHidden,
     description: String(worker.description || '').slice(0, 1200),
     ownerKey: String(worker.ownerKey || '').slice(0, 80),
     feePaid: worker.feePaid === true,
@@ -100,6 +119,31 @@ async function saveSharedWorker(worker) {
     return true;
   }).catch((error) => {
     console.warn('shared worker write failed', error && error.message);
+    return false;
+  });
+  return sharedWriteChain;
+}
+
+async function removeSharedWorker(id, ownerKey) {
+  sharedWriteChain = sharedWriteChain.then(async () => {
+    const current = await readSharedWorkers(true);
+    const next = current.filter((item) => String(item.id) !== String(id)
+      && (!ownerKey || String(item.ownerKey || '') !== String(ownerKey)));
+    if (next.length === current.length) return true;
+    const response = await fetch(SHARED_STORE_EDIT, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', 'user-agent': 'Khadamati/1.0' },
+      body: JSON.stringify({
+        contents: JSON.stringify({ version: 1, workers: next }),
+        originalContents: JSON.stringify({ version: 1, workers: current }),
+      }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) throw new Error(`shared store delete ${response.status}`);
+    sharedStoreCache = { at: Date.now(), workers: next };
+    return true;
+  }).catch((error) => {
+    console.warn('shared worker delete failed', error && error.message);
     return false;
   });
   return sharedWriteChain;
@@ -330,19 +374,22 @@ function publicShop(shop) {
 
 function publicWorkerProfile(worker) {
   if (!worker) return null;
+  const profession = worker.profession || worker.category || '';
   return {
     id: worker.id,
     name: worker.name,
     category: worker.category,
-    profession: worker.profession || '',
+    profession,
     city: worker.city,
     countryCode: worker.countryCode || 'DZ',
     priceDzd: worker.priceDzd,
     rating: worker.rating,
     reviewCount: worker.reviewCount,
     topListing: Boolean(worker.topListing),
-    photoUrl: worker.photoUrl || '',
+    photoUrl: publicPhotoUrl(worker.photoUrl, profession, worker.photoHidden === true),
+    photoHidden: worker.photoHidden === true,
     description: worker.description || '',
+    createdAt: worker.createdAt || '',
   };
 }
 
@@ -717,8 +764,8 @@ export async function handler(event) {
       profileData = shop ? publicShop(shop) : null;
     }
     const html = profileData
-      ? renderProfilePage({ type, data: profileData, siteUrl: SITE_URL, version: '20261230pro45', fromPayload: Boolean(fromPayload) })
-      : renderMissingProfile(SITE_URL, '20261230pro45');
+      ? renderProfilePage({ type, data: profileData, siteUrl: SITE_URL, version: '20261227pro46', fromPayload: Boolean(fromPayload) })
+      : renderMissingProfile(SITE_URL, '20261227pro46');
     return {
       statusCode: profileData ? 200 : 404,
       headers: {
@@ -876,7 +923,9 @@ export async function handler(event) {
         id: `user-${simpleHash(email)}`,
         email,
         role,
-        fullName: email.split('@')[0],
+        fullName: existing?.fullName || email.split('@')[0],
+        photoUrl: existing?.photoUrl || '',
+        photoHidden: existing?.photoHidden === true,
       },
     });
   }
@@ -891,7 +940,18 @@ export async function handler(event) {
     const isAdmin = email === ADMIN_EMAIL;
     if (isAdmin) return json(403, { ok: false, error: 'admin_signup_forbidden' });
     const role = 'user';
-    accounts.set(email, { email, hash: simpleHash(`${email}::${password}`), role, homeCountry: String(body.countryCode || 'DZ').toUpperCase(), createdAt: new Date().toISOString() });
+    const photoHidden = body.photoHidden === true || !String(body.photoUrl || '').trim();
+    const photoUrl = publicPhotoUrl(body.photoUrl, 'زبون', photoHidden);
+    accounts.set(email, {
+      email,
+      hash: simpleHash(`${email}::${password}`),
+      role,
+      fullName,
+      photoUrl,
+      photoHidden,
+      homeCountry: String(body.countryCode || 'DZ').toUpperCase(),
+      createdAt: new Date().toISOString(),
+    });
     return json(201, {
       ok: true,
       role,
@@ -901,6 +961,8 @@ export async function handler(event) {
         email,
         role,
         fullName: fullName || (isAdmin ? 'مسؤول خدماتي' : email.split('@')[0]),
+        photoUrl,
+        photoHidden,
       },
     });
   }
@@ -1054,11 +1116,15 @@ export async function handler(event) {
     const allWorkers = await directoryWorkers();
     const list = allWorkers.filter((w) => {
       if (blockedWorkerIds.has(Number(w.id))) return false;
-      if (String(w.countryCode || 'DZ').toUpperCase() !== countryCode) return false;
+      if (countryCode !== 'ALL' && String(w.countryCode || 'DZ').toUpperCase() !== countryCode) return false;
       if (category && w.category !== category) return false;
       if (city && w.city !== city) return false;
       if (q && !`${w.name} ${w.category} ${w.profession || ''} ${w.city} ${w.description || ''}`.toLowerCase().includes(q)) return false;
       return true;
+    }).sort((a, b) => {
+      const left = Date.parse(a.createdAt || '') || 0;
+      const right = Date.parse(b.createdAt || '') || 0;
+      return right - left;
     }).map((w) => ({
       ...publicWorkerProfile(w),
       feePaid: true,
@@ -1069,25 +1135,90 @@ export async function handler(event) {
 
   if (normalizedPath === '/api/workers' && method === 'POST') {
     if (isAdrarOutsideAlgeria(body.city, body.countryCode)) return json(400, { error: 'أدرار متاحة داخل الجزائر فقط.' });
+    const profession = String(body.category || body.profession || 'مهنة').slice(0, 100);
+    const requestedEmail = String(body.ownerEmail || body.email || '').trim().toLowerCase().slice(0, 160);
+    const photoHidden = body.photoHidden === true || !String(body.photoUrl || '').trim();
+    const directory = await directoryWorkers();
+    const existingIds = new Set(directory.map((item) => Number(item.id)).filter((value) => Number.isFinite(value)));
+    let nextId = Date.now();
+    while (existingIds.has(nextId)) nextId += 1;
+    const ownerEmail = requestedEmail || `worker-${nextId}@khadamati.local`;
     const next = {
-      id: Math.max(0, ...workers.map((w) => w.id)) + 1,
-      name: String(body.name || 'حرفي جديد'),
-      category: String(body.category || 'Plombier'),
-      city: String(body.city || 'الجزائر'),
-      countryCode: String(body.countryCode || 'DZ'),
-      priceDzd: Number(body.priceDzd || 1500),
+      id: nextId,
+      name: String(body.name || 'حرفي جديد').slice(0, 100),
+      category: profession,
+      profession,
+      city: String(body.city || 'الجزائر').slice(0, 80),
+      countryCode: String(body.countryCode || 'DZ').toUpperCase().slice(0, 2),
+      priceDzd: Math.max(0, Number(body.priceDzd || 0)),
       rating: 5,
       reviewCount: 0,
       topListing: false,
-      photoUrl: String(body.photoUrl || '/images/worker-plumber.jpg'),
-      whatsappPhone: String(body.whatsappPhone || '+213550000000'),
-      description: String(body.description || ''),
+      photoUrl: publicPhotoUrl(body.photoUrl, profession, photoHidden),
+      photoHidden,
+      whatsappPhone: String(body.whatsappPhone || '').slice(0, 40),
+      description: String(body.description || '').slice(0, 1200),
+      ownerEmail,
+      ownerKey: ownerEmail ? simpleHash(ownerEmail) : simpleHash(`${body.name || ''}|${body.city || ''}|${body.whatsappPhone || ''}|${nextId}`),
       feePaid: false,
       createdAt: new Date().toISOString(),
     };
     workers = [next, ...workers];
     await saveSharedWorker(next);
     return json(201, next);
+  }
+
+  if (normalizedPath === '/api/workers/photo' && method === 'POST') {
+    const email = String(body.email || '').trim().toLowerCase();
+    const ownerKey = String(body.ownerKey || '').trim();
+    const workerId = String(body.workerId || '').trim();
+    const directory = await directoryWorkers();
+    const worker = directory.find((item) => workerId && String(item.id) === workerId)
+      || directory.find((item) => email && item.ownerKey === simpleHash(email))
+      || directory.find((item) => ownerKey && item.ownerKey === ownerKey);
+    if (!worker) return json(404, { ok: false, error: 'worker_not_found' });
+    const emailMatches = Boolean(email && worker.ownerKey && simpleHash(email) === worker.ownerKey);
+    const keyMatches = Boolean(ownerKey && worker.ownerKey && ownerKey === worker.ownerKey);
+    if (email ? !emailMatches : !keyMatches) return json(403, { ok: false, error: 'worker_owner_required' });
+    const profession = String(worker.profession || worker.category || 'مهنة').slice(0, 100);
+    const requestedHidden = body.photoHidden === true || !String(body.photoUrl || '').trim();
+    const updated = {
+      ...worker,
+      photoHidden: requestedHidden,
+      photoUrl: publicPhotoUrl(body.photoUrl, profession, requestedHidden),
+      updatedAt: new Date().toISOString(),
+    };
+    const index = workers.findIndex((item) => String(item.id) === String(worker.id));
+    if (index >= 0) workers[index] = { ...workers[index], ...updated };
+    else workers = [updated, ...workers];
+    await saveSharedWorker(updated);
+    return json(200, {
+      ok: true,
+      worker: {
+        ...publicWorkerProfile(updated),
+        ownerKey: updated.ownerKey || '',
+        ownerEmail: updated.ownerEmail || email,
+      },
+    });
+  }
+
+  if (normalizedPath === '/api/workers/delete' && method === 'POST') {
+    const email = String(body.email || '').trim().toLowerCase();
+    const ownerKey = String(body.ownerKey || '').trim();
+    const workerId = String(body.workerId || '').trim();
+    const directory = await directoryWorkers();
+    const worker = directory.find((item) => workerId && String(item.id) === workerId)
+      || directory.find((item) => email && item.ownerKey === simpleHash(email))
+      || directory.find((item) => ownerKey && item.ownerKey === ownerKey);
+    if (!worker) return json(404, { ok: false, error: 'worker_not_found' });
+    const emailMatches = Boolean(email && worker.ownerKey && simpleHash(email) === worker.ownerKey);
+    const keyMatches = Boolean(ownerKey && worker.ownerKey && ownerKey === worker.ownerKey);
+    if (email ? !emailMatches : !keyMatches) return json(403, { ok: false, error: 'worker_owner_required' });
+    workers = workers.filter((item) => String(item.id) !== String(worker.id));
+    const profileIndex = craftProfiles.findIndex((item) => String(item.ownerEmail || '').toLowerCase() === email);
+    if (profileIndex >= 0) craftProfiles.splice(profileIndex, 1);
+    await removeSharedWorker(worker.id, worker.ownerKey);
+    return json(200, { ok: true, deleted: String(worker.id) });
   }
 
   if (normalizedPath === '/api/marketplace/summary' && method === 'GET') {
@@ -1543,12 +1674,14 @@ export async function handler(event) {
   if (normalizedPath === '/api/craftsman/register' && method === 'POST') {
     const email = String(body.email || body.ownerEmail || '').trim().toLowerCase();
     const profession = String(body.profession || body.otherProfession || body.category || 'مهنة أخرى').trim().slice(0, 100);
+    const photoHidden = body.photoHidden === true || !String(body.photoUrl || '').trim();
     const profile = {
       id: `c-${simpleHash(email || String(Date.now()))}`,
       ownerEmail: email,
       name: String(body.name || 'مهني جديد').trim().slice(0, 100),
       phone: String(body.phone || '').trim().slice(0, 40),
-      photoUrl: (function () { const p = String(body.photoUrl || '').trim(); return (/^data:image\//i.test(p) || /^https?:\/\//i.test(p) || p.startsWith('/')) ? p.slice(0, 900000) : '/images/worker-plumber.jpg'; })(),
+      photoUrl: publicPhotoUrl(body.photoUrl, profession || 'مهنة أخرى', photoHidden),
+      photoHidden,
       category: profession || 'مهنة أخرى',
       profession: profession || 'مهنة أخرى',
       city: String(body.city || 'الجزائر').trim().slice(0, 80),
@@ -1562,11 +1695,15 @@ export async function handler(event) {
     // customer request and is never shown at registration or on the profile.
     const paid = false;
     if (profile.ownerEmail) craftsmanFees.set(profile.ownerEmail, { paid, paidAt: null });
+    const existingDirectory = await directoryWorkers();
+    const existingIds = new Set(existingDirectory.map((item) => Number(item.id)).filter((value) => Number.isFinite(value)));
+    let createdId = Date.now();
+    while (existingIds.has(createdId)) createdId += 1;
     const created = {
-      id: Date.now(),
+      id: createdId,
       name: profile.name, category: profile.category, profession: profile.profession, city: profile.city,
       countryCode: profile.countryCode, priceDzd: profile.priceDzd, rating: 5, reviewCount: 0,
-      topListing: false, photoUrl: profile.photoUrl, whatsappPhone: profile.phone,
+      topListing: false, photoUrl: profile.photoUrl, photoHidden: profile.photoHidden, whatsappPhone: profile.phone,
       description: profile.description, ownerEmail: profile.ownerEmail,
       ownerKey: simpleHash(profile.ownerEmail || String(Date.now())), feePaid: paid,
       createdAt: new Date().toISOString(),

@@ -1,4 +1,5 @@
 /* No platform payment is shown before a real customer request exists. */
+[data-testid="panel-clients-fee-policy"],
 [data-testid="panel-booking-small-fee"],
 [data-testid="panel-craftsman-unpaid"] {
   display: none !important;

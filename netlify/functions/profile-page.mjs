@@ -1,3 +1,7 @@
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const KhAvatar = require("../../public/avatar-kit.js");
+
 const DEFAULT_IMAGE = "/og-image-v27.png";
 
 const escapeHtml = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, (char) => ({
@@ -51,6 +55,7 @@ export function encodeProfilePayload(type, data) {
         vc: Number(data.reviewCount || 0),
         x: shortText(data.description || "", 180),
         i: /^\/(?!\/)/.test(String(data.photoUrl || "")) ? String(data.photoUrl).slice(0, 180) : "",
+        ph: data.photoHidden === true ? 1 : 0,
       }
     : {
         v: PAYLOAD_VERSION,
@@ -88,6 +93,7 @@ export function decodeProfilePayload(type, raw) {
         reviewCount: compact.vc,
         description: compact.x,
         photoUrl: compact.i,
+        photoHidden: compact.ph === 1,
       };
     }
     return {
@@ -132,12 +138,12 @@ function pageShell({ title, description, canonical, image, robots, body, schema,
   <meta name="twitter:image" content="${escapeHtml(image)}">
   <meta name="theme-color" content="#FF6B00">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="stylesheet" href="/profile-share.css?v=${encodeURIComponent(version || "20261230pro45")}">
+  <link rel="stylesheet" href="/profile-share.css?v=${encodeURIComponent(version || "20261227pro46")}">
   ${schema ? `<script type="application/ld+json">${safeJson(schema)}</script>` : ""}
 </head>
 <body class="khp-page">
 ${body}
-<script src="/share-kit.js?v=${encodeURIComponent(version || "20261230pro45")}" defer></script>
+<script src="/share-kit.js?v=${encodeURIComponent(version || "20261227pro46")}" defer></script>
 </body>
 </html>`;
 }
@@ -230,7 +236,10 @@ export function renderProfilePage({ type, data, siteUrl, version, fromPayload = 
     155,
   );
   const fullDescription = String(data.description || "").trim();
-  const image = absoluteImage(data.photoUrl || data.logo, siteUrl);
+  const hiddenPhoto = isWorker && (data.photoHidden === true || !data.photoUrl);
+  const dataPhoto = /^data:image\//i.test(String(data.photoUrl || ""));
+  const avatarSrc = hiddenPhoto ? KhAvatar.professionAvatar(trade) : (dataPhoto ? String(data.photoUrl) : absoluteImage(data.photoUrl || data.logo, siteUrl));
+  const image = hiddenPhoto || dataPhoto ? siteUrl + DEFAULT_IMAGE : absoluteImage(data.photoUrl || data.logo, siteUrl);
   const title = `${name} | خدماتي`;
   const kicker = isWorker ? "ملف حرفي على خدماتي" : "حانوت على خدماتي";
   const facts = isWorker
@@ -276,8 +285,10 @@ export function renderProfilePage({ type, data, siteUrl, version, fromPayload = 
 
   const body = `<div class="khp-wrap">${header()}<main class="khp-card">
     <section class="khp-hero">
-      ${data.photoUrl || data.logo
-        ? `<img class="khp-avatar" src="${escapeHtml(absoluteImage(data.photoUrl || data.logo, siteUrl))}" alt="${escapeHtml(name)}" loading="eager">`
+      ${hiddenPhoto
+        ? `<img class="khp-avatar khp-avatar-profession" src="${escapeHtml(avatarSrc)}" alt="${escapeHtml(trade)}" loading="eager">`
+        : data.photoUrl || data.logo
+        ? `<img class="khp-avatar" src="${escapeHtml(avatarSrc)}" alt="${escapeHtml(name)}" loading="eager">`
         : `<div class="khp-avatar khp-avatar-fallback" aria-hidden="true">${escapeHtml(name.slice(0, 1))}</div>`}
       <div class="khp-heading">
         <p class="khp-kicker">✓ ${escapeHtml(kicker)}</p>

@@ -22,7 +22,7 @@
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="study"]::after,
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="time"]::after,
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="protection"]::after {
-  background: linear-gradient(180deg, rgba(2,6,23,.28) 0%, rgba(2,6,23,.04) 42%, rgba(2,6,23,.34) 100%) !important;
+  background: linear-gradient(180deg, rgba(2,6,23,.34) 0%, rgba(2,6,23,.08) 42%, rgba(2,6,23,.4) 100%) !important;
 }
 
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="craftsmen"]::before,
@@ -40,7 +40,7 @@
 
 /* Light glass under the app keeps Arabic text readable while the scene stays visible. */
 main {
-  background: linear-gradient(180deg, rgba(255,255,255,.1) 0%, rgba(255,255,255,.2) 42%, rgba(255,255,255,.32) 100%) !important;
+  background: linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.26) 42%, rgba(255,255,255,.38) 100%) !important;
 }
 
 /* Keep the changing-scene pill readable; separate the action from the scene name. */
@@ -242,7 +242,7 @@ body.kh-sheet-open #kh-audio-error {
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="street"]::after,
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="home"]::after,
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="landmark"]::after {
-  background: linear-gradient(180deg, rgba(2,6,23,.28) 0%, rgba(2,6,23,.05) 40%, rgba(2,6,23,.32) 100%) !important;
+  background: linear-gradient(180deg, rgba(2,6,23,.34) 0%, rgba(2,6,23,.09) 40%, rgba(2,6,23,.38) 100%) !important;
 }
 
 /* Very slow cinematic drift keeps the scene alive without jumping. */
