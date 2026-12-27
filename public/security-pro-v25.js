@@ -90,7 +90,7 @@
       if (photo && otherPhoto && photo === otherPhoto) { reasons.push(`نفس الصورة: ${worker.name}`); score += 35; }
     }
     if (!reasons.length) {
-      reasons.push("ما لقيتش تطابق مباشر مع الحرفيين المسجلين. هذا ما يعنيش أن الحساب مضمون: تحقق من التقييم والهاتف قبل الدفع.");
+      reasons.push("ما لقيتش تطابق مباشر مع الحرفيين المسجلين. هذا ما يعنيش أن الحساب مضمون: تحقق من التقييم والهاتف قبل التعامل.");
       score = 8;
     }
     return { risk: Math.min(100, score), reasons, blocked: score >= 55 };
@@ -249,7 +249,7 @@
       const report = $("[data-kh-sec-report-profile]", box);
       if (report) report.addEventListener("click", () => openReportModal({ kind: "profile", summary: `حساب مشبوه: ${profile.name} · ${profile.phone}` }));
       if (button) button.disabled = false;
-      speak(result.blocked ? "هذا الحساب مشبوه. نقترح الحظر والإبلاغ. ما تتعاملش معاه حتى نتأكدو." : "ما لقيناش تطابق مباشر، لكن تحقق من التقييم والهاتف قبل الدفع.");
+      speak(result.blocked ? "هذا الحساب مشبوه. نقترح الحظر والإبلاغ. ما تتعاملش معاه حتى نتأكدو." : "ما لقيناش تطابق مباشر، لكن تحقق من التقييم والهاتف قبل التعامل.");
     });
     $("#kh-sec-login-form", root).addEventListener("submit", (event) => {
       event.preventDefault();

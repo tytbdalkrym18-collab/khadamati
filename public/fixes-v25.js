@@ -28,6 +28,8 @@
   const BG_AUTO_KEY = "khadamati.khBackgroundAuto";
   const BG_ORDER = [
     "craftsmen", "shops", "city", "world", "study", "time", "protection",
+    "plumber", "electrician", "carpenter", "painter", "mechanic", "pastry",
+    "market", "street", "home", "landmark",
     "original", "algeria", "desert", "sea", "mountains", "night",
     "islamic", "gradient", "morocco", "tunisia", "egypt", "saudi",
     "turkey", "france", "usa", "qatar", "uae",
@@ -37,6 +39,8 @@
     night: "ل", islamic: "ز", gradient: "ت", morocco: "MA",
     tunisia: "TN", egypt: "EG", saudi: "SA", turkey: "TR",
     france: "FR", usa: "US", qatar: "QA", uae: "AE",
+    plumber: "P", electrician: "E", carpenter: "C", painter: "N",
+    mechanic: "M", pastry: "B", market: "S", street: "R", home: "H", landmark: "W",
   };
   const BG_LABELS = {
     ar: { original: "الخلفية الأصلية", algeria: "الجزائر", desert: "الصحراء", sea: "البحر", mountains: "الجبال", night: "الليل", islamic: "زخرفة إسلامية", gradient: "تدرج عصري", morocco: "المغرب", tunisia: "تونس", egypt: "مصر", saudi: "السعودية", turkey: "تركيا", france: "فرنسا", usa: "أمريكا", qatar: "قطر", uae: "الإمارات" },
@@ -56,6 +60,17 @@
   Object.assign(BG_LABELS.it, { craftsmen: "Artigiani al lavoro", shops: "Negozi e prodotti", city: "Città illuminata", world: "Mondo e paesi", study: "Studio e lezioni", time: "Organizza il tempo", protection: "Protezione e sicurezza" });
   Object.assign(BG_LABELS.tr, { craftsmen: "Ustalar iş başında", shops: "Dükkânlar ve ürünler", city: "Işıklı şehir", world: "Dünya ve ülkeler", study: "Ders ve çalışma", time: "Zamanı düzenle", protection: "Koruma ve güvenlik" });
   Object.assign(BG_LABELS.pt, { craftsmen: "Profissionais a trabalhar", shops: "Lojas e produtos", city: "Cidade iluminada", world: "Mundo e países", study: "Estudo e aulas", time: "Organize seu tempo", protection: "Proteção e segurança" });
+  const NEW_BG_LABELS = {
+    ar: { plumber: "سباك", electrician: "كهربائي", carpenter: "نجار", painter: "نقاش", mechanic: "ميكانيكي", pastry: "حلويات وخبز", market: "سوق", street: "شارع المدينة", home: "بيت جزائري", landmark: "معالم العالم" },
+    fr: { plumber: "Plombier", electrician: "Électricien", carpenter: "Menuisier", painter: "Peintre", mechanic: "Mécanicien", pastry: "Pâtisserie", market: "Marché", street: "Rue de la ville", home: "Maison", landmark: "Monuments du monde" },
+    en: { plumber: "Plumber", electrician: "Electrician", carpenter: "Carpenter", painter: "Painter", mechanic: "Mechanic", pastry: "Pastry and bread", market: "Market", street: "City street", home: "Home", landmark: "World landmarks" },
+    es: { plumber: "Fontanero", electrician: "Electricista", carpenter: "Carpintero", painter: "Pintor", mechanic: "Mecánico", pastry: "Pastelería", market: "Mercado", street: "Calle", home: "Casa", landmark: "Monumentos" },
+    de: { plumber: "Klempner", electrician: "Elektriker", carpenter: "Schreiner", painter: "Maler", mechanic: "Mechaniker", pastry: "Konditorei", market: "Markt", street: "Stadtstraße", home: "Haus", landmark: "Weltdenkmäler" },
+    it: { plumber: "Idraulico", electrician: "Elettricista", carpenter: "Falegname", painter: "Pittore", mechanic: "Meccanico", pastry: "Pasticceria", market: "Mercato", street: "Strada", home: "Casa", landmark: "Monumenti" },
+    tr: { plumber: "Tesisatçı", electrician: "Elektrikçi", carpenter: "Marangoz", painter: "Boyacı", mechanic: "Tamirci", pastry: "Pastane", market: "Pazar", street: "Şehir sokağı", home: "Ev", landmark: "Dünya simgeleri" },
+    pt: { plumber: "Canalizador", electrician: "Eletricista", carpenter: "Carpinteiro", painter: "Pintor", mechanic: "Mecânico", pastry: "Pastelaria", market: "Mercado", street: "Rua da cidade", home: "Casa", landmark: "Monumentos" },
+  };
+  Object.keys(NEW_BG_LABELS).forEach((code) => Object.assign(BG_LABELS[code], NEW_BG_LABELS[code]));
   const COUNTRY_BG = {
     DZ: "algeria", MA: "morocco", TN: "tunisia", EG: "egypt", SA: "saudi",
     TR: "turkey", FR: "france", US: "usa", QA: "qatar", AE: "uae",
@@ -75,7 +90,7 @@
     LB: "islamic", JO: "desert", IQ: "desert", KW: "desert", OM: "desert",
     BH: "desert", YE: "desert", PS: "islamic", SY: "desert",
   };
-  const HOME_SCENES = ["craftsmen", "shops", "city", "world", "algeria", "desert", "sea", "mountains", "night", "islamic", "gradient", "morocco", "tunisia", "egypt", "saudi", "turkey", "france", "usa", "qatar", "uae"];
+  const HOME_SCENES = ["algeria", "desert", "sea", "mountains", "night", "islamic", "gradient", "morocco", "tunisia", "egypt", "saudi", "turkey", "france", "usa", "qatar", "uae", "craftsmen", "plumber", "electrician", "carpenter", "painter", "mechanic", "shops", "market", "city", "street", "world", "home", "landmark"];
   const PAGE_BG = {
     "/": "craftsmen", "/services": "craftsmen", "/shops": "shops",
     "/support": "craftsmen", "/ai-helper": "study", "/time-organizer": "time",
@@ -85,19 +100,19 @@
   };
   const PAGE_ROTATION = {
     "/": HOME_SCENES,
-    "/services": ["craftsmen", "city"],
-    "/shops": ["shops", "city"],
-    "/support": ["craftsmen", "city"],
-    "/ai-helper": ["study", "city"],
-    "/time-organizer": ["time", "city"],
-    "/police-ai": ["protection", "city"],
-    "/profile": ["city", "world"],
-    "/countries": ["world", "city"],
-    "/bookings": ["city", "shops"],
-    "/sign-up": ["city", "shops"],
-    "/login": ["city", "world"],
-    "/cart": ["shops", "city"],
-    "/my-orders": ["shops", "city"],
+    "/services": ["craftsmen", "plumber", "electrician", "carpenter", "painter", "mechanic", "city"],
+    "/shops": ["shops", "market", "pastry", "city", "home"],
+    "/support": ["craftsmen", "plumber", "electrician", "carpenter", "city"],
+    "/ai-helper": ["study", "city", "world", "home"],
+    "/time-organizer": ["time", "city", "night", "desert"],
+    "/police-ai": ["protection", "city", "night", "world"],
+    "/profile": ["home", "city", "craftsmen", "shops", "world"],
+    "/countries": ["world", "landmark", "city", "desert", "sea", "mountains"],
+    "/bookings": ["city", "home", "shops", "market"],
+    "/sign-up": ["city", "craftsmen", "plumber", "electrician", "shops", "home"],
+    "/login": ["city", "world", "home", "craftsmen"],
+    "/cart": ["shops", "market", "pastry", "city"],
+    "/my-orders": ["shops", "market", "city", "home"],
   };
   function rotationFor(path) {
     return PAGE_ROTATION[path] || (PAGE_BG[path] ? [PAGE_BG[path]] : []);
@@ -571,7 +586,10 @@
     const main = document.querySelector("main");
     if (!main) return;
     if (existing && existing.dataset.lang === lang()) {
-      if (main.firstElementChild !== existing) main.prepend(existing);
+      const ask = document.getElementById("khadamati-ask");
+      if (ask && ask.parentElement === main) {
+        if (ask.nextElementSibling !== existing) ask.insertAdjacentElement("afterend", existing);
+      } else if (main.firstElementChild !== existing) main.prepend(existing);
       return;
     }
     existing?.remove();
@@ -592,7 +610,9 @@
           <span><strong>${copy.lessons}</strong><small>${copy.lessonsSub}</small></span>
         </a>
       </div>`;
-    main.prepend(section);
+    const ask = document.getElementById("khadamati-ask");
+    if (ask && ask.parentElement === main) ask.insertAdjacentElement("afterend", section);
+    else main.prepend(section);
   }
 
   function injectSignupHeading() {

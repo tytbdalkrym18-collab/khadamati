@@ -34,7 +34,7 @@
   };
 
   const HOME_COPY = {
-    ar: { eyebrow: "سوق خدماتي", title: "الحوانيت", sub: "تسوّق من حوانيت الجزائر أو افتح حانوتك وبيع سلعتك.", browse: "تصفح الحوانيت", seller: "حانوتي", note: "طلبك يوصل مباشرة للتاجر — الدفع عند الاتفاق." },
+    ar: { eyebrow: "سوق خدماتي", title: "الحوانيت", sub: "تسوّق من حوانيت الجزائر أو افتح حانوتك وبيع سلعتك.", browse: "تصفح الحوانيت", seller: "حانوتي", note: "طلبك يوصل مباشرة للتاجر — اتفق معاه على التفاصيل." },
     fr: { eyebrow: "Marché Khadamati", title: "Boutiques", sub: "Achetez dans les boutiques algériennes ou ouvrez la vôtre.", browse: "Voir les boutiques", seller: "Ma boutique", note: "Votre commande arrive directement au vendeur." },
     en: { eyebrow: "Khadamati market", title: "Shops", sub: "Shop from Algerian stores or open your own shop and sell.", browse: "Browse shops", seller: "My shop", note: "Your order goes directly to the seller." }
   };

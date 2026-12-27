@@ -219,3 +219,54 @@ body.kh-sheet-open .kh-bg-pill,
 body.kh-sheet-open #kh-audio-error {
   display: none !important;
 }
+
+/* Real profession and place scenes (free, built into the app). */
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="plumber"] { background-image: url("/backgrounds/plumber.jpg") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="electrician"] { background-image: url("/backgrounds/electrician.jpg") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="carpenter"] { background-image: url("/backgrounds/carpenter.jpg") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="painter"] { background-image: url("/backgrounds/painter.jpg") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="mechanic"] { background-image: url("/backgrounds/mechanic.jpg") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="pastry"] { background-image: url("/backgrounds/pastry.jpg") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="market"] { background-image: url("/backgrounds/market.jpg") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="street"] { background-image: url("/backgrounds/street.jpg") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="home"] { background-image: url("/backgrounds/home.jpg") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="landmark"] { background-image: url("/backgrounds/landmark.jpg") !important; }
+
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="plumber"]::after,
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="electrician"]::after,
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="carpenter"]::after,
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="painter"]::after,
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="mechanic"]::after,
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="pastry"]::after,
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="market"]::after,
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="street"]::after,
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="home"]::after,
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="landmark"]::after {
+  background: linear-gradient(180deg, rgba(2,6,23,.28) 0%, rgba(2,6,23,.05) 40%, rgba(2,6,23,.32) 100%) !important;
+}
+
+/* Very slow cinematic drift keeps the scene alive without jumping. */
+#khadamati-bg-a,
+#khadamati-bg-b {
+  transform: scale(1.02);
+  animation: kh-bg-zoom 18s ease-in-out infinite alternate;
+  will-change: opacity, transform;
+}
+@keyframes kh-bg-zoom {
+  from { transform: scale(1.015) translate3d(-.4%, -.2%, 0); }
+  to { transform: scale(1.055) translate3d(.5%, .35%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #khadamati-bg-a, #khadamati-bg-b { animation: none; transform: none; }
+}
+
+.k-bg-swatch[data-scene="plumber"], .kh-bg-swatch[data-scene="plumber"] { background-image: url("/backgrounds/plumber.jpg") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="electrician"], .kh-bg-swatch[data-scene="electrician"] { background-image: url("/backgrounds/electrician.jpg") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="carpenter"], .kh-bg-swatch[data-scene="carpenter"] { background-image: url("/backgrounds/carpenter.jpg") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="painter"], .kh-bg-swatch[data-scene="painter"] { background-image: url("/backgrounds/painter.jpg") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="mechanic"], .kh-bg-swatch[data-scene="mechanic"] { background-image: url("/backgrounds/mechanic.jpg") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="pastry"], .kh-bg-swatch[data-scene="pastry"] { background-image: url("/backgrounds/pastry.jpg") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="market"], .kh-bg-swatch[data-scene="market"] { background-image: url("/backgrounds/market.jpg") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="street"], .kh-bg-swatch[data-scene="street"] { background-image: url("/backgrounds/street.jpg") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="home"], .kh-bg-swatch[data-scene="home"] { background-image: url("/backgrounds/home.jpg") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="landmark"], .kh-bg-swatch[data-scene="landmark"] { background-image: url("/backgrounds/landmark.jpg") !important; background-size: cover !important; background-position: center !important; }

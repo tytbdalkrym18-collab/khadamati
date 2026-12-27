@@ -24,6 +24,104 @@ const revokedAdminTokens = new Set();
 
 const DEFAULT_WORKERS = [];
 
+// Shared public directory: npoint.io JSON document (free, no server key needed).
+// Only public profile fields are stored; phone/email are never written there.
+const SHARED_STORE_API = 'https://api.npoint.io/7bda64fc71e4483a2b7f';
+const SHARED_STORE_EDIT = 'https://www.npoint.io/documents/7bda64fc71e4483a2b7f';
+let sharedStoreCache = { at: 0, workers: [] };
+let sharedWriteChain = Promise.resolve();
+
+function isAdrarOutsideAlgeria(city, countryCode) {
+  return /(^|\s)(أدرار|ادرار|adrar)(\s|$)/i.test(String(city || '').trim()) && String(countryCode || 'DZ').toUpperCase() !== 'DZ';
+}
+
+function publicDirectoryWorker(worker) {
+  if (!worker) return null;
+  return {
+    id: worker.id,
+    name: String(worker.name || '').slice(0, 100),
+    category: String(worker.category || worker.profession || 'مهنة').slice(0, 100),
+    profession: String(worker.profession || worker.category || 'مهنة').slice(0, 100),
+    city: String(worker.city || '').slice(0, 80),
+    countryCode: String(worker.countryCode || 'DZ').toUpperCase().slice(0, 2),
+    priceDzd: Math.max(0, Number(worker.priceDzd || 0)),
+    rating: Number(worker.rating || 5),
+    reviewCount: Number(worker.reviewCount || 0),
+    topListing: Boolean(worker.topListing),
+    photoUrl: String(worker.photoUrl || '').slice(0, 900000),
+    description: String(worker.description || '').slice(0, 1200),
+    ownerKey: String(worker.ownerKey || '').slice(0, 80),
+    feePaid: true,
+    createdAt: worker.createdAt || new Date().toISOString(),
+    // No phone, WhatsApp or email in the shared public document.
+  };
+}
+
+async function readSharedWorkers(force) {
+  if (!force && Date.now() - sharedStoreCache.at < 4000) return sharedStoreCache.workers;
+  try {
+    const response = await fetch(SHARED_STORE_API, {
+      cache: 'no-store',
+      headers: { accept: 'application/json', 'user-agent': 'Khadamati/1.0' },
+      signal: AbortSignal.timeout(4500),
+    });
+    if (!response.ok) throw new Error(`shared store ${response.status}`);
+    const data = await response.json();
+    const list = Array.isArray(data && data.workers) ? data.workers.map(publicDirectoryWorker).filter(Boolean) : [];
+    sharedStoreCache = { at: Date.now(), workers: list };
+    return list;
+  } catch (error) {
+    console.warn('shared worker read failed', error && error.message);
+    return sharedStoreCache.workers || [];
+  }
+}
+
+async function saveSharedWorker(worker) {
+  const publicWorker = publicDirectoryWorker(worker);
+  if (!publicWorker) return false;
+  sharedWriteChain = sharedWriteChain.then(async () => {
+    const current = await readSharedWorkers(true);
+    const key = String(publicWorker.ownerKey || '');
+    const next = [
+      publicWorker,
+      ...current.filter((item) => String(item.id) !== String(publicWorker.id)
+        && (!key || String(item.ownerKey || '') !== key)),
+    ].slice(0, 250);
+    const original = JSON.stringify({ version: 1, workers: current });
+    const contents = JSON.stringify({ version: 1, workers: next });
+    const response = await fetch(SHARED_STORE_EDIT, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', 'user-agent': 'Khadamati/1.0' },
+      body: JSON.stringify({ contents, originalContents: original }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) throw new Error(`shared store write ${response.status}`);
+    sharedStoreCache = { at: Date.now(), workers: next };
+    return true;
+  }).catch((error) => {
+    console.warn('shared worker write failed', error && error.message);
+    return false;
+  });
+  return sharedWriteChain;
+}
+
+async function directoryWorkers() {
+  const shared = await readSharedWorkers();
+  const merged = [];
+  const seenIds = new Set();
+  const seenOwners = new Set();
+  for (const item of [...workers, ...shared]) {
+    const id = String(item.id || '');
+    const ownerKey = String(item.ownerKey || '');
+    if (!id || seenIds.has(id)) continue;
+    if (ownerKey && seenOwners.has(ownerKey)) continue;
+    seenIds.add(id);
+    if (ownerKey) seenOwners.add(ownerKey);
+    merged.push(item);
+  }
+  return merged;
+}
+
 // In-memory store per warm serverless instance (browser localStorage persists across cold starts).
 let workers = [];
 let bookings = [];
@@ -545,9 +643,9 @@ function solvePoliceQuestion(question, language, workers) {
   let reply;
   if (wantsVerify) {
     reply = lang === 'ar'
-      ? `للتحقق من حرفي: ١) تأكد من التقييم وعدد التقييمات. ٢) راجع ملفه ووصفه ومهنته. ٣) تأكد من رقم هاتفه على واتساب قبل الدفع. ٤) اتفق على السعر مسبقاً ولا تدفع كامل المبلغ قبل إتمام الخدمة.${sample ? ` أمثلة موثوقة: ${sample}.` : ''}`
+      ? `للتحقق من حرفي: ١) تأكد من التقييم وعدد التقييمات. ٢) راجع ملفه ووصفه ومهنته. ٣) تأكد من رقم هاتفه على واتساب. ٤) اتفق على السعر والتفاصيل قبل الخدمة.${sample ? ` أمثلة موثوقة: ${sample}.` : ''}`
       : lang === 'fr'
-        ? `Pour vérifier un artisan : 1) Vérifiez la note et le nombre d'avis. 2) Consultez son profil, sa description et son métier. 3) Confirmez son numéro WhatsApp avant tout paiement. 4) Convenez du prix et ne payez pas tout avant la fin du service.${sample ? ` Exemples fiables : ${sample}.` : ''}`
+        ? `Pour vérifier un artisan : 1) Vérifiez la note et le nombre d'avis. 2) Consultez son profil, sa description et son métier. 3) Confirmez son numéro WhatsApp. 4) Convenez du prix et des détails avant le début du service.${sample ? ` Exemples fiables : ${sample}.` : ''}`
         : `To verify a craftsman: 1) Check the rating and number of reviews. 2) Review the profile, description and trade. 3) Confirm the WhatsApp number before paying. 4) Agree on the price and never pay in full before the job is done.${sample ? ` Trusted examples: ${sample}.` : ''}`;
   } else if (wantsTips) {
     reply = lang === 'ar'
@@ -563,10 +661,10 @@ function solvePoliceQuestion(question, language, workers) {
         : 'To report: send us the craftsman name, phone number and a description of what happened, with a photo if possible. We will review the report and broadcast a safety warning if needed.';
   } else if (wantsPrice) {
     reply = lang === 'ar'
-      ? 'بخصوص الأسعار: السعر يُدفع مباشرة بينك وبين الحرفي، وليس عبر التطبيق. دائماً اتفق على السعر النهائي قبل البدء. إذا شككت في مبلغ مبالغ فيه، أبلغنا.'
+      ? 'بخصوص الأسعار: كل حرفي يحدد سعره في ملفه، والسعر النهائي يتفق عليه مع الحرفي. إذا شككت في سعر مبالغ فيه، أبلغنا.'
       : lang === 'fr'
-        ? "Concernant les prix : le paiement se fait directement entre vous et l'artisan, pas via l'application. Convenez toujours du prix final avant de commencer."
-        : 'About prices: payment is made directly between you and the craftsman, not through the app. Always agree the final price before starting.';
+        ? "Concernant les prix : chaque artisan fixe son prix dans son profil. Convenez toujours du prix final avant de commencer."
+        : 'About prices: each craftsman sets his price in his profile, and you agree the final price with him before starting.';
   } else {
     reply = lang === 'ar'
       ? 'أنا شرطة خدماتي الذكية. نعاونك في التحقق من الحرفيين، نصائح الأمان، والإبلاغ عن أي مشكل. شنو تحب نساعدك فيه؟'
@@ -591,7 +689,6 @@ export async function handler(event) {
   // Growth endpoints are intentionally separate from the React bundle's
   // standalone fetch shim, so registration and jobs always hit the real API.
   if (normalizedPath === '/api/growth/register') normalizedPath = '/api/craftsman/register';
-  if (normalizedPath === '/api/growth/fee') normalizedPath = '/api/platform-fee/status';
   if (normalizedPath === '/api/growth/jobs') normalizedPath = '/api/workers/my-jobs';
   const growthProof = normalizedPath.match(/^\/api\/growth\/jobs\/([^/]+)\/proof$/);
   if (growthProof) normalizedPath = `/api/workers/jobs/${growthProof[1]}/proof`;
@@ -943,7 +1040,8 @@ export async function handler(event) {
 
   const workerDetailMatch = normalizedPath.match(/^\/api\/workers\/(\d+)$/);
   if (workerDetailMatch && method === 'GET') {
-    const worker = workers.find((item) => String(item.id) === workerDetailMatch[1] && !blockedWorkerIds.has(item.id));
+    const allWorkers = await directoryWorkers();
+    const worker = allWorkers.find((item) => String(item.id) === workerDetailMatch[1] && !blockedWorkerIds.has(Number(item.id)));
     if (!worker) return json(404, { ok: false, error: 'worker_not_found' });
     return json(200, publicWorkerProfile(worker));
   }
@@ -953,18 +1051,24 @@ export async function handler(event) {
     const city = String(query.city || '').trim();
     const category = String(query.category || '').trim();
     const countryCode = String(query.countryCode || 'DZ').toUpperCase();
-    const list = workers.filter((w) => {
-      if (blockedWorkerIds.has(w.id)) return false; // blocked fake/duplicate removed
-      if (w.countryCode.toUpperCase() !== countryCode) return false;
+    const allWorkers = await directoryWorkers();
+    const list = allWorkers.filter((w) => {
+      if (blockedWorkerIds.has(Number(w.id))) return false;
+      if (String(w.countryCode || 'DZ').toUpperCase() !== countryCode) return false;
       if (category && w.category !== category) return false;
       if (city && w.city !== city) return false;
       if (q && !`${w.name} ${w.category} ${w.profession || ''} ${w.city} ${w.description || ''}`.toLowerCase().includes(q)) return false;
       return true;
-    });
+    }).map((w) => ({
+      ...publicWorkerProfile(w),
+      feePaid: true,
+      whatsappPhone: '',
+    }));
     return json(200, list);
   }
 
   if (normalizedPath === '/api/workers' && method === 'POST') {
+    if (isAdrarOutsideAlgeria(body.city, body.countryCode)) return json(400, { error: 'أدرار متاحة داخل الجزائر فقط.' });
     const next = {
       id: Math.max(0, ...workers.map((w) => w.id)) + 1,
       name: String(body.name || 'حرفي جديد'),
@@ -978,18 +1082,20 @@ export async function handler(event) {
       photoUrl: String(body.photoUrl || '/images/worker-plumber.jpg'),
       whatsappPhone: String(body.whatsappPhone || '+213550000000'),
       description: String(body.description || ''),
-      feePaid: !platformFee.smallFeeEnabled,
+      feePaid: true,
       createdAt: new Date().toISOString(),
     };
     workers = [next, ...workers];
+    await saveSharedWorker(next);
     return json(201, next);
   }
 
   if (normalizedPath === '/api/marketplace/summary' && method === 'GET') {
+    const directory = await directoryWorkers();
     return json(200, {
-      workerCount: workers.length,
+      workerCount: directory.length,
       bookingCount: bookings.length,
-      cities: Array.from(new Set(workers.map((w) => w.city))),
+      cities: Array.from(new Set(directory.map((w) => w.city))),
     });
   }
 
@@ -1081,21 +1187,32 @@ export async function handler(event) {
   }
 
   if (normalizedPath === '/api/platform-fee/status' && method === 'GET') {
+    // Nothing is requested from a professional before a real customer request.
     return json(200, {
       entryFree: true,
       registrationFree: true,
-      paymentOnlyWhenWorkFound: platformFee.smallFeeEnabled,
+      paymentOnlyWhenWorkFound: false,
       feeRequiredAtRegistration: false,
-      feeRequiredWhenWorkFound: platformFee.smallFeeEnabled,
-      smallFeeEnabled: platformFee.smallFeeEnabled,
-      smallFeeDzd: platformFee.smallFeeEnabled ? platformFee.smallFeeDzd : 0,
-      paymentMethod: platformFee.paymentMethod,
+      feeRequiredWhenWorkFound: false,
+      smallFeeEnabled: false,
+      smallFeeDzd: 0,
+      paymentMethod: '',
       feeRequired: false,
       alreadyHiredThisCraftsman: false,
       mandatoryBeforeService: false,
-      mandatoryBeforeCustomerContact: platformFee.smallFeeEnabled,
+      mandatoryBeforeCustomerContact: false,
       mandatoryAfterService: false,
       updatedAt: platformFee.updatedAt,
+    });
+  }
+
+  if (normalizedPath === '/api/growth/fee' && method === 'GET') {
+    return json(200, {
+      registrationFree: true,
+      paymentOnlyWhenWorkFound: true,
+      smallFeeDzd: platformFee.smallFeeDzd,
+      paymentMethod: platformFee.paymentMethod,
+      smallFeeEnabled: platformFee.smallFeeEnabled,
     });
   }
 
@@ -1433,16 +1550,19 @@ export async function handler(event) {
       priceDzd: Math.max(0, Number(body.priceDzd || 0)),
       description: String(body.description || '').slice(0, 1200),
     };
+    if (isAdrarOutsideAlgeria(profile.city, profile.countryCode)) return json(400, { error: 'أدرار متاحة داخل الجزائر فقط.' });
     craftProfiles.push(profile);
-    // One small entry fee activates the profile when the admin enables it.
-    const paid = !platformFee.smallFeeEnabled;
-    if (profile.ownerEmail) craftsmanFees.set(profile.ownerEmail, { paid, paidAt: paid ? new Date().toISOString() : null });
+    // Profiles are visible immediately. The small fee belongs only to a real
+    // customer request and is never shown at registration or on the profile.
+    const paid = true;
+    if (profile.ownerEmail) craftsmanFees.set(profile.ownerEmail, { paid, paidAt: null });
     const created = {
-      id: Math.max(0, ...workers.map((w) => w.id)) + 1,
+      id: Date.now(),
       name: profile.name, category: profile.category, profession: profile.profession, city: profile.city,
       countryCode: profile.countryCode, priceDzd: profile.priceDzd, rating: 5, reviewCount: 0,
       topListing: false, photoUrl: profile.photoUrl, whatsappPhone: profile.phone,
-      description: profile.description, ownerEmail: profile.ownerEmail, feePaid: paid,
+      description: profile.description, ownerEmail: profile.ownerEmail,
+      ownerKey: simpleHash(profile.ownerEmail || String(Date.now())), feePaid: paid,
       createdAt: new Date().toISOString(),
     };
     workers = [created, ...workers];
@@ -1470,12 +1590,12 @@ export async function handler(event) {
         message: 'تم إيقاف هذا الملف مؤقتاً لأنه مشابه لملف آخر. تواصل مع المسؤول للتحقق.',
       });
     }
+    await saveSharedWorker(created);
     return json(201, {
-      ok: true, worker: created, feeRequired: false, feePaid: paid,
-      visible: true, aiEnabled: true, paymentOnlyWhenWorkFound: platformFee.smallFeeEnabled,
-      smallFeeDzd: platformFee.smallFeeEnabled ? platformFee.smallFeeDzd : 0,
-      paymentMethod: platformFee.paymentMethod,
-      message: 'مبروك، راك سجلت وبان حسابك ✅ ما تخلص والو درك. كي نلقاو لك خدمة، نعلموك.',
+      ok: true, worker: created, feeRequired: false, feePaid: true,
+      visible: true, aiEnabled: true, paymentOnlyWhenWorkFound: false,
+      smallFeeDzd: 0, paymentMethod: platformFee.paymentMethod,
+      message: 'راك سجلت وبان ملفك للزبائن، مرحبا بيك. أول ما يطلبك زبون نعلموك هنا.',
     });
   }
 
@@ -1483,11 +1603,11 @@ export async function handler(event) {
     const email = String(query.email || '').toLowerCase();
     const rec = craftsmanFees.get(email);
     return json(200, {
-      required: platformFee.smallFeeEnabled,
-      smallFeeEnabled: platformFee.smallFeeEnabled,
-      smallFeeDzd: platformFee.smallFeeEnabled ? platformFee.smallFeeDzd : 0,
+      required: false,
+      smallFeeEnabled: false,
+      smallFeeDzd: 0,
       paymentMethod: platformFee.paymentMethod,
-      paid: !!(rec && rec.paid),
+      paid: true,
     });
   }
 
@@ -1601,7 +1721,8 @@ export async function handler(event) {
   }
 
   if (normalizedPath === '/api/admin/workers' && method === 'GET') {
-    const list = workers.map((w) => ({ ...w, feePaid: w.feePaid !== false, blocked: blockedWorkerIds.has(w.id) }));
+    const directory = await directoryWorkers();
+    const list = directory.map((w) => ({ ...w, feePaid: true, blocked: blockedWorkerIds.has(Number(w.id)) }));
     return json(200, { workers: list, totalCount: list.length });
   }
 
@@ -1775,7 +1896,7 @@ export async function handler(event) {
   }
 
   if (normalizedPath === '/api/workers/my-activation' && method === 'GET') {
-    return json(200, { paid: false });
+    return json(200, { paid: true, required: false, hasCraftsmanProfile: true, blockedForUnpaidFee: false, unpaidVoiceMessageDarija: '' });
   }
 
   if (normalizedPath === '/api/workers/my-jobs' && method === 'GET') {
@@ -1876,146 +1997,146 @@ export async function handler(event) {
 // Shared app-help answers and free built-in background commands.
 const APP_HELP = {
   ar: {
-    register: 'تبع هذي الخطوات: ١) اضغط «حسابي» في الشريط السفلي. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب». ٣) بعد الدخول اختار «التسجيل كحرفي» أو «سجّل كمهني». ٤) اكتب اسمك الكامل ورقم هاتفك. ٥) اختار الدولة والمدينة والمهنة. ٦) أكمل التسجيل، وسيظهر ملفك للعملاء. العملاء مجانيون، والتسجيل مجاني. الدفع الصغير مرة واحدة فقط عند أول خدمة حقيقية.',
+    register: 'تبع هذي الخطوات: ١) اضغط «حسابي» في الشريط السفلي. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب». ٣) بعد الدخول اختار «التسجيل كحرفي» أو «سجّل كمهني». ٤) اكتب اسمك الكامل ورقم هاتفك. ٥) اختار الدولة والمدينة والمهنة. ٦) أكمل التسجيل، وسيظهر ملفك للعملاء. العملاء مجانيون، والتسجيل مجاني، وملفك يبان مباشرة.',
     registerAgain: 'نكمل من نفس النقطة: افتح «حسابي» في الشريط السفلي، وبعدها «التسجيل كحرفي». أكمل الاسم والهاتف والدولة والمدينة والمهنة. أي خطوة حبستك؟ قوليها ونركز عليها.',
-    booking: 'لتحجز حرفياً: افتح «الحرفيين»، اختار الخدمة والمدينة، اضغط «احجز الآن»، اكتب اسمك ورقمك والعنوان والتاريخ، ثم أكد. الحجز مجاني للعميل.',
-    payment: 'العملاء مجانيون 100%. التسجيل مجاني وملف الحرفي يبان مباشرة. ما كاينش دفع عند التسجيل. الدفع الصغير فقط كي نلقاو له خدمة حقيقية، قبل ما تنبعث له معلومات الزبون.',
-    contact: 'تقدر تتواصل مع الحرفي مباشرة عبر واتساب من بطاقة الخدمة. اتفق على السعر والموعد قبل البدء، وما تدفعش كامل المبلغ قبل إتمام الخدمة.',
+    booking: 'لتحجز حرفياً: افتح «الحرفيين»، اختار الخدمة والمدينة، اضغط «احجز الآن»، اكتب اسمك ورقمك والعنوان والتاريخ، ثم أكد.',
+    payment: 'ملفك يبان للزبائن مباشرة، وأول ما يطلبك زبون نعلموك هنا.',
+    contact: 'تقدر تتواصل مع الحرفي مباشرة عبر واتساب من بطاقة الخدمة. اتفق على السعر والموعد قبل البدء.',
     time: 'افتح «نظم وقتك» من الشريط السفلي، أضف مواعيدك، وفعّل التنبيهات بالصوت. تقدر تعدل أو تحذف أي وقت.',
-    app: 'خدماتي تطبيق جزائري للخدمات المحلية: تلقى حرفيين قريبين منك، تشوف التقييمات، وتحجز بسهولة. العملاء مجانيون، والتسجيل مجاني. الدفع الصغير مرة واحدة فقط عند أول خدمة حقيقية.',
+    app: 'خدماتي تطبيق جزائري للخدمات المحلية: تلقى حرفيين قريبين منك، تشوف التقييمات، وتحجز بسهولة. التسجيل مفتوح وملفك يبان للزبائن.',
   },
   fr: {
-    register: "Pour vous inscrire comme artisan : 1) Appuyez sur «حسابي» en bas. 2) Sans compte, appuyez sur «تسجيل الدخول» puis «إنشاء حساب». 3) Choisissez «التسجيل كحرفي» / «S’inscrire comme artisan». 4) Entrez votre nom complet et votre téléphone. 5) Choisissez le pays, la ville et le métier. 6) Terminez : votre profil apparaîtra aux clients. Les clients sont gratuits. L’inscription est gratuite et le profil apparaît immédiatement. Le petit paiement n’est demandé que lorsqu’une vraie mission est trouvée, avant de transmettre les coordonnées du client.",
+    register: "Pour vous inscrire comme artisan : 1) Appuyez sur «حسابي» en bas. 2) Sans compte, appuyez sur «تسجيل الدخول» puis «إنشاء حساب». 3) Choisissez «التسجيل كحرفي» / «S’inscrire comme artisan». 4) Entrez votre nom complet et votre téléphone. 5) Choisissez le pays, la ville et le métier. 6) Terminez : votre profil apparaîtra aux clients. Les clients sont gratuits. L’inscription est gratuite et le profil apparaît immédiatement, bienvenue.",
     registerAgain: "On continue : ouvrez «حسابي» en bas, puis «التسجيل كحرفي». Renseignez votre nom, téléphone, pays, ville et métier. Quelle étape vous bloque ?",
     booking: "Pour réserver : ouvrez «الحرفيين», choisissez le service et la ville, appuyez sur «احجز الآن», indiquez votre nom, téléphone, adresse et date, puis confirmez. La réservation est gratuite pour le client.",
-    payment: "Les clients sont gratuits. L’inscription est gratuite et le profil apparaît immédiatement. Le petit paiement n’est demandé que lorsqu’une vraie mission est trouvée, avant de transmettre les coordonnées du client.",
-    contact: "Contactez l’artisan directement via WhatsApp depuis sa fiche. Convenez du prix et du rendez-vous avant de commencer, et ne payez pas tout avant la fin du service.",
+    payment: "Les clients sont gratuits. L’inscription est gratuite et le profil apparaît immédiatement, bienvenue.",
+    contact: "Contactez l’artisan directement via WhatsApp depuis sa fiche. Convenez du prix et du rendez-vous avant de commencer, et convenez des détails avant le début du service.",
     time: "Ouvrez «نظم وقتك» en bas, ajoutez vos horaires et activez les rappels vocaux. Vous pouvez modifier ou supprimer chaque horaire.",
-    app: "Khadamati est une application algérienne de services locaux : trouvez des artisans proches, consultez les avis et réservez facilement. Les clients sont gratuits. L’inscription est gratuite et le profil apparaît immédiatement. Le petit paiement n’est demandé que lorsqu’une vraie mission est trouvée, avant de transmettre les coordonnées du client.",
+    app: "Khadamati est une application algérienne de services locaux : trouvez des artisans proches, consultez les avis et réservez facilement. Les clients sont gratuits. L’inscription est gratuite et le profil apparaît immédiatement, bienvenue.",
   },
   en: {
-    register: "To register as a craftsman: 1) Tap «حسابي» in the bottom bar. 2) If you do not have an account, tap «تسجيل الدخول» then «إنشاء حساب». 3) Choose «التسجيل كحرفي» / “Register as a craftsman”. 4) Enter your full name and phone number. 5) Choose your country, city and profession. 6) Finish registration. Customers are free. Registration is free and the profile appears immediately. The small fee is due only when a real job is found, before customer contact is released.",
+    register: "To register as a craftsman: 1) Tap «حسابي» in the bottom bar. 2) If you do not have an account, tap «تسجيل الدخول» then «إنشاء حساب». 3) Choose «التسجيل كحرفي» / “Register as a craftsman”. 4) Enter your full name and phone number. 5) Choose your country, city and profession. 6) Finish registration. Customers are free. Registration is free and the profile appears immediately, welcome.",
     registerAgain: "Let us continue: open «حسابي» at the bottom, then «التسجيل كحرفي». Fill in your name, phone, country, city and profession. Which step is blocking you?",
     booking: "To book: open «الحرفيين», choose the service and city, tap «احجز الآن», enter your name, phone, address and date, then confirm. Booking is free for customers.",
-    payment: "Customers are free. Registration is free and the profile appears immediately. The small fee is due only when a real job is found, before customer contact is released.",
-    contact: "Contact the craftsman directly on WhatsApp from the service card. Agree the price and time before starting, and do not pay in full before the job is finished.",
+    payment: "Your profile is visible immediately, welcome.",
+    contact: "Contact the craftsman directly on WhatsApp from the service card. Agree the price and time before starting, and agree the details before the job starts.",
     time: "Open «نظم وقتك» from the bottom bar, add your times and turn on spoken reminders. You can edit or delete any time.",
-    app: "Khadamati is an Algerian local-services app: find nearby craftsmen, check ratings and book easily. Customers are free; registration is free. One small fee only when the first real job is found.",
+    app: "Khadamati is an Algerian local-services app: find nearby craftsmen, check ratings and book easily. Customers are free, registration is free, and the profile appears immediately.",
   },
   es: {
-    register: 'Para registrarte como profesional: 1) Toca «حسابي» abajo. 2) Sin cuenta, toca «تسجيل الدخول» y luego «إنشاء حساب». 3) Elige «التسجيل كحرفي». 4) Escribe tu nombre completo y teléfono. 5) Elige país, ciudad y profesión. 6) Termina el registro; tu perfil aparecerá a los clientes. Los clientes son gratis; el profesional se registra gratis y su perfil aparece de inmediato. El pequeño pago solo llega después de encontrar un trabajo real.',
+    register: 'Para registrarte como profesional: 1) Toca «حسابي» abajo. 2) Sin cuenta, toca «تسجيل الدخول» y luego «إنشاء حساب». 3) Elige «التسجيل كحرفي». 4) Escribe tu nombre completo y teléfono. 5) Elige país, ciudad y profesión. 6) Termina el registro; tu perfil aparecerá a los clientes. Los clientes son gratis; el profesional se registra gratis y su perfil aparece de inmediato, bienvenido.',
     registerAgain: 'Continuamos: abre «حسابي» abajo y elige «التسجيل كحرفي». Completa nombre, teléfono, país, ciudad y profesión. ¿En qué paso necesitas ayuda?',
     booking: 'Para reservar: abre «الحرفيين», elige el servicio y la ciudad, toca «احجز الآن», escribe tu nombre, teléfono, dirección y fecha, y confirma. La reserva es gratis para el cliente.',
-    payment: 'Los clientes son gratis. El registro es gratis y el perfil aparece de inmediato. El pago pequeño se hace solo cuando se encuentra un trabajo real, antes de dar los datos del cliente.',
-    contact: 'Contacta con el profesional por WhatsApp desde su ficha. Acuerda el precio y la hora antes de empezar y no pagues todo antes de terminar.',
+    payment: 'Tu perfil aparece de inmediato, bienvenido.',
+    contact: 'Contacta con el profesional por WhatsApp desde su ficha. Acuerda el precio y la hora antes de empezar y acuerda los detalles antes de empezar.',
     time: 'Abre «نظم وقتك» abajo, añade tus horarios y activa los recordatorios por voz. Puedes editar o borrar cada horario.',
-    app: 'Khadamati es una app argelina de servicios locales: encuentra profesionales cercanos, consulta valoraciones y reserva fácilmente. Los clientes son gratis; el profesional se registra gratis y su perfil aparece de inmediato. El pequeño pago solo llega después de encontrar un trabajo real.',
+    app: 'Khadamati es una app argelina de servicios locales: encuentra profesionales cercanos, consulta valoraciones y reserva fácilmente. Los clientes son gratis; el profesional se registra gratis y su perfil aparece de inmediato, bienvenido.',
   },
   de: {
-    register: 'So registrieren Sie sich als Handwerker: 1) Tippen Sie unten auf «حسابي». 2) Ohne Konto auf «تسجيل الدخول» und dann «إنشاء حساب» tippen. 3) «التسجيل كحرفي» wählen. 4) Vollständigen Namen und Telefonnummer eingeben. 5) Land, Stadt und Beruf wählen. 6) Registrierung abschließen; Ihr Profil erscheint bei Kunden. Kunden sind kostenlos; Handwerker registrieren sich kostenlos und erscheinen sofort. Die kleine Zahlung erfolgt erst, nachdem eine echte Arbeit gefunden wurde.',
+    register: 'So registrieren Sie sich als Handwerker: 1) Tippen Sie unten auf «حسابي». 2) Ohne Konto auf «تسجيل الدخول» und dann «إنشاء حساب» tippen. 3) «التسجيل كحرفي» wählen. 4) Vollständigen Namen und Telefonnummer eingeben. 5) Land, Stadt und Beruf wählen. 6) Registrierung abschließen; Ihr Profil erscheint bei Kunden. Kunden sind kostenlos; Handwerker registrieren sich kostenlos und erscheinen sofort, willkommen.',
     registerAgain: 'Weiter: Öffnen Sie unten «حسابي» und wählen Sie «التسجيل كحرفي». Name, Telefon, Land, Stadt und Beruf ausfüllen. Bei welchem Schritt brauchen Sie Hilfe?',
     booking: 'So buchen Sie: «الحرفيين» öffnen, Service und Stadt wählen, «احجز الآن» antippen, Name, Telefon, Adresse und Datum eingeben und bestätigen. Die Buchung ist für Kunden kostenlos.',
-    payment: 'Kunden sind kostenlos. Handwerker registrieren sich kostenlos und erscheinen sofort. Die kleine Zahlung erfolgt erst nach einer echten Arbeit, bevor Kundendaten freigegeben werden.',
-    contact: 'Kontaktieren Sie den Handwerker direkt per WhatsApp über seine Karte. Preis und Termin vorher vereinbaren und nicht alles vor Abschluss zahlen.',
+    payment: 'Ihr Profil erscheint sofort, willkommen.',
+    contact: 'Kontaktieren Sie den Handwerker direkt per WhatsApp über seine Karte. Preis und Termin vorher vereinbaren und Details vor Beginn klären.',
     time: 'Öffnen Sie unten «نظم وقتك», fügen Sie Zeiten hinzu und aktivieren Sie Sprach-Erinnerungen. Sie können jede Zeit bearbeiten oder löschen.',
-    app: 'Khadamati ist eine algerische App für lokale Dienste: Handwerker in der Nähe finden, Bewertungen lesen und einfach buchen. Kunden sind kostenlos; Handwerker registrieren sich kostenlos und erscheinen sofort. Die kleine Zahlung erfolgt erst, nachdem eine echte Arbeit gefunden wurde.',
+    app: 'Khadamati ist eine algerische App für lokale Dienste: Handwerker in der Nähe finden, Bewertungen lesen und einfach buchen. Kunden sind kostenlos; Handwerker registrieren sich kostenlos und erscheinen sofort, willkommen.',
   },
   it: {
-    register: "Per registrarti come artigiano: 1) Tocca «حسابي» in basso. 2) Senza account tocca «تسجيل الدخول» poi «إنشاء حساب». 3) Scegli «التسجيل كحرفي». 4) Inserisci nome completo e telefono. 5) Scegli paese, città e professione. 6) Completa la registrazione; il profilo apparirà ai clienti. I clienti sono gratuiti; l’artigiano si registra gratis e paga solo quando si trova un lavoro reale.",
+    register: "Per registrarti come artigiano: 1) Tocca «حسابي» in basso. 2) Senza account tocca «تسجيل الدخول» poi «إنشاء حساب». 3) Scegli «التسجيل كحرفي». 4) Inserisci nome completo e telefono. 5) Scegli paese, città e professione. 6) Completa la registrazione; il profilo apparirà ai clienti. I clienti sono gratuiti; l’artigiano si registra gratis e il profilo appare subito, benvenuto.",
     registerAgain: 'Continuiamo: apri «حسابي» in basso e scegli «التسجيل كحرفي». Compila nome, telefono, paese, città e professione. Su quale passo vuoi aiuto?',
     booking: 'Per prenotare: apri «الحرفيين», scegli servizio e città, tocca «احجز الآن», inserisci nome, telefono, indirizzo e data, poi conferma. La prenotazione è gratuita per il cliente.',
-    payment: 'I clienti sono gratuiti. L’artigiano si registra gratis; il piccolo importo si paga solo quando si trova un lavoro reale.',
-    contact: 'Contatta l’artigiano su WhatsApp dalla sua scheda. Concorda prezzo e orario prima di iniziare e non pagare tutto prima della fine.',
+    payment: 'Il tuo profilo appare subito, benvenuto.',
+    contact: 'Contatta l’artigiano su WhatsApp dalla sua scheda. Concorda prezzo e orario prima di iniziare e concorda i dettagli prima di iniziare.',
     time: 'Apri «نظم وقتك» in basso, aggiungi gli orari e attiva i promemoria vocali. Puoi modificare o eliminare ogni orario.',
-    app: 'Khadamati è un’app algerina per servizi locali: trova artigiani vicini, leggi le valutazioni e prenota facilmente. I clienti sono gratuiti; l’artigiano si registra gratis e paga solo quando si trova un lavoro reale.',
+    app: 'Khadamati è un’app algerina per servizi locali: trova artigiani vicini, leggi le valutazioni e prenota facilmente. I clienti sono gratuiti; l’artigiano si registra gratis e il profilo appare subito, benvenuto.',
   },
   tr: {
-    register: 'Usta olarak kaydolmak için: 1) Alttaki «حسابي» düğmesine dokunun. 2) Hesabınız yoksa «تسجيل الدخول» sonra «إنشاء حساب» seçin. 3) «التسجيل كحرفي» seçin. 4) Ad soyad ve telefon girin. 5) Ülke, şehir ve meslek seçin. 6) Kaydı tamamlayın; profiliniz müşterilere görünür. Müşteriler ücretsizdir; usta ücretsiz kaydolur; küçük tutar yalnızca gerçek bir iş bulunduğunda alınır.',
+    register: 'Usta olarak kaydolmak için: 1) Alttaki «حسابي» düğmesine dokunun. 2) Hesabınız yoksa «تسجيل الدخول» sonra «إنشاء حساب» seçin. 3) «التسجيل كحرفي» seçin. 4) Ad soyad ve telefon girin. 5) Ülke, şehir ve meslek seçin. 6) Kaydı tamamlayın; profiliniz müşterilere görünür. Müşteriler ücretsizdir; usta ücretsiz kaydolur ve profili hemen görünür, hoş geldiniz.',
     registerAgain: 'Devam edelim: alttaki «حسابي» bölümünü açın ve «التسجيل كحرفي» seçin. Ad, telefon, ülke, şehir ve mesleği doldurun. Hangi adımda yardım istersiniz?',
     booking: 'Rezervasyon için: «الحرفيين» bölümünü açın, hizmet ve şehir seçin, «احجز الآن» düğmesine dokunun, ad, telefon, adres ve tarih girin, onaylayın. Rezervasyon müşteri için ücretsizdir.',
-    payment: 'Müşteriler ücretsizdir. Usta kaydı ücretsizdir; küçük tutar yalnızca gerçek bir iş bulunduğunda, müşteri bilgileri verilmeden önce alınır.',
-    contact: 'Usta ile hizmet kartından WhatsApp üzerinden doğrudan iletişime geçin. Başlamadan önce fiyat ve saati anlaşın; iş bitmeden tamamını ödemeyin.',
+    payment: 'Profiliniz hemen görünür, hoş geldiniz.',
+    contact: 'Usta ile hizmet kartından WhatsApp üzerinden doğrudan iletişime geçin. Başlamadan önce fiyat ve saati anlaşın; işe başlamadan önce ayrıntıları netleştirin.',
     time: 'Alttaki «نظم وقتك» bölümünü açın, saatler ekleyin ve sesli hatırlatıcıları açın. Her saati düzenleyebilir veya silebilirsiniz.',
-    app: 'Khadamati Cezayir’in yerel hizmet uygulamasıdır: yakındaki ustaları bulun, puanları görün ve kolayca rezervasyon yapın. Müşteriler ücretsizdir; usta ücretsiz kaydolur; küçük tutar yalnızca gerçek bir iş bulunduğunda alınır.',
+    app: 'Khadamati Cezayir’in yerel hizmet uygulamasıdır: yakındaki ustaları bulun, puanları görün ve kolayca rezervasyon yapın. Müşteriler ücretsizdir; usta ücretsiz kaydolur ve profili hemen görünür, hoş geldiniz.',
   },
   pt: {
-    register: 'Para se registrar como profissional: 1) Toque em «حسابي» na barra inferior. 2) Sem conta, toque em «تسجيل الدخول» e depois «إنشاء حساب». 3) Escolha «التسجيل كحرفي». 4) Digite seu nome completo e telefone. 5) Escolha país, cidade e profissão. 6) Conclua o registro; seu perfil aparecerá aos clientes. Clientes são grátis; o profissional regista-se grátis e paga apenas quando se encontra um trabalho real.',
+    register: 'Para se registrar como profissional: 1) Toque em «حسابي» na barra inferior. 2) Sem conta, toque em «تسجيل الدخول» e depois «إنشاء حساب». 3) Escolha «التسجيل كحرفي». 4) Digite seu nome completo e telefone. 5) Escolha país, cidade e profissão. 6) Conclua o registro; seu perfil aparecerá aos clientes. Clientes são grátis; o profissional regista-se grátis e o perfil aparece imediatamente, bem-vindo.',
     registerAgain: 'Vamos continuar: abra «حسابي» embaixo e escolha «التسجيل كحرفي». Preencha nome, telefone, país, cidade e profissão. Em qual etapa precisa de ajuda?',
     booking: 'Para reservar: abra «الحرفيين», escolha o serviço e a cidade, toque em «احجز الآن», informe nome, telefone, endereço e data, e confirme. A reserva é grátis para o cliente.',
-    payment: 'Clientes são grátis. O profissional regista-se grátis; o pequeno valor só é pago quando se encontra um trabalho real.',
-    contact: 'Fale com o profissional pelo WhatsApp no cartão do serviço. Combine preço e horário antes de começar e não pague tudo antes de terminar.',
+    payment: 'O seu perfil aparece imediatamente, bem-vindo.',
+    contact: 'Fale com o profissional pelo WhatsApp no cartão do serviço. Combine preço e horário antes de começar e combine os detalhes antes de começar.',
     time: 'Abra «نظم وقتك» embaixo, adicione horários e ative lembretes por voz. Pode editar ou apagar cada horário.',
-    app: 'Khadamati é um app argelino de serviços locais: encontre profissionais próximos, veja avaliações e reserve facilmente. Clientes são grátis; o profissional regista-se grátis e paga apenas quando se encontra um trabalho real.',
+    app: 'Khadamati é um app argelino de serviços locais: encontre profissionais próximos, veja avaliações e reserve facilmente. Clientes são grátis; o profissional regista-se grátis e o perfil aparece imediatamente, bem-vindo.',
   },
 };
-APP_HELP.ar.registerCustomer = '١) اضغط «حسابي» في الشريط السفلي. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب». ٣) اكتب اسمك الكامل، بريدك الإلكتروني، وكلمة مرور. ٤) التسجيل كزبون مجاني، وما تحتاجش تدفع. ٥) بعد الدخول تقدر تحجز حرفي من «الحرفيين» أو «العملاء».';
-APP_HELP.fr.registerCustomer = 'Pour vous inscrire comme client : 1) Appuyez sur «حسابي» en bas. 2) Sans compte, appuyez sur «تسجيل الدخول» puis «إنشاء حساب». 3) Entrez votre nom complet, votre e-mail et un mot de passe. 4) L’inscription client est gratuite, aucun paiement. 5) Après connexion, réservez un artisan depuis «الحرفيين» ou «العملاء».';
-APP_HELP.en.registerCustomer = 'To register as a customer: 1) Tap «حسابي» in the bottom bar. 2) If you do not have an account, tap «تسجيل الدخول» then «إنشاء حساب». 3) Enter your full name, email and password. 4) Customer registration is free; no payment. 5) After signing in, book a craftsman from «الحرفيين» or «العملاء».';
-APP_HELP.es.registerCustomer = 'Para registrarte como cliente: 1) Toca «حسابي» abajo. 2) Sin cuenta, toca «تسجيل الدخول» y luego «إنشاء حساب». 3) Escribe tu nombre completo, correo y contraseña. 4) El registro de cliente es gratis, sin pago. 5) Después de entrar, reserva un profesional desde «الحرفيين» o «العملاء».';
-APP_HELP.de.registerCustomer = 'So registrieren Sie sich als Kunde: 1) Tippen Sie unten auf «حسابي». 2) Ohne Konto auf «تسجيل الدخول» und dann «إنشاء حساب». 3) Namen, E-Mail und Passwort eingeben. 4) Die Kundenregistrierung ist kostenlos, keine Zahlung. 5) Nach dem Login einen Handwerker über «الحرفيين» oder «العملاء» buchen.';
-APP_HELP.it.registerCustomer = 'Per registrarti come cliente: 1) Tocca «حسابي» in basso. 2) Senza account tocca «تسجيل الدخول» poi «إنشاء حساب». 3) Inserisci nome completo, email e password. 4) La registrazione cliente è gratuita, nessun pagamento. 5) Dopo l’accesso prenota un artigiano da «الحرفيين» o «العملاء».';
-APP_HELP.tr.registerCustomer = 'Müşteri olarak kaydolmak için: 1) Alttaki «حسابي» düğmesine dokunun. 2) Hesabınız yoksa «تسجيل الدخول» sonra «إنشاء حساب» düğmesine dokunun. 3) Ad soyad, e-posta ve şifre girin. 4) Müşteri kaydı ücretsizdir, ödeme yok. 5) Girişten sonra «الحرفيين» veya «العملاء» üzerinden usta seçin.';
-APP_HELP.pt.registerCustomer = 'Para se registrar como cliente: 1) Toque em «حسابي» na barra inferior. 2) Sem conta, toque em «تسجيل الدخول» e depois «إنشاء حساب». 3) Digite nome completo, e-mail e senha. 4) O registro de cliente é grátis, sem pagamento. 5) Após entrar, reserve um profissional em «الحرفيين» ou «العملاء».';
+APP_HELP.ar.registerCustomer = '١) اضغط «حسابي» في الشريط السفلي. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب». ٣) اكتب اسمك الكامل، بريدك الإلكتروني، وكلمة مرور. ٤) التسجيل كزبون مجاني، ومرحبا بيك. ٥) بعد الدخول تقدر تحجز حرفي من «الحرفيين» أو «العملاء».';
+APP_HELP.fr.registerCustomer = 'Pour vous inscrire comme client : 1) Appuyez sur «حسابي» en bas. 2) Sans compte, appuyez sur «تسجيل الدخول» puis «إنشاء حساب». 3) Entrez votre nom complet, votre e-mail et un mot de passe. 4) L’inscription client est gratuite, bienvenue. 5) Après connexion, réservez un artisan depuis «الحرفيين» ou «العملاء».';
+APP_HELP.en.registerCustomer = 'To register as a customer: 1) Tap «حسابي» in the bottom bar. 2) If you do not have an account, tap «تسجيل الدخول» then «إنشاء حساب». 3) Enter your full name, email and password. 4) Customer registration is free; welcome. 5) After signing in, book a craftsman from «الحرفيين» or «العملاء».';
+APP_HELP.es.registerCustomer = 'Para registrarte como cliente: 1) Toca «حسابي» abajo. 2) Sin cuenta, toca «تسجيل الدخول» y luego «إنشاء حساب». 3) Escribe tu nombre completo, correo y contraseña. 4) El registro de cliente es gratis, bienvenido. 5) Después de entrar, reserva un profesional desde «الحرفيين» o «العملاء».';
+APP_HELP.de.registerCustomer = 'So registrieren Sie sich als Kunde: 1) Tippen Sie unten auf «حسابي». 2) Ohne Konto auf «تسجيل الدخول» und dann «إنشاء حساب». 3) Namen, E-Mail und Passwort eingeben. 4) Die Kundenregistrierung ist kostenlos, willkommen. 5) Nach dem Login einen Handwerker über «الحرفيين» oder «العملاء» buchen.';
+APP_HELP.it.registerCustomer = 'Per registrarti come cliente: 1) Tocca «حسابي» in basso. 2) Senza account tocca «تسجيل الدخول» poi «إنشاء حساب». 3) Inserisci nome completo, email e password. 4) La registrazione cliente è gratuita, benvenuto. 5) Dopo l’accesso prenota un artigiano da «الحرفيين» o «العملاء».';
+APP_HELP.tr.registerCustomer = 'Müşteri olarak kaydolmak için: 1) Alttaki «حسابي» düğmesine dokunun. 2) Hesabınız yoksa «تسجيل الدخول» sonra «إنشاء حساب» düğmesine dokunun. 3) Ad soyad, e-posta ve şifre girin. 4) Müşteri kaydı ücretsizdir, hoş geldiniz. 5) Girişten sonra «الحرفيين» veya «العملاء» üzerinden usta seçin.';
+APP_HELP.pt.registerCustomer = 'Para se registrar como cliente: 1) Toque em «حسابي» na barra inferior. 2) Sem conta, toque em «تسجيل الدخول» e depois «إنشاء حساب». 3) Digite nome completo, e-mail e senha. 4) O registro de cliente é grátis, bem-vindo. 5) Após entrar, reserve um profissional em «الحرفيين» ou «العملاء».';
 
 // Exact in-app answers: the labels below match the real buttons and fields.
 Object.assign(APP_HELP.ar, {
-  register: 'باش تسجّل كحرفي: ١) اضغط «حسابي» في الشريط السفلي، ولا زر «سجّل كمهني» في الرئيسية أو صفحة الخدمات. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب»، واكتب اسمك الكامل، بريدك الإلكتروني، وكلمة مرور. ٣) بعد الدخول اختار «حساب حرفي» أو «التسجيل كحرفي»، وانزل لقسم «ملفي المهني». ٤) اكتب الاسم الكامل ورقم الهاتف، واختار الدولة (الجزائر أو غيرها) والمدينة/المنطقة (أدرار داخل الجزائر فقط). ٥) اختار المهنة/الخدمة (سبّاك، كهربائي، تكييف، حلاق...)، واكتب السعر الابتدائي بالدينار ورقم واتساب. ٦) اكتب تعريفاً قصيراً، وزيد صورة إذا كان زر الصورة متاح (اختياري). ٧) وافق على الشروط واضغط «تسجيل خدمتي». الزبائن مجانيون 100%. التسجيل مجاني وملف الحرفي يبان مباشرة. ما كاينش دفع عند التسجيل. الدفع الصغير فقط كي نلقاو له خدمة حقيقية، قبل ما تنبعث له معلومات الزبون.',
+  register: 'باش تسجّل كحرفي: ١) اضغط «حسابي» في الشريط السفلي، ولا زر «سجّل كمهني» في الرئيسية أو صفحة الخدمات. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب»، واكتب اسمك الكامل، بريدك الإلكتروني، وكلمة مرور. ٣) بعد الدخول اختار «حساب حرفي» أو «التسجيل كحرفي»، وانزل لقسم «ملفي المهني». ٤) اكتب الاسم الكامل ورقم الهاتف، واختار الدولة (الجزائر أو غيرها) والمدينة/المنطقة (أدرار داخل الجزائر فقط). ٥) اختار المهنة/الخدمة (سبّاك، كهربائي، تكييف، حلاق...)، واكتب السعر الابتدائي بالدينار ورقم واتساب. ٦) اكتب تعريفاً قصيراً، وزيد صورة إذا كان زر الصورة متاح (اختياري). ٧) وافق على الشروط واضغط «تسجيل خدمتي». راك سجلت وبان ملفك للزبائن، مرحبا بيك. أول ما يطلبك زبون نعلموك هنا.',
   registerAgain: 'نكمل من نفس النقطة: افتح «حسابي» ← «ملفي المهني»، وكمّل الاسم، نوع الخدمة، المدينة، السعر، ورقم واتساب، ثم «تسجيل خدمتي». أي خطوة حبستك؟ قوليها ونركز عليها.',
   booking: 'باش تحجز: إذا ما كنتش مسجّل، اضغط «حسابي» ← «تسجيل الدخول» أو «إنشاء حساب» (مجاني للزبائن). من بعد افتح «الحرفيين» من الشريط السفلي، اختار الخدمة والمدينة، اضغط «احجز الآن» على بطاقة الحرفي، اكتب الاسم الكامل، رقم الهاتف، العنوان، التاريخ والوقت، وزيد ملاحظات إذا حبيت، ثم اضغط «تأكيد الحجز». الحجز مجاني للزبون 100%.',
   account: 'افتح «حسابي» من الشريط السفلي: فيه تسجيل الدخول، إنشاء حساب، ملفي المهني (للحرفي)، حجوزاتي، تغيير الخلفية، واللغة. أي واحد تحب نعاونك فيه؟',
-  payment: 'الزبائن مجانيون 100%. التسجيل مجاني وملف الحرفي يبان مباشرة. ما كاينش دفع عند التسجيل. الدفع الصغير فقط كي نلقاو له خدمة حقيقية، قبل ما تنبعث له معلومات الزبون. ما تدفعش أي مبلغ قبل ما تتفق على السعر والخدمة.',
+  payment: 'الزبائن مجانيون 100%. التسجيل مجاني وملف الحرفي يبان مباشرة. أول ما يطلبك زبون نعلموك هنا.',
   voice: 'باش توقف الصوت: اضغط «⏹ أوقف الصوت» في «حسابي» أو داخل مساعد خدماتي. باش تسمع الترحيب مرة أخرى: «🔊 إعادة الترحيب». الترحيب يتكلم مرة واحدة على أول ضغطة، وما يتعاودش وحده.',
   background: 'باش تبدّل الخلفية: قول «بدل الخلفية» أو اضغط «🎨 بدل الخلفية» في الرئيسية، واختار: الجزائر، الصحراء، البحر، الجبال، الليل، زخرفة إسلامية، تدرج عصري، ودول أخرى. التبديل التلقائي كل 5 ثواني، وتقدر توقّفه وتشغّله، وترجع للأصلية. الاختيار يتسجّل على جهازك.',
   cancel: 'باش تلغي الحجز: افتح القائمة (☰) ثم «حجوزاتي»، اختار الحجز، واضغط «إلغاء الحجز». تقدر تعاود تحجز في أي وقت.',
   language: 'تقدر تبدّل اللغة من زر الدولة في الأعلى: العربية، الفرنسية، الإنجليزية، الإسبانية، الألمانية، الإيطالية، التركية، البرتغالية. العربية هي الأولى.',
 });
 Object.assign(APP_HELP.fr, {
-  register: "Pour vous inscrire comme artisan : 1) Appuyez sur «حسابي» en bas, ou sur «سجّل كمهني» à l’accueil / services. 2) Sans compte, appuyez sur «تسجيل الدخول» puis «إنشاء حساب», et entrez votre nom complet, e-mail et mot de passe. 3) Choisissez «Compte artisan» / «التسجيل كحرفي», puis descendez à «ملفي المهني». 4) Entrez le nom complet et le téléphone, choisissez le pays (Algérie ou autre) et la ville/zone (Adrar uniquement en Algérie). 5) Choisissez le métier/service (plombier, électricien, climatisation, coiffeur...), le prix de départ en dinars et le numéro WhatsApp. 6) Écrivez une description, ajoutez une photo si le bouton est disponible (facultatif). 7) Acceptez les conditions et appuyez sur «تسجيل خدمتي». Les clients sont gratuits à 100 %. L’inscription est gratuite et le profil apparaît immédiatement. Le petit paiement n’est demandé que lorsqu’une vraie mission est trouvée, avant de transmettre les coordonnées du client.",
+  register: "Pour vous inscrire comme artisan : 1) Appuyez sur «حسابي» en bas, ou sur «سجّل كمهني» à l’accueil / services. 2) Sans compte, appuyez sur «تسجيل الدخول» puis «إنشاء حساب», et entrez votre nom complet, e-mail et mot de passe. 3) Choisissez «Compte artisan» / «التسجيل كحرفي», puis descendez à «ملفي المهني». 4) Entrez le nom complet et le téléphone, choisissez le pays (Algérie ou autre) et la ville/zone (Adrar uniquement en Algérie). 5) Choisissez le métier/service (plombier, électricien, climatisation, coiffeur...), le prix de départ en dinars et le numéro WhatsApp. 6) Écrivez une description, ajoutez une photo si le bouton est disponible (facultatif). 7) Acceptez les conditions et appuyez sur «تسجيل خدمتي». Les clients sont gratuits à 100 %. L’inscription est gratuite et le profil apparaît immédiatement, bienvenue.",
   registerAgain: "On continue : ouvrez «حسابي» ← «ملفي المهني», complétez le nom, le service, la ville, le prix et WhatsApp, puis «تسجيل خدمتي». Quelle étape vous bloque ?",
   booking: "Pour réserver : si vous n’êtes pas connecté, appuyez sur «حسابي» ← «تسجيل الدخول» ou «إنشاء حساب» (gratuit pour les clients). Ensuite ouvrez «الحرفيين» en bas, choisissez le service et la ville, appuyez sur «احجز الآن» sur la fiche de l’artisan, entrez votre nom, téléphone, adresse, date et heure, puis «تأكيد الحجز». La réservation est gratuite pour le client.",
   account: "Ouvrez «حسابي» en bas : connexion, création de compte, profil professionnel (artisan), réservations, changement de fond et langue. Lequel voulez-vous ?",
-  payment: "Les clients sont gratuits à 100 %. L’inscription est gratuite et le profil apparaît immédiatement. Le petit paiement n’est demandé que lorsqu’une vraie mission est trouvée, avant de transmettre les coordonnées du client. Ne payez rien avant d’avoir convenu du prix et du service.",
+  payment: "Votre profil est visible immédiatement, bienvenue.",
   voice: "Pour arrêter la voix : appuyez sur «⏹ أوقف الصوت» dans «حسابي» ou dans l’assistant. Pour réécouter l’accueil : «🔊 إعادة الترحيب». L’accueil parle une seule fois au premier appui et ne se répète pas tout seul.",
   background: "Pour changer le fond : dites «بدل الخلفية» ou appuyez sur «🎨 بدل الخلفية» à l’accueil, puis choisissez : Algérie, désert, mer, montagnes, nuit, géométrie islamique, dégradé moderne, autres pays. Le changement automatique est toutes les 5 secondes ; vous pouvez l’arrêter, le relancer et revenir à l’original. Le choix est enregistré sur votre appareil.",
   cancel: "Pour annuler : ouvrez le menu (☰) puis «حجوزاتي», choisissez la réservation et appuyez sur «إلغاء الحجز». Vous pouvez réserver à nouveau à tout moment.",
   language: "Changez la langue depuis le bouton pays en haut : arabe, français, anglais, espagnol, allemand, italien, turc, portugais. L’arabe est la première langue.",
 });
 Object.assign(APP_HELP.en, {
-  register: "To register as a craftsman: 1) Tap «حسابي» in the bottom bar, or «سجّل كمهني» on Home / Services. 2) If you have no account, tap «تسجيل الدخول» then «إنشاء حساب», and enter your full name, email and password. 3) Choose «Craftsman account» / «التسجيل كحرفي», then scroll to «ملفي المهني». 4) Enter your full name and phone, choose the country (Algeria or another) and the city/area (Adrar inside Algeria only). 5) Choose the profession/service (plumber, electrician, air conditioning, barber...), the starting price in dinars and your WhatsApp number. 6) Write a short description, add a photo if the button is available (optional). 7) Accept the terms and tap «تسجيل خدمتي». Customers are 100% free. Registration is free and the profile appears immediately. The small fee is due only when a real job is found, before customer contact is released.",
+  register: "To register as a craftsman: 1) Tap «حسابي» in the bottom bar, or «سجّل كمهني» on Home / Services. 2) If you have no account, tap «تسجيل الدخول» then «إنشاء حساب», and enter your full name, email and password. 3) Choose «Craftsman account» / «التسجيل كحرفي», then scroll to «ملفي المهني». 4) Enter your full name and phone, choose the country (Algeria or another) and the city/area (Adrar inside Algeria only). 5) Choose the profession/service (plumber, electrician, air conditioning, barber...), the starting price in dinars and your WhatsApp number. 6) Write a short description, add a photo if the button is available (optional). 7) Accept the terms and tap «تسجيل خدمتي». Customers are 100% free. Registration is free and the profile appears immediately. ",
   registerAgain: "Let us continue: open «حسابي» ← «ملفي المهني», complete the name, service, city, price and WhatsApp, then «تسجيل خدمتي». Which step is blocking you?",
   booking: "To book: if you are not signed in, tap «حسابي» ← «تسجيل الدخول» or «إنشاء حساب» (free for customers). Then open «الحرفيين» in the bottom bar, choose the service and city, tap «احجز الآن» on the craftsman card, enter your full name, phone, address, date and time, then tap «تأكيد الحجز». Booking is free for the customer.",
   account: "Open «حسابي» in the bottom bar: sign in, create account, professional profile (craftsman), bookings, background and language. Which one do you want?",
-  payment: "Customers are 100% free. Registration is free and the profile appears immediately. The small fee is due only when a real job is found, before customer contact is released. Do not pay anything before agreeing on the price and the service.",
+  payment: "Your profile is visible immediately, welcome.",
   voice: "To stop the voice: tap «⏹ أوقف الصوت» in «حسابي» or inside the assistant. To hear the greeting again: «🔊 إعادة الترحيب». The greeting speaks once on the first tap and never repeats by itself.",
   background: "To change the background: say «بدل الخلفية» or tap «🎨 بدل الخلفية» on Home, then choose: Algeria, desert, sea, mountains, night, Islamic geometry, modern gradient, other countries. It changes automatically every 5 seconds; you can stop it, start it again, and restore the original. Your choice is saved on your device.",
   cancel: "To cancel: open the menu (☰) then «حجوزاتي», choose the booking and tap «إلغاء الحجز». You can book again any time.",
   language: "Change the language from the country button at the top: Arabic, French, English, Spanish, German, Italian, Turkish, Portuguese. Arabic is first.",
 });
 Object.assign(APP_HELP.es, {
-  register: 'Para registrarte como profesional: 1) Toca «حسابي» abajo o «سجّل كمهني» en Inicio/Servicios. 2) Sin cuenta, toca «تسجيل الدخول» y luego «إنشاء حساب», e introduce tu nombre completo, correo y contraseña. 3) Elige «Cuenta de profesional» / «التسجيل كحرفي» y baja a «ملفي المهني». 4) Escribe el nombre y el teléfono, elige el país (Argelia u otro), la ciudad o zona (Adrar solo en Argelia), el servicio (fontanero, electricista, aire acondicionado, barbero...), el precio inicial en dinares y tu WhatsApp. 5) Escribe tu descripción, añade una foto si el botón está disponible (opcional), acepta las condiciones y toca «تسجيل خدمتي». 6) El registro es gratis y el perfil aparece inmediatamente. El pago pequeño se hace solo cuando se encuentra un trabajo real, antes de dar los datos del cliente. Los clientes son 100 % gratis.',
+  register: 'Para registrarte como profesional: 1) Toca «حسابي» abajo o «سجّل كمهني» en Inicio/Servicios. 2) Sin cuenta, toca «تسجيل الدخول» y luego «إنشاء حساب», e introduce tu nombre completo, correo y contraseña. 3) Elige «Cuenta de profesional» / «التسجيل كحرفي» y baja a «ملفي المهني». 4) Escribe el nombre y el teléfono, elige el país (Argelia u otro), la ciudad o zona (Adrar solo en Argelia), el servicio (fontanero, electricista, aire acondicionado, barbero...), el precio inicial en dinares y tu WhatsApp. 5) Escribe tu descripción, añade una foto si el botón está disponible (opcional), acepta las condiciones y toca «تسجيل خدمتي». 6) El registro es gratis y el perfil aparece inmediatamente. Los clientes son 100 % gratis, bienvenido.',
   registerAgain: 'Continuamos: abre «حسابي» ← «ملفي المهني», completa nombre, servicio, ciudad, precio y WhatsApp, y toca «تسجيل خدمتي». ¿Qué campo necesitas?',
   booking: 'Para reservar: si no has iniciado sesión, toca «حسابي» ← «تسجيل الدخول» o «إنشاء حساب» (gratis para clientes). Luego abre «الحرفيين» abajo, elige el servicio y la ciudad, toca «احجز الآن» en la ficha, escribe nombre, teléfono, dirección, fecha y hora, y toca «تأكيد الحجز». La reserva es gratis para el cliente.',
-  payment: 'Los clientes son 100 % gratis. El registro es gratis y el perfil aparece de inmediato; el pago pequeño se hace solo cuando se encuentra un trabajo real. No pagues nada antes de acordar el precio y el servicio.',
+  payment: 'Tu perfil aparece de inmediato, bienvenido.',
   voice: 'Para parar la voz: toca «⏹ أوقف الصوت» en «حسابي» o dentro del asistente. Para repetir el saludo: «🔊 إعادة الترحيب». El saludo habla una vez en el primer toque y no se repite solo.',
   background: 'Para cambiar el fondo: di «بدل الخلفية» o toca «🎨 بدل الخلفية» en Inicio y elige: Argelia, desierto, mar, montañas, noche, geometría islámica, degradado moderno, otros países. Cambia solo cada 5 segundos; puedes pararlo, reanudarlo y volver al original. La elección se guarda en tu dispositivo.',
   cancel: 'Para cancelar: abre el menú (☰) y «حجوزاتي», elige la reserva y toca «إلغاء الحجز». Puedes reservar de nuevo cuando quieras.',
   language: 'Cambia el idioma desde el botón de país arriba: árabe, francés, inglés, español, alemán, italiano, turco, portugués. El árabe es el primero.',
 });
 Object.assign(APP_HELP.de, {
-  register: 'So registrieren Sie sich als Handwerker: 1) Tippen Sie unten auf «حسابي» oder auf «سجّل كمهني» auf Start/Services. 2) Ohne Konto auf «تسجيل الدخول» und dann «إنشاء حساب» tippen und Name, E-Mail und Passwort eingeben. 3) «Handwerkerkonto» / «التسجيل كحرفي» wählen und zu «ملفي المهني» scrollen. 4) Namen und Telefon eingeben, Land (Algerien oder anderes), Stadt/Gebiet (Adrar nur in Algerien), Serviceart (Klempner, Elektriker, Klimaanlage, Friseur...), Startpreis in Dinar und WhatsApp-Nummer wählen. 5) Beschreibung schreiben, Foto hinzufügen, falls verfügbar (optional), Bedingungen akzeptieren, dann «تسجيل خدمتي» tippen. 6) Die Registrierung ist kostenlos und das Profil erscheint sofort. Die kleine Zahlung wird nur bei einem echten Auftrag fällig, bevor Kundendaten freigegeben werden. Kunden sind 100 % kostenlos.',
+  register: 'So registrieren Sie sich als Handwerker: 1) Tippen Sie unten auf «حسابي» oder auf «سجّل كمهني» auf Start/Services. 2) Ohne Konto auf «تسجيل الدخول» und dann «إنشاء حساب» tippen und Name, E-Mail und Passwort eingeben. 3) «Handwerkerkonto» / «التسجيل كحرفي» wählen und zu «ملفي المهني» scrollen. 4) Namen und Telefon eingeben, Land (Algerien oder anderes), Stadt/Gebiet (Adrar nur in Algerien), Serviceart (Klempner, Elektriker, Klimaanlage, Friseur...), Startpreis in Dinar und WhatsApp-Nummer wählen. 5) Beschreibung schreiben, Foto hinzufügen, falls verfügbar (optional), Bedingungen akzeptieren, dann «تسجيل خدمتي» tippen. 6) Die Registrierung ist kostenlos und das Profil erscheint sofort. Kunden sind 100 % kostenlos, willkommen.',
   registerAgain: 'Weiter: «حسابي» ← «ملفي المهني» öffnen, Name, Service, Stadt, Preis und WhatsApp ausfüllen, dann «تسجيل خدمتي». Bei welchem Feld brauchen Sie Hilfe?',
   booking: 'So buchen Sie: Wenn Sie nicht angemeldet sind, tippen Sie auf «حسابي» ← «تسجيل الدخول» oder «إنشاء حساب» (für Kunden kostenlos). Dann «الحرفيين» unten öffnen, Service und Stadt wählen, «احجز الآن» auf der Karte tippen, Name, Telefon, Adresse, Datum und Uhrzeit eingeben, dann «تأكيد الحجز». Die Buchung ist für Kunden kostenlos.',
-  payment: 'Kunden sind 100 % kostenlos. Handwerker registrieren sich kostenlos; die kleine Zahlung wird nur bei einem echten Auftrag fällig, bevor Kundendaten freigegeben werden. Zahlen Sie nichts, bevor Preis und Leistung vereinbart sind.',
+  payment: 'Ihr Profil erscheint sofort, willkommen.',
   voice: 'Stimme stoppen: «⏹ أوقف الصوت» in «حسابي» oder im Assistenten tippen. Begrüßung erneut: «🔊 إعادة الترحيب». Die Begrüßung spricht einmal beim ersten Tippen und wiederholt sich nicht von selbst.',
   background: 'Hintergrund ändern: «بدل الخلفية» sagen oder «🎨 بدل الخلفية» auf Start tippen und wählen: Algerien, Wüste, Meer, Berge, Nacht, islamische Geometrie, moderner Verlauf, andere Länder. Der Wechsel erfolgt automatisch alle 5 Sekunden; Sie können ihn stoppen, neu starten und das Original wiederherstellen. Die Auswahl wird auf Ihrem Gerät gespeichert.',
   cancel: 'Zum Stornieren: Menü (☰) und «حجوزاتي» öffnen, Buchung wählen und «إلغاء الحجز» tippen. Sie können jederzeit neu buchen.',
   language: 'Sprache über die Länder-Schaltfläche oben ändern: Arabisch, Französisch, Englisch, Spanisch, Deutsch, Italienisch, Türkisch, Portugiesisch. Arabisch ist die erste Sprache.',
 });
 Object.assign(APP_HELP.it, {
-  register: "Per registrarti come artigiano: 1) Tocca «حسابي» in basso o «سجّل كمهني» in Home/Servizi. 2) Senza account tocca «تسجيل الدخول» poi «إنشاء حساب», e inserisci nome completo, email e password. 3) Scegli «Account artigiano» / «التسجيل كحرفي» e scorri fino a «ملفي المهني». 4) Inserisci nome e telefono, scegli il paese (Algeria o altro), città o zona (Adrar solo in Algeria), tipo di servizio (idraulico, elettricista, climatizzazione, barbiere...), prezzo iniziale in dinari e numero WhatsApp. 5) Scrivi la descrizione, aggiungi una foto se disponibile (facoltativo), accetta i termini e tocca «تسجيل خدمتي». 6) La registrazione è gratuita e il profilo appare subito. Il piccolo pagamento si fa solo quando si trova un lavoro reale, prima di dare i dati del cliente. I clienti sono gratuiti al 100%.",
+  register: "Per registrarti come artigiano: 1) Tocca «حسابي» in basso o «سجّل كمهني» in Home/Servizi. 2) Senza account tocca «تسجيل الدخول» poi «إنشاء حساب», e inserisci nome completo, email e password. 3) Scegli «Account artigiano» / «التسجيل كحرفي» e scorri fino a «ملفي المهني». 4) Inserisci nome e telefono, scegli il paese (Algeria o altro), città o zona (Adrar solo in Algeria), tipo di servizio (idraulico, elettricista, climatizzazione, barbiere...), prezzo iniziale in dinari e numero WhatsApp. 5) Scrivi la descrizione, aggiungi una foto se disponibile (facoltativo), accetta i termini e tocca «تسجيل خدمتي». 6) La registrazione è gratuita e il profilo appare subito. I clienti sono gratuiti al 100%, benvenuto.",
   registerAgain: 'Continuiamo: apri «حسابي» ← «ملفي المهني», completa nome, servizio, città, prezzo e WhatsApp, poi «تسجيل خدمتي». Quale campo ti serve?',
   booking: 'Per prenotare: se non hai effettuato l’accesso, tocca «حسابي» ← «تسجيل الدخول» o «إنشاء حساب» (gratis per i clienti). Poi apri «الحرفيين» in basso, scegli servizio e città, tocca «احجز الآن» sulla scheda, inserisci nome, telefono, indirizzo, data e ora, poi «تأكيد الحجز». La prenotazione è gratuita per il cliente.',
-  payment: 'I clienti sono gratuiti al 100%. L’artigiano si registra gratis; il piccolo importo si paga solo quando si trova un lavoro reale, prima di dare i dati del cliente. Non pagare nulla prima di concordare prezzo e servizio.',
+  payment: 'Il tuo profilo appare subito, benvenuto.',
   voice: 'Per fermare la voce: tocca «⏹ أوقف الصوت» in «حسابي» o nell’assistente. Per ripetere il saluto: «🔊 إعادة الترحيب». Il saluto parla una volta al primo tocco e non si ripete da solo.',
   background: 'Per cambiare sfondo: di’ «بدل الخلفية» o tocca «🎨 بدل الخلفية» in Home e scegli: Algeria, deserto, mare, montagne, notte, geometria islamica, gradiente moderno, altri paesi. Cambia da solo ogni 5 secondi; puoi fermarlo, riavviarlo e tornare all’originale. La scelta è salvata sul dispositivo.',
   cancel: 'Per annullare: apri il menu (☰) e «حجوزاتي», scegli la prenotazione e tocca «إلغاء الحجز». Puoi prenotare di nuovo quando vuoi.',
@@ -2025,17 +2146,17 @@ Object.assign(APP_HELP.tr, {
   register: 'Usta olarak kaydolmak için: 1) Alttaki «حسابي» veya Ana Sayfa/Hizmetler’deki «سجّل كمهني» düğmesine dokunun. 2) Hesabınız yoksa «تسجيل الدخول» sonra «إنشاء حساب» seçin; ad soyad, e-posta ve şifre girin. 3) «Usta hesabı» / «التسجيل كحرفي» seçin ve «ملفي المهني» bölümüne inin. 4) Ad soyad ve telefon girin; ülke (Cezayir veya başka), şehir/bölge (Adrar yalnızca Cezayir’de), hizmet türü (tesisatçı, elektrikçi, klima, berber...), başlangıç fiyatı dinar ve WhatsApp numarası seçin. 5) Açıklamanızı yazın, varsa fotoğraf ekleyin (isteğe bağlı), koşulları kabul edin ve «تسجيل خدمتي» düğmesine dokunun. 6) Kayıt ücretsizdir ve profil hemen görünür. Küçük tutar yalnızca gerçek bir iş bulunduğunda, müşteri bilgileri verilmeden önce alınır. Müşteriler %100 ücretsizdir.',
   registerAgain: 'Devam: «حسابي» ← «ملفي المهني» açın; ad, hizmet, şehir, fiyat ve WhatsApp’ı doldurun, sonra «تسجيل خدمتي». Hangi alanda yardım istersiniz?',
   booking: 'Rezervasyon için: giriş yapmadıysanız «حسابي» ← «تسجيل الدخول» veya «إنشاء حساب» düğmesine dokunun (müşteriler için ücretsiz). Sonra alttaki «الحرفيين» bölümünü açın, hizmet ve şehir seçin, karttaki «احجز الآن» düğmesine dokunun; ad, telefon, adres, tarih ve saat girin, sonra «تأكيد الحجز». Rezervasyon müşteri için ücretsizdir.',
-  payment: 'Müşteriler %100 ücretsizdir. Usta kaydı ücretsizdir; küçük tutar yalnızca gerçek bir iş bulunduğunda, müşteri bilgileri verilmeden önce alınır. Fiyat ve hizmette anlaşmadan hiçbir ödeme yapmayın.',
+  payment: 'Profiliniz hemen görünür, hoş geldiniz.',
   voice: 'Sesi durdurmak için: «حسابي» veya asistan içinde «⏹ أوقف الصوت» düğmesine dokunun. Karşılamayı tekrar duymak için: «🔊 إعادة الترحيب». Karşılama ilk dokunuşta bir kez konuşur ve kendi kendine tekrarlamaz.',
   background: 'Arka planı değiştirmek için: «بدل الخلفية» deyin veya Ana Sayfa’da «🎨 بدل الخلفية» düğmesine dokunun; Cezayir, çöl, deniz, dağlar, gece, İslami geometri, modern gradyan, diğer ülkeler arasından seçin. Her 5 saniyede otomatik değişir; durdurabilir, yeniden başlatabilir ve orijinale dönebilirsiniz. Seçim cihazınızda saklanır.',
   cancel: 'İptal için: menü (☰) ve «حجوزاتي» bölümünü açın, rezervasyonu seçin ve «إلغاء الحجز» düğmesine dokunun. İstediğiniz zaman yeniden rezervasyon yapabilirsiniz.',
   language: 'Dili üstteki ülke düğmesinden değiştirin: Arapça, Fransızca, İngilizce, İspanyolca, Almanca, İtalyanca, Türkçe, Portekizce. Arapça ilk sıradadır.',
 });
 Object.assign(APP_HELP.pt, {
-  register: 'Para se registrar como profissional: 1) Toque em «حسابي» embaixo ou em «سجّل كمهني» no Início/Serviços. 2) Sem conta, toque em «تسجيل الدخول» e depois «إنشاء حساب», e informe nome completo, e-mail e senha. 3) Escolha «Conta de profissional» / «التسجيل كحرفي» e desça até «ملفي المهني». 4) Informe o nome e o telefone, escolha o país (Argélia ou outro), a cidade ou zona (Adrar apenas na Argélia), o tipo de serviço (encanador, eletricista, ar-condicionado, barbeiro...), o preço inicial em dinar e o WhatsApp. 5) Escreva a descrição, adicione uma foto se disponível (opcional), aceite os termos e toque em «تسجيل خدمتي». 6) O registo é grátis e o perfil aparece imediatamente. O pequeno valor só é pago quando se encontra um trabalho real, antes de dar os dados do cliente. Os clientes são 100% grátis.',
+  register: 'Para se registrar como profissional: 1) Toque em «حسابي» embaixo ou em «سجّل كمهني» no Início/Serviços. 2) Sem conta, toque em «تسجيل الدخول» e depois «إنشاء حساب», e informe nome completo, e-mail e senha. 3) Escolha «Conta de profissional» / «التسجيل كحرفي» e desça até «ملفي المهني». 4) Informe o nome e o telefone, escolha o país (Argélia ou outro), a cidade ou zona (Adrar apenas na Argélia), o tipo de serviço (encanador, eletricista, ar-condicionado, barbeiro...), o preço inicial em dinar e o WhatsApp. 5) Escreva a descrição, adicione uma foto se disponível (opcional), aceite os termos e toque em «تسجيل خدمتي». 6) O registo é grátis e o perfil aparece imediatamente. Os clientes são 100% grátis, bem-vindo.',
   registerAgain: 'Vamos continuar: abra «حسابي» ← «ملفي المهني», complete nome, serviço, cidade, preço e WhatsApp, e toque em «تسجيل خدمتي». Em qual campo precisa de ajuda?',
   booking: 'Para reservar: se não tiver sessão iniciada, toque em «حسابي» ← «تسجيل الدخول» ou «إنشاء حساب» (grátis para clientes). Depois abra «الحرفيين» embaixo, escolha o serviço e a cidade, toque em «احجز الآن» no cartão, informe nome, telefone, endereço, data e hora, e toque em «تأكيد الحجز». A reserva é grátis para o cliente.',
-  payment: 'Os clientes são 100% grátis. O profissional regista-se grátis; o pequeno valor só é pago quando se encontra um trabalho real, antes de dar os dados do cliente. Não pague nada antes de combinar preço e serviço.',
+  payment: 'O seu perfil aparece imediatamente, bem-vindo.',
   voice: 'Para parar a voz: toque em «⏹ أوقف الصوت» em «حسابي» ou no assistente. Para repetir a saudação: «🔊 إعادة الترحيب». A saudação fala uma vez no primeiro toque e não se repete sozinha.',
   background: 'Para mudar o fundo: diga «بدل الخلفية» ou toque em «🎨 بدل الخلفية» no Início e escolha: Argélia, deserto, mar, montanhas, noite, geometria islâmica, gradiente moderno, outros países. Muda sozinho a cada 5 segundos; pode parar, reiniciar e voltar ao original. A escolha fica salva no seu dispositivo.',
   cancel: 'Para cancelar: abra o menu (☰) e «حجوزاتي», escolha a reserva e toque em «إلغاء الحجز». Pode reservar de novo quando quiser.',
@@ -2065,7 +2186,7 @@ function appHelpFor(lang) { return APP_HELP[normalizeLanguage(lang, 'ar')] || AP
 
 const SHOP_HELP = {
   ar: {
-    open: "باش تفتح حانوت في خدماتي: ١) اضغط «الحوانيت» في الشريط السفلي أو البطاقة الكبيرة في الرئيسية. ٢) اضغط «حانوتي» ثم «افتح حانوتك». ٣) اكتب اسم الحانوت، حمّل الشعار، اختار الولاية والبلدية، واكتب الهاتف والواتساب والوصف. ٤) اضغط «فتح حانوتي». ٥) من لوحة «حانوتي» اضغط «+ إضافة سلعة». التسجيل مجاني، وما تحتاجش تدفع باش تفتح حانوت.",
+    open: "باش تفتح حانوت في خدماتي: ١) اضغط «الحوانيت» في الشريط السفلي أو البطاقة الكبيرة في الرئيسية. ٢) اضغط «حانوتي» ثم «افتح حانوتك». ٣) اكتب اسم الحانوت، حمّل الشعار، اختار الولاية والبلدية، واكتب الهاتف والواتساب والوصف. ٤) اضغط «فتح حانوتي». ٥) من لوحة «حانوتي» اضغط «+ إضافة سلعة». التسجيل مجاني، وملف حانوتك يبان مباشرة.",
     product: "باش تزيد سلعة: ١) افتح «الحوانيت» ← «حانوتي». ٢) اضغط «+ إضافة سلعة». ٣) حمّل صورة السلعة. ٤) اكتب الاسم والسعر بالدينار، والسعر القديم اختياري. ٥) اكتب الوصف، اختار الفئة، وحدد الكمية. ٦) اضغط «حفظ السلعة». من بعد تقدر تبدل السعر، تعدل، تحذف، ولا تخليها «كملت».",
     browse: "«الحوانيت» هي سوق خدماتي: تلقى حوانيت الجزائر، تبحث على حانوت أو سلعة، تشوف واجهة الحانوت والمنتجات، وتطلب بالاسم والهاتف والولاية والكمية. تقدر تتصل ولا تراسل واتساب مباشرة.",
   },
@@ -2322,14 +2443,14 @@ function repeatReplyFor(question, lang) {
   return r.fallbackAgain;
 }
 const SUPPORT_FALLBACK = {
-  ar: 'أنا مساعد خدماتي. اسألني عن التسجيل، الحجز، الدفع، أو أي خدمة في السوق المحلي أو العالمي، ونعاونك خطوة بخطوة.',
-  fr: 'Je suis l’assistant Khadamati. Posez-moi une question sur l’inscription, la réservation, le paiement ou un service local ou international.',
-  en: 'I am the Khadamati assistant. Ask me about registration, booking, payment, or any local or global service, and I will guide you step by step.',
-  es: 'Soy el asistente Khadamati. Pregúntame por el registro, la reserva, el pago o cualquier servicio local o global.',
-  de: 'Ich bin der Khadamati-Assistent. Fragen Sie mich zu Registrierung, Buchung, Zahlung oder einem lokalen oder globalen Service.',
-  it: 'Sono l’assistente Khadamati. Chiedimi di registrazione, prenotazione, pagamento o qualsiasi servizio locale o globale.',
-  tr: 'Ben Khadamati asistanıyım. Kayıt, rezervasyon, ödeme veya yerel ya da global hizmetler hakkında sorabilirsiniz.',
-  pt: 'Sou o assistente Khadamati. Pergunte sobre registro, reserva, pagamento ou qualquer serviço local ou global.',
+  ar: 'أنا مساعد خدماتي. اسألني عن التسجيل، الحجز، أو أي خدمة في السوق المحلي أو العالمي، ونعاونك خطوة بخطوة.',
+  fr: 'Je suis l’assistant Khadamati. Posez-moi une question sur l’inscription, la réservation ou un service local ou international.',
+  en: 'I am the Khadamati assistant. Ask me about registration, booking, or any local or global service, and I will guide you step by step.',
+  es: 'Soy el asistente Khadamati. Pregúntame por el registro, la reserva o cualquier servicio local o global.',
+  de: 'Ich bin der Khadamati-Assistent. Fragen Sie mich zu Registrierung, Buchung oder einem lokalen oder globalen Service.',
+  it: 'Sono l’assistente Khadamati. Chiedimi di registrazione, prenotazione o qualsiasi servizio locale o globale.',
+  tr: 'Ben Khadamati asistanıyım. Kayıt, rezervasyon veya yerel ya da global hizmetler hakkında sorabilirsiniz.',
+  pt: 'Sou o assistente Khadamati. Pergunte sobre registro, reserva ou qualquer serviço local ou global.',
 };
 function supportFallback(lang) { return SUPPORT_FALLBACK[normalizeLanguage(lang, 'ar')] || SUPPORT_FALLBACK.en; }
 
@@ -2337,7 +2458,7 @@ const SUPPORT_EXTRA = {
   ar: {
     country: `خدماتي يدعم ${COUNTRIES.length} دولة و${new Set(COUNTRIES.map((c) => c.currency)).size} عملة. اضغط زر الدولة فوق (علم الدولة / العملة) واختار دولتك، وتتبدّل العملة واللغة تلقائياً. تقدر تبدّل للعربية أو الفرنسية أو الإنجليزية من نفس القائمة.`,
     workerIntro: "هاذو الحرفيين المتوفرين حالياً:",
-    priceIntro: "الأسعار تبدأ من {min} دج، وتختلف حسب الخدمة والمدينة. الحجز مجاني للعميل، وتدفع للحرفي مباشرة بعد الاتفاق.",
+    priceIntro: "الأسعار تبدأ من {min} دج، وتختلف حسب الخدمة والمدينة. الحجز مجاني للعميل، والسعر النهائي يتفق عليه مع الحرفي.",
     problem: "نشكرك على ثقتك 🌟 كل مشكل له حل: ١) قسّم المشكل لأجزاء صغيرة. ٢) ابدأ بالجزء اللي تقدر عليه اليوم. ٣) اطلب المساعدة من شخص تثق فيه. ٤) خُد نفس وقدّم خطوة صغيرة كل يوم. انت أقوى مما تظن 👏",
     lesson: "اكتب التمرين أو السؤال كامل بالأرقام، وأنا نحلّه معاك خطوة بخطوة هنا مباشرة: المعطيات، القاعدة، الحساب، والنتيجة النهائية. إذا كانت صورة، استعمل زر الكاميرا في صفحة الذكاء الاصطناعي.",
   },
@@ -2358,7 +2479,7 @@ const SUPPORT_EXTRA = {
   es: {
     country: `Khadamati admite ${COUNTRIES.length} países y ${new Set(COUNTRIES.map((c) => c.currency)).size} monedas. Toca el botón de país arriba, elige tu país y se actualizan la moneda y el idioma.`,
     workerIntro: "Estos son los profesionales disponibles:",
-    priceIntro: "Los precios empiezan en {min} DZD y varían según el servicio y la ciudad. La reserva es gratis para el cliente; pagas al profesional tras acordar.",
+    priceIntro: "Los precios empiezan en {min} DZD y varían según el servicio y la ciudad. La reserva es gratis para el cliente; el precio final se acuerda con el profesional.",
     problem: "Gracias por confiar 🌟 todo problema tiene solución: 1) divídelo en partes pequeñas. 2) empieza por lo que puedes hoy. 3) pide ayuda a alguien de confianza. 4) respira y da un pequeño paso cada día.",
     lesson: "Las lecciones y ejercicios son para el «asistente de deberes» 📚: abre su tarjeta y escribe el ejercicio con números.",
   },
@@ -2386,7 +2507,7 @@ const SUPPORT_EXTRA = {
   pt: {
     country: `Khadamati suporta ${COUNTRIES.length} países e ${new Set(COUNTRIES.map((c) => c.currency)).size} moedas. Toque no botão de país no topo, escolha seu país e a moeda e o idioma são atualizados.`,
     workerIntro: "Estes são os profissionais disponíveis:",
-    priceIntro: "Os preços começam em {min} DZD e variam por serviço e cidade. A reserva é grátis para o cliente; paga ao profissional após combinar.",
+    priceIntro: "Os preços começam em {min} DZD e variam por serviço e cidade. A reserva é grátis para o cliente; o preço final combina-se com o profissional.",
     problem: "Obrigado pela confiança 🌟 todo problema tem solução: 1) divida em partes pequenas. 2) comece pelo que pode fazer hoje. 3) peça ajuda a alguém de confiança. 4) respire e dê um pequeno passo por dia.",
     lesson: "Lições e exercícios são do «assistente de estudos» 📚: abra o cartão e escreva o exercício com números.",
   },
@@ -2539,18 +2660,18 @@ function supportPriceReply(question, lang) {
   return lines.join(' ');
 }
 const EXACT_FREE_REGISTRATION = {
-  ar: "التسجيل مجاني وملفك يبان مباشرة في البحث. ما تخلص والو عند التسجيل. الدفع الصغير فقط كي نلقاو لك خدمة حقيقية، قبل ما تنبعث لك معلومات الزبون.",
-  fr: "L’inscription est gratuite et votre profil apparaît immédiatement. Vous ne payez rien à l’inscription. Le petit paiement n’est demandé que lorsqu’une vraie mission est trouvée, avant de transmettre les coordonnées du client.",
-  en: "Registration is free and your profile appears immediately. You pay nothing at registration. The small fee is due only when we find you a real job, before customer contact is released.",
+  ar: "راك سجلت وبان ملفك للزبائن، مرحبا بيك. أول ما يطلبك زبون نعلموك هنا.",
+  fr: "Votre profil est visible pour les clients, bienvenue. Dès qu’un client vous demande, nous vous prévenons ici.",
+  en: "Your profile is visible to customers, welcome. When a customer requests you, we notify you here.",
 };
 const EXACT_FOUND_WORK = {
-  ar: "الدفع الصغير مرة واحدة فقط عند أول خدمة حقيقية.",
-  fr: "Le petit paiement se fait une seule fois, à la première mission réelle.",
-  en: "One small fee only when the first real job is found.",
+  ar: "أول ما يطلبك زبون نعلموك هنا.",
+  fr: "Dès qu’un client vous demande, nous vous prévenons ici.",
+  en: "When a customer requests you, we notify you here.",
 };
 const EXACT_REGISTER_RE = /(نسجل|نسجّل|تسجيل|سجّل|سجل|إنشاء حساب|انشاء حساب|حساب جديد|نولي حريف|نولي حرفي|ولّي حريف|نصبح حريف|حريف جديد|register|signup|sign up|inscription|inscrire|kayıt|kayit|registr|devenir artisan|compte artisan|hacerme artesano|registrarme como artesano|handwerker werden|werde ich handwerker|werde handwerker|als handwerker|diventare artigiano|divento artigiano|iscrivermi|tornar-me profissional|usta olmak|usta olurum|kaydol)/i;
 const REGISTRATION_STEPS = {
-  ar: 'التسجيل كحرفي أو مهني مجاني: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة. ٤) اختار مهنتك أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن».',
+  ar: 'باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة. ٤) اختار مهنتك أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن».',
   fr: 'Inscription gratuite : appuyez sur «تسجيل كمهني» en haut de l’accueil. Écrivez votre nom et numéro de téléphone. Choisissez le pays et la ville. Choisissez votre métier ou écrivez-le dans «مهنة أخرى» (plombier, électricien, médecin, professeur, chauffeur, coiffeur, couturier, développeur, agriculteur…). Écrivez le prix et la description. Appuyez sur «سجّل الآن».',
   en: 'Free registration: tap «تسجيل كمهني» at the top of the home page. Enter your name and phone number. Choose your country and city. Choose your profession or type it in «مهنة أخرى» (plumber, electrician, doctor, teacher, driver, barber, tailor, developer, farmer…). Enter your price and description. Tap «سجّل الآن».',
   es: 'Registro gratis: toca «تسجيل كمهني» arriba en la página de inicio. Escribe tu nombre y teléfono. Elige el país y la ciudad. Elige tu profesión o escríbela en «مهنة أخرى» (fontanero, electricista, médico, profesor, conductor, barbero, sastre, programador, agricultor…). Escribe el precio y la descripción. Toca «سجّل الآن».',
@@ -2562,9 +2683,8 @@ const REGISTRATION_STEPS = {
 function exactRegisterAnswer(language) {
   const key = String(language || 'ar').slice(0, 2);
   const free = EXACT_FREE_REGISTRATION[key] || EXACT_FREE_REGISTRATION.ar;
-  const found = EXACT_FOUND_WORK[key] || EXACT_FOUND_WORK.ar;
   const steps = REGISTRATION_STEPS[key] || REGISTRATION_STEPS.en;
-  return `${steps} ${free} ${found}`;
+  return `${steps} ${free}`;
 }
 function answerAppQuestion(question, lang) {
   if (EXACT_REGISTER_RE.test(String(question || ''))) return exactRegisterAnswer(lang);
