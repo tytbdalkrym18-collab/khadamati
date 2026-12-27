@@ -270,3 +270,37 @@ body.kh-sheet-open #kh-audio-error {
 .k-bg-swatch[data-scene="street"], .kh-bg-swatch[data-scene="street"] { background-image: url("/backgrounds/street.jpg") !important; background-size: cover !important; background-position: center !important; }
 .k-bg-swatch[data-scene="home"], .kh-bg-swatch[data-scene="home"] { background-image: url("/backgrounds/home.jpg") !important; background-size: cover !important; background-position: center !important; }
 .k-bg-swatch[data-scene="landmark"], .kh-bg-swatch[data-scene="landmark"] { background-image: url("/backgrounds/landmark.jpg") !important; background-size: cover !important; background-position: center !important; }
+
+/* Country scenes reuse the strongest local photographs so the rotation never
+   lands on an empty layer, and every scene keeps the same readable overlay. */
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="morocco"] { background-image: url("/backgrounds/market.jpg") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="tunisia"] { background-image: url("/backgrounds/street.jpg") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="egypt"] { background-image: url("/backgrounds/landmark.jpg") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="saudi"] { background-image: url("/backgrounds/city.jpg") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="turkey"] { background-image: url("/backgrounds/landmark.jpg") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="france"] { background-image: url("/backgrounds/world.jpg") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="usa"] { background-image: url("/backgrounds/city.jpg") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="qatar"] { background-image: url("/backgrounds/city.jpg") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="uae"] { background-image: url("/backgrounds/landmark.jpg") !important; }
+
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="morocco"]::after,
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="tunisia"]::after,
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="egypt"]::after,
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="saudi"]::after,
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="turkey"]::after,
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="france"]::after,
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="usa"]::after,
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="qatar"]::after,
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="uae"]::after {
+  background: linear-gradient(180deg, rgba(2,6,23,.34) 0%, rgba(2,6,23,.09) 40%, rgba(2,6,23,.38) 100%) !important;
+}
+
+.k-bg-swatch[data-scene="morocco"], .kh-bg-swatch[data-scene="morocco"] { background-image: url("/backgrounds/market.jpg") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="tunisia"], .kh-bg-swatch[data-scene="tunisia"] { background-image: url("/backgrounds/street.jpg") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="egypt"], .kh-bg-swatch[data-scene="egypt"] { background-image: url("/backgrounds/landmark.jpg") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="saudi"], .kh-bg-swatch[data-scene="saudi"] { background-image: url("/backgrounds/city.jpg") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="turkey"], .kh-bg-swatch[data-scene="turkey"] { background-image: url("/backgrounds/landmark.jpg") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="france"], .kh-bg-swatch[data-scene="france"] { background-image: url("/backgrounds/world.jpg") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="usa"], .kh-bg-swatch[data-scene="usa"] { background-image: url("/backgrounds/city.jpg") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="qatar"], .kh-bg-swatch[data-scene="qatar"] { background-image: url("/backgrounds/city.jpg") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="uae"], .kh-bg-swatch[data-scene="uae"] { background-image: url("/backgrounds/landmark.jpg") !important; background-size: cover !important; background-position: center !important; }
