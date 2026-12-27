@@ -51,7 +51,7 @@ function publicDirectoryWorker(worker) {
     photoUrl: String(worker.photoUrl || '').slice(0, 900000),
     description: String(worker.description || '').slice(0, 1200),
     ownerKey: String(worker.ownerKey || '').slice(0, 80),
-    feePaid: true,
+    feePaid: worker.feePaid === true,
     createdAt: worker.createdAt || new Date().toISOString(),
     // No phone, WhatsApp or email in the shared public document.
   };
@@ -717,8 +717,8 @@ export async function handler(event) {
       profileData = shop ? publicShop(shop) : null;
     }
     const html = profileData
-      ? renderProfilePage({ type, data: profileData, siteUrl: SITE_URL, version: '20261230pro38', fromPayload: Boolean(fromPayload) })
-      : renderMissingProfile(SITE_URL, '20261230pro38');
+      ? renderProfilePage({ type, data: profileData, siteUrl: SITE_URL, version: '20261230pro44', fromPayload: Boolean(fromPayload) })
+      : renderMissingProfile(SITE_URL, '20261230pro44');
     return {
       statusCode: profileData ? 200 : 404,
       headers: {
@@ -1082,7 +1082,7 @@ export async function handler(event) {
       photoUrl: String(body.photoUrl || '/images/worker-plumber.jpg'),
       whatsappPhone: String(body.whatsappPhone || '+213550000000'),
       description: String(body.description || ''),
-      feePaid: true,
+      feePaid: false,
       createdAt: new Date().toISOString(),
     };
     workers = [next, ...workers];
@@ -1104,7 +1104,9 @@ export async function handler(event) {
   }
 
   if (normalizedPath === '/api/bookings' && method === 'POST') {
-    const worker = workers.find((w) => w.id === Number(body.workerId)) || workers[0];
+    const allWorkers = await directoryWorkers();
+    const worker = allWorkers.find((w) => String(w.id) === String(body.workerId)) || null;
+    if (!worker) return json(404, { ok: false, error: 'worker_not_found' });
     const created = {
       id: bookings.length + 1,
       workerId: worker?.id || 1,
@@ -1130,6 +1132,7 @@ export async function handler(event) {
       workerId: created.workerId,
       workerName: created.workerName,
       workerEmail: String(worker?.ownerEmail || '').toLowerCase(),
+      workerOwnerKey: String(worker?.ownerKey || ''),
       profession: String(worker?.category || worker?.profession || 'مهنة'),
       city: String(worker?.city || ''),
       countryCode: String(worker?.countryCode || 'DZ'),
@@ -1157,18 +1160,21 @@ export async function handler(event) {
   }
 
   if (normalizedPath === '/api/growth/lead' && method === 'POST') {
-    const worker = workers.find((w) => w.id === Number(body.workerId)) || null;
+    const allWorkers = await directoryWorkers();
+    const worker = allWorkers.find((w) => String(w.id) === String(body.workerId)) || null;
+    if (!worker) return json(404, { ok: false, error: 'worker_not_found' });
     const paymentRequired = workFeeRequired(worker);
     const lead = {
       id: `work-${Date.now()}-${workSeq++}`,
       kind: 'worker',
       bookingId: Number(body.bookingId || 0) || null,
-      workerId: Number(body.workerId || (worker && worker.id) || 0),
-      workerName: String(body.workerName || (worker && worker.name) || 'حرفي'),
-      workerEmail: String(body.workerEmail || (worker && worker.ownerEmail) || '').toLowerCase(),
-      profession: String(body.profession || (worker && (worker.category || worker.profession)) || 'مهنة'),
-      city: String(body.city || (worker && worker.city) || ''),
-      countryCode: String(body.countryCode || (worker && worker.countryCode) || 'DZ').toUpperCase(),
+      workerId: Number(worker.id),
+      workerName: String(worker.name || 'حرفي'),
+      workerEmail: String(body.workerEmail || worker.ownerEmail || '').toLowerCase(),
+      workerOwnerKey: String(worker.ownerKey || ''),
+      profession: String(worker.category || worker.profession || 'مهنة'),
+      city: String(worker.city || ''),
+      countryCode: String(worker.countryCode || 'DZ').toUpperCase(),
       customerName: String(body.customerName || '').slice(0, 100),
       phone: String(body.phone || '').slice(0, 40),
       address: String(body.address || '').slice(0, 300),
@@ -1554,7 +1560,7 @@ export async function handler(event) {
     craftProfiles.push(profile);
     // Profiles are visible immediately. The small fee belongs only to a real
     // customer request and is never shown at registration or on the profile.
-    const paid = true;
+    const paid = false;
     if (profile.ownerEmail) craftsmanFees.set(profile.ownerEmail, { paid, paidAt: null });
     const created = {
       id: Date.now(),
@@ -1592,9 +1598,8 @@ export async function handler(event) {
     }
     await saveSharedWorker(created);
     return json(201, {
-      ok: true, worker: created, feeRequired: false, feePaid: true,
-      visible: true, aiEnabled: true, paymentOnlyWhenWorkFound: false,
-      smallFeeDzd: 0, paymentMethod: platformFee.paymentMethod,
+      ok: true, worker: created, feePaid: false,
+      visible: true, aiEnabled: true,
       message: 'راك سجلت وبان ملفك للزبائن، مرحبا بيك. أول ما يطلبك زبون نعلموك هنا.',
     });
   }
@@ -1712,6 +1717,12 @@ export async function handler(event) {
       lead.paymentStatus = 'paid';
       lead.customerVisible = true;
       lead.confirmedAt = new Date().toISOString();
+      const paidWorker = workers.find((item) => String(item.id) === String(lead.workerId));
+      if (paidWorker) {
+        paidWorker.feePaid = true;
+        paidWorker.feePaidAt = lead.confirmedAt;
+        await saveSharedWorker(paidWorker);
+      }
     } else {
       lead.paymentStatus = 'rejected';
       lead.customerVisible = false;
@@ -1901,9 +1912,13 @@ export async function handler(event) {
 
   if (normalizedPath === '/api/workers/my-jobs' && method === 'GET') {
     const email = String(query.email || '').toLowerCase();
-    if (!email) return json(200, { jobs: [] });
+    const ownerKey = String(query.ownerKey || '');
+    if (!email && !ownerKey) return json(200, { jobs: [] });
     const jobs = workLeads
-      .filter((lead) => lead.kind === 'worker' && String(lead.workerEmail || '').toLowerCase() === email)
+      .filter((lead) => lead.kind === 'worker' && (
+        (email && String(lead.workerEmail || '').toLowerCase() === email) ||
+        (ownerKey && String(lead.workerOwnerKey || '') === ownerKey)
+      ))
       .map(publicWorkLead);
     return json(200, { jobs });
   }
@@ -1911,10 +1926,13 @@ export async function handler(event) {
   const workerProofMatch = normalizedPath.match(/^\/api\/workers\/jobs\/([^/]+)\/proof$/);
   if (workerProofMatch && method === 'POST') {
     const email = String(body.email || '').toLowerCase();
+    const ownerKey = String(body.ownerKey || '');
     const lead = workLeads.find((item) => item.id === decodeURIComponent(workerProofMatch[1]));
-    if (!lead || lead.kind !== 'worker' || String(lead.workerEmail || '').toLowerCase() !== email) {
-      return json(403, { ok: false, error: 'work_owner_required' });
-    }
+    const ownsLead = lead && lead.kind === 'worker' && (
+      (email && String(lead.workerEmail || '').toLowerCase() === email) ||
+      (ownerKey && String(lead.workerOwnerKey || '') === ownerKey)
+    );
+    if (!ownsLead) return json(403, { ok: false, error: 'work_owner_required' });
     const proof = String(body.proof || '').slice(0, 900000);
     if (!proof) return json(400, { ok: false, error: 'proof_required' });
     lead.paymentStatus = 'pending';

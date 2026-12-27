@@ -210,6 +210,10 @@
   function savedEmail() {
     try { return localStorage.getItem(PRO_EMAIL_KEY) || ""; } catch (_error) { return ""; }
   }
+  function savedOwnerKey() {
+    const saved = readSavedWorker();
+    return String((saved && saved.ownerKey) || (state.worker && state.worker.ownerKey) || "");
+  }
   async function submitPro(event) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -318,7 +322,7 @@
         if (!input || !input.files || !input.files[0]) { toast("اختار صورة إثبات الدفع الأول."); return; }
         pay.disabled = true; pay.textContent = "جاري الإرسال...";
         readFile(input.files[0]).then(function (proof) {
-          return api("/api/growth/jobs/" + encodeURIComponent(jobId) + "/proof", { method: "POST", body: { email: savedEmail(), proof: proof, paymentMethod: (state.fee && state.fee.paymentMethod) || "BaridiMob / CCP" } });
+          return api("/api/growth/jobs/" + encodeURIComponent(jobId) + "/proof", { method: "POST", body: { email: savedEmail(), ownerKey: savedOwnerKey(), proof: proof, paymentMethod: (state.fee && state.fee.paymentMethod) || "BaridiMob / CCP" } });
         }).then(function () {
           toast("وصل إثبات الدفع. راح يأكد المسؤول قريباً.");
           loadJobs(worker);
@@ -337,8 +341,9 @@
     if (!silent) box.innerHTML = '<div class="kh-growth-loading">جاري تحميل الطلبات...</div>';
     try {
       const email = savedEmail();
-      if (!email) { box.innerHTML = '<div class="kh-growth-warn">ما لقيناش بريد الملف. عاود سجّل ملفك.</div>'; return; }
-      const data = await api("/api/growth/jobs?email=" + encodeURIComponent(email));
+      const ownerKey = savedOwnerKey();
+      if (!email && !ownerKey) { box.innerHTML = '<div class="kh-growth-warn">ما لقيناش بريد الملف. عاود سجّل ملفك.</div>'; return; }
+      const data = await api("/api/growth/jobs?email=" + encodeURIComponent(email) + "&ownerKey=" + encodeURIComponent(ownerKey));
       state.jobs = Array.isArray(data && data.jobs) ? data.jobs : [];
       box.innerHTML = renderJobs(state.jobs);
     } catch (error) {
@@ -504,10 +509,27 @@
     const code = String(document.documentElement.lang || "ar").slice(0, 2);
     return {
       ar: { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مفتوح • ملفك يبان للزبائن • أول ما يطلبك زبون نعلموك", proSub: "أي مهنة، أي مدينة", sellerSub: "حانوت وسلع", customerSub: "تسوّق واطلب", emergencySub: "اتصال مباشر" },
-      fr: { pro: "Inscription pro", seller: "Inscription commerçant", customer: "Inscription client", emergency: "Urgences", note: "Inscription gratuite • profil visible immédiatement • petit paiement seulement quand une mission est trouvée", proSub: "Tout métier", sellerSub: "Boutique", customerSub: "Acheter", emergencySub: "Appel direct" },
-      en: { pro: "Register as a pro", seller: "Register as a seller", customer: "Register as a customer", emergency: "Emergency", note: "Free registration • profile visible immediately • small fee only when a job is found", proSub: "Any profession", sellerSub: "Shop", customerSub: "Shop & order", emergencySub: "Tap to call" }
+      fr: { pro: "Inscription pro", seller: "Inscription commerçant", customer: "Inscription client", emergency: "Urgences", note: "Inscription gratuite • profil visible immédiatement • bienvenue", proSub: "Tout métier", sellerSub: "Boutique", customerSub: "Acheter", emergencySub: "Appel direct" },
+      en: { pro: "Register as a pro", seller: "Register as a seller", customer: "Register as a customer", emergency: "Emergency", note: "Free registration • profile visible immediately • welcome", proSub: "Any profession", sellerSub: "Shop", customerSub: "Shop & order", emergencySub: "Tap to call" }
     }[code] || { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مفتوح • ملفك يبان للزبائن • أول ما يطلبك زبون نعلموك", proSub: "أي مهنة، أي مدينة", sellerSub: "حانوت وسلع", customerSub: "تسوّق واطلب", emergencySub: "اتصال مباشر" };
   }
+  function injectProfileProCta() {
+    if (location.pathname !== "/profile") return;
+    const panel = document.querySelector('[data-testid="panel-register-sign-in"]');
+    if (!panel || panel.querySelector('[data-kh-growth="pro"]')) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn-primary";
+    button.setAttribute("data-kh-growth", "pro");
+    button.textContent = "سجّل كمهني الآن";
+    const help = document.createElement("p");
+    help.className = "mt-2 text-xs text-[#64748B]";
+    help.textContent = "بدون حساب: اكتب اسمك ومهنتك، وملفك يبان للزبائن مباشرة.";
+    const actions = panel.querySelector(".mt-4");
+    panel.insertBefore(help, actions || null);
+    panel.insertBefore(button, help);
+  }
+
   function injectRegistrationStrip() {
     const home = location.pathname === "/" || location.pathname === "/services" || location.pathname === "/local-services";
     const old = document.getElementById("kh-growth-reg-strip");
@@ -570,16 +592,29 @@
           method: "POST",
           body: {
             workerId: saved.id, workerName: saved.name, workerEmail: savedEmail(),
-            profession: saved.profession || saved.category, city: saved.city, countryCode: saved.countryCode,
+            workerOwnerKey: saved.ownerKey || "", profession: saved.profession || saved.category,
+            city: saved.city, countryCode: saved.countryCode,
             customerName: customerName, phone: phone, address: value("input-booking-address"),
             notes: value("input-booking-notes")
           }
         }).then(function (result) {
-          if (result && result.contactReleased === false) toast("وصل طلب الزبون. معلوماته محمية حتى تأكيد الدفع.");
+          if (result && result.contactReleased === false) toast("وصل طلب الزبون. راح نعلم الحرفي في أقرب وقت.");
         }).catch(function () { /* booking itself already succeeded in the app */ });
       }, 1000);
     }, true);
   }
+
+  // The hero CTA used to open the generic account screen, which never created
+  // a public worker profile. Send it to the real professional registration.
+  document.addEventListener("click", function (event) {
+    const join = event.target.closest('[data-testid="link-join-workers"]');
+    if (!join) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const saved = readSavedWorker();
+    if (saved) showProDashboard(saved, false);
+    else openPro();
+  }, true);
 
   document.addEventListener("click", function (event) {
     const trigger = event.target.closest("[data-kh-growth]");
@@ -595,6 +630,8 @@
   bindBookingHook();
   injectRegistrationStrip();
   setInterval(injectRegistrationStrip, 1400);
+  injectProfileProCta();
+  setInterval(injectProfileProCta, 1400);
   setInterval(openSavedWorkerCard, 1200);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", injectRegistrationStrip);
 
