@@ -582,7 +582,7 @@
       if (document.hidden || autoStopped()) return;
       const current = document.body.dataset.khBg || "original";
       applyBackground(nextScene(current, location.pathname), { persist: false });
-    }, 8000);
+    }, 5000);
   }
 
   let scenesPreloaded = false;

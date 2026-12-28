@@ -13,17 +13,17 @@
 
     [[redirects]]
     from = "/admin"
-    to = "/admin/index.html"
+    to = "/admin-k9r4m2x7/index.html"
     status = 200
 
     [[redirects]]
     from = "/admin/"
-    to = "/admin/index.html"
+    to = "/admin-k9r4m2x7/index.html"
     status = 200
 
     [[redirects]]
     from = "/admin-security"
-    to = "/admin/index.html"
+    to = "/admin-k9r4m2x7/index.html"
     status = 302
 
     [[redirects]]

@@ -458,3 +458,19 @@ body.kh-shops-mode main { padding-bottom: 0 !important; }
 .khs-order-success{border-color:#86efac;background:#f0fdf4}
 .khs-cart-hero{padding-bottom:10px}
 @media(max-width:380px){.khs-top-actions{gap:4px}.khs-top-action{font-size:10px;padding:6px 7px}}
+
+/* Product detail: keep the copy readable over every background scene. */
+.khs-detail-copy {
+  background: rgba(255, 255, 255, .97);
+  border: 1px solid var(--khs-line);
+  border-radius: 22px;
+  padding: 15px 14px 16px;
+  box-shadow: var(--khs-shadow);
+  color: #0f172a;
+}
+.khs-detail-copy h1 { color: #0f172a; }
+.khs-detail-copy p { color: #334155; }
+.khs-detail-copy .khs-muted { color: #64748b; }
+@media (max-width: 380px) {
+  .khs-detail-copy { padding: 12px; border-radius: 18px; }
+}

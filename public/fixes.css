@@ -810,3 +810,16 @@ body {
 [data-testid="button-profile-admin-access"],
 a[href="/admin"],
 a[href="/admin/"] { display:none !important; visibility:hidden !important; pointer-events:none !important; }
+
+/* Mobile: keep the background switch clean, without a long scene name
+   colliding with the "بدل الخلفية" label. */
+@media (max-width: 520px) {
+  #khadamati-ask .kh-bg-pill strong,
+  #khadamati-ask .kh-bg-pill [data-kh-bg-name] {
+    display: none !important;
+  }
+  #khadamati-ask .kh-bg-pill {
+    max-width: 148px;
+    gap: 4px;
+  }
+}

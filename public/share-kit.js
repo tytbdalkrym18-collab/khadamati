@@ -60,7 +60,7 @@
     if (qrLoading) return;
     qrLoading = true;
     var script = document.createElement("script");
-    script.src = "/vendor/qrcode.js?v=20261227pro47";
+    script.src = "/vendor/qrcode.js?v=20261230pro48";
     script.async = true;
     script.onload = function () {
       qrLoading = false;
