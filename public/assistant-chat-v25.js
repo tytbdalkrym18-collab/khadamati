@@ -481,7 +481,7 @@
     }
     if (state.config.kind === "time") {
       const panel = $("#kh-time-pro");
-      if (panel) panel.classList.add("kh-uc-legacy");
+      if (panel) panel.classList.remove("kh-uc-legacy");
     }
     if (state.config.kind === "police") {
       const panel = $("#kh-security-pro");
@@ -602,7 +602,7 @@
     if (pathKey === config.key && $("#kh-uc")) {
       const main = $("main");
       const root = $("#kh-uc");
-      if (main && root && main.firstElementChild !== root) main.insertBefore(root, main.firstElementChild);
+      if (main && root && main.firstElementChild !== root && !(config.key === "time-organizer" && document.getElementById("kh-time-pro"))) main.insertBefore(root, main.firstElementChild);
       markLegacy();
       syncViewport();
       return;

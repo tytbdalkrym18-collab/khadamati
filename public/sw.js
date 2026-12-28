@@ -1,6 +1,6 @@
 // Khadamati PWA service worker.
 // Network-first for pages, cache-first for versioned static files, never cache API.
-const SW_VERSION = "khadamati-sw-2026-12-30-pro48";
+const SW_VERSION = "khadamati-sw-2026-12-30-pro51";
 const CACHE = "khadamati-" + SW_VERSION;
 const CORE = [
   "/",
@@ -133,7 +133,10 @@ async function checkTimePlan() {
           icon: "/icon-192.png",
           badge: "/icon-192.png",
           tag: item.id,
-          data: { url: "/time-organizer" },
+          silent: false,
+          vibrate: [600, 200, 600, 200, 600],
+          actions: [{ action: "done", title: "رني فقت" }, { action: "snooze", title: "زيد 5 دقائق" }],
+          data: { url: `/time-organizer?alarm=${encodeURIComponent(item.id)}`, itemId: item.id },
         });
       }
     }
@@ -145,15 +148,58 @@ async function checkTimePlan() {
 self.addEventListener("periodicsync", (event) => {
   if (event.tag === "khadamati-time-check") event.waitUntil(checkTimePlan());
 });
+async function updateTimeItem(itemId, action) {
+  try {
+    const db = await timeDb();
+    const tx = db.transaction("plan", "readwrite");
+    const store = tx.objectStore("plan");
+    const plan = await new Promise((resolve) => {
+      const req = store.get("current");
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+      req.onerror = () => resolve([]);
+    });
+    const item = plan.find((entry) => entry && entry.id === itemId);
+    if (item) {
+      if (action === "done") {
+        item.done = true;
+        item.doneAt = new Date().toISOString();
+      } else if (action === "snooze") {
+        const [hours, mins] = String(item.start || "00:00").split(":").map(Number);
+        const next = ((hours || 0) * 60 + (mins || 0) + 5) % 1440;
+        item.start = `${String(Math.floor(next / 60)).padStart(2, "0")}:${String(next % 60).padStart(2, "0")}`;
+        item.notified = false;
+        item.snoozed = Number(item.snoozed || 0) + 1;
+      }
+      store.put(plan, "current");
+    }
+    await new Promise((resolve) => { tx.oncomplete = resolve; tx.onerror = resolve; });
+    db.close();
+  } catch (_error) { /* ignore unsupported browsers */ }
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || "/time-organizer";
+  const url = event.notification.data && event.notification.data.url || "/time-organizer";
+  const itemId = event.notification.data && event.notification.data.itemId;
+  const action = event.action || "";
+  const openUrl = (action === "done" || action === "snooze") ? "/time-organizer" : url;
   event.waitUntil((async () => {
+    if (itemId && (action === "done" || action === "snooze")) {
+      await updateTimeItem(itemId, action);
+      await self.registration.showNotification("خدماتي · نظم وقتي", {
+        body: action === "done" ? "برافو، تسجلت المهمة كاملة." : "غفوة 5 دقائق. رح نعاود ننبهك.",
+        icon: "/icon-192.png",
+        badge: "/icon-192.png",
+        tag: "khadamati-time-action",
+        silent: true,
+        data: { url: "/time-organizer" },
+      });
+    }
     const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const client of all) {
-      if ("focus" in client) { await client.focus(); if ("navigate" in client) client.navigate(url); return; }
+      if ("focus" in client) { await client.focus(); if ("navigate" in client) client.navigate(openUrl); return; }
     }
-    if (self.clients.openWindow) await self.clients.openWindow(url);
+    if (self.clients.openWindow) await self.clients.openWindow(openUrl);
   })());
 });
 
