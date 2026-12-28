@@ -9,6 +9,7 @@
   const CUSTOM_SOUND_KEY = "khadamati.pro.timeCustomSound.v1";
   const DAY_MS = 86400000;
   const DAY_NAMES = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  const DAY_SHORT = ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
   const TYPE_META = {
     prayer: { label: "صلاة", icon: "🕌", color: "#0E7490" },
     study: { label: "دراسة", icon: "📚", color: "#7C3AED" },
@@ -668,10 +669,11 @@
     const start = weekStart();
     const range = $("#kh-time-week-range");
     if (range) range.textContent = `${pad(start.getDate())}/${pad(start.getMonth() + 1)} — ${pad(dayDate(6).getDate())}/${pad(dayDate(6).getMonth() + 1)}`;
+    const compactDays = window.innerWidth <= 360;
     tabs.innerHTML = DAY_NAMES.map((name, index) => {
       const date = dayDate(index);
-      const count = plan.filter((item) => item.date === dateKey(date)).length;
-      return `<button type="button" role="tab" class="kh-time-day-tab ${index === selectedDay ? "is-active" : ""}" data-kh-day="${index}" aria-selected="${index === selectedDay}"><strong>${name}</strong><small>${pad(date.getDate())}/${pad(date.getMonth() + 1)}${count ? " •" : ""}</small></button>`;
+      const label = compactDays ? DAY_SHORT[index] : name;
+      return `<button type="button" role="tab" class="kh-time-day-tab ${index === selectedDay ? "is-active" : ""}" data-kh-day="${index}" aria-selected="${index === selectedDay}" aria-label="${name} ${pad(date.getDate())}/${pad(date.getMonth() + 1)}" title="${name}"><strong>${label}</strong><small>${pad(date.getDate())}/${pad(date.getMonth() + 1)}</small></button>`;
     }).join("");
 
     const date = dayDate(selectedDay);
@@ -828,7 +830,8 @@
     if (permission !== "granted") { reply("ما عطيتش الإذن. تقدر تفعّلو من إعدادات المتصفح، والتذكير داخل التطبيق يبقى يخدم.", { warn: true }); return; }
     try {
       const reg = await navigator.serviceWorker.ready;
-      if ("periodicSync" in reg) await reg.periodicSync.register("khadamati-time-check", { minInterval: 15 * 60 * 1000 });
+      if ("periodicSync" in reg) await reg.periodicSync.register("khadamati-time-check", { minInterval: 15 * 60 * 1000 }).catch(() => {});
+      if ("sync" in reg) await reg.sync.register("khadamati-time-check").catch(() => {});
       reg.showNotification("خدماتي · نظم وقتي", {
         body: "الإشعارات مفعّلة. رح نذكّرك بمواعيدك بالصوت.",
         icon: "/icon-192.png", badge: "/icon-192.png", tag: "khadamati-time-on",
@@ -1041,7 +1044,7 @@
           silent: false,
           vibrate: [600, 200, 600, 200, 600],
           actions: [{ action: "done", title: "رني فقت" }, { action: "snooze", title: "زيد 5 دقائق" }],
-          data: { url: "/time-organizer", itemId: item.id },
+          data: { url: `/time-organizer?alarm=${encodeURIComponent(item.id)}`, itemId: item.id },
         })).catch(() => new Notification("خدماتي · حان الوقت", { body, icon: "/icon-192.png" }));
       }
     } catch (_error) { /* ignore */ }
@@ -1061,7 +1064,12 @@
     let changed = false;
     for (const item of plan) {
       if (item.date !== today || item.done || item.notified) continue;
-      if (current >= minutes(item.start) && current <= minutes(item.end) + 30) {
+      const startAt = minutes(item.start);
+      const endAt = minutes(item.end);
+      const inWindow = endAt >= startAt
+        ? current >= startAt && current <= endAt + 30
+        : current >= startAt || current <= (endAt + 30) % 1440;
+      if (inWindow) {
         item.notified = true;
         changed = true;
         notifyItem(item);

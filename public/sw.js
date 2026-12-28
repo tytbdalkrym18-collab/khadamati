@@ -1,6 +1,6 @@
 // Khadamati PWA service worker.
 // Network-first for pages, cache-first for versioned static files, never cache API.
-const SW_VERSION = "khadamati-sw-2026-12-30-pro51";
+const SW_VERSION = "khadamati-sw-2026-12-30-pro52";
 const CACHE = "khadamati-" + SW_VERSION;
 const CORE = [
   "/",
@@ -125,7 +125,12 @@ async function checkTimePlan() {
     let changed = false;
     for (const item of plan) {
       if (!item || item.date !== today || item.done || item.notified) continue;
-      if (current >= toMinutes(item.start) && current <= toMinutes(item.end) + 30) {
+      const startAt = toMinutes(item.start);
+      const endAt = toMinutes(item.end);
+      const inWindow = endAt >= startAt
+        ? current >= startAt && current <= endAt + 30
+        : current >= startAt || current <= (endAt + 30) % 1440;
+      if (inWindow) {
         item.notified = true;
         changed = true;
         await self.registration.showNotification("خدماتي · حان الوقت", {
@@ -146,6 +151,9 @@ async function checkTimePlan() {
   } catch (_error) { /* ignore unsupported browsers */ }
 }
 self.addEventListener("periodicsync", (event) => {
+  if (event.tag === "khadamati-time-check") event.waitUntil(checkTimePlan());
+});
+self.addEventListener("sync", (event) => {
   if (event.tag === "khadamati-time-check") event.waitUntil(checkTimePlan());
 });
 async function updateTimeItem(itemId, action) {
