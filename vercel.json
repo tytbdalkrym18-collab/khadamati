@@ -1,34 +1,10 @@
 {
   "outputDirectory": "public",
   "functions": {
-    "api/ai.js": {
-      "maxDuration": 60
-    },
-    "api/tts.js": {
+    "api/router.js": {
       "maxDuration": 60
     },
     "api/time-organizer/ask.js": {
-      "maxDuration": 60
-    },
-    "api/healthz.js": {
-      "maxDuration": 60
-    },
-    "api/shops.js": {
-      "maxDuration": 60
-    },
-    "api/workers.js": {
-      "maxDuration": 60
-    },
-    "api/marketplace/summary.js": {
-      "maxDuration": 60
-    },
-    "api/ai-guard/warnings.js": {
-      "maxDuration": 60
-    },
-    "api/platform-fee/status.js": {
-      "maxDuration": 60
-    },
-    "api/sitemap.js": {
       "maxDuration": 60
     }
   },
@@ -127,7 +103,7 @@
   "routes": [
     {
       "src": "/sitemap.xml",
-      "dest": "/api/sitemap"
+      "dest": "/api/router?__kh_path=sitemap"
     },
     {
       "handle": "filesystem"
