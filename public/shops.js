@@ -27,6 +27,8 @@
     editingProduct: "",
     productImage: "",
     logoDraft: "",
+    beforeDraft: [],
+    afterDraft: [],
     productImages: [],
     bgOpen: false,
     orderOpen: false,
@@ -561,6 +563,7 @@
     else body = renderSeller();
     page.innerHTML = topBar(info) + body + bgPanelMarkup() + confirmMarkup();
     hydrateShare();
+    hydrateShopReviews();
   }
   function confirmMarkup() {
     if (!state.confirm) return "";
@@ -637,7 +640,7 @@
     const matched = matchingProduct(shop, state.search);
     const rating = shopRating(shop);
     const href = "/shops/" + encodeURIComponent(shop.id);
-    return '<article class="khs-shop-card">' +
+    return '<article class="khs-shop-card" data-shop-id="' + esc(shop.id) + '">' +
       '<a class="khs-shop-cover" href="' + href + '" data-khs-link aria-label="' + esc(shop.name) + '">' +
         '<img src="' + esc(shopPhoto(shop)) + '" alt="' + esc(shop.name) + '" loading="lazy">' +
         '<span class="khs-shop-cover-shade"></span>' +
@@ -745,6 +748,7 @@
         '<div class="khs-shop-banner-photo"><img src="' + esc(shopPhoto(shop)) + '" alt="' + esc(shop.name) + '"><span class="khs-shop-rating">★ ' + shopRating(shop).toFixed(1) + '</span></div>' +
         '<div class="khs-shop-banner-copy"><span class="khs-eyebrow">' + esc(shopCategory(shop)) + ' · ' + esc(shop.wilaya || "الجزائر") + '</span><h1>' + esc(shop.name) + '</h1><p>' + esc(shop.description || "حانوت على خدماتي") + '</p>' +
           '<div class="khs-shop-meta"><span>📍 ' + esc(shop.wilaya || "الجزائر") + (shop.commune ? ' · ' + esc(shop.commune) : '') + '</span><span>🛒 ' + allProducts.length + ' سلعة</span></div>' +
+          '<div class="kh-f-badges" style="margin-top:6px"><span class="kh-f-badge ' + (shop.openNow !== false ? "open" : "closed") + '">' + (shop.openNow !== false ? "مفتوح الآن" : "مغلق الآن") + '</span>' + (shop.trusted ? '<span class="kh-f-badge trusted">موثوق ✓</span>' : '') + '<span class="kh-f-badge stars">★ ' + shopRating(shop).toFixed(1) + ' (' + Number(shop.reviewCount || 0) + ')</span>' + (shop.openFrom ? '<span class="kh-f-badge">🕐 ' + esc(shop.openFrom) + ' — ' + esc(shop.openTo || "") + '</span>' : '') + '</div>' +
           '<div class="khs-contact-row"><button type="button" class="khs-btn khs-btn-primary" data-khs-action="scroll-products">تسوّق من الحانوت</button>' + (isOwner(shop) ? '<a class="khs-btn khs-btn-soft" href="/my-shop" data-khs-link>إدارة الحانوت</a>' : '') + '</div>' +
         '</div>' +
       '</section>' +
@@ -752,6 +756,8 @@
       categoryChips(state.category) +
       '<div class="khs-section-head" id="khs-shop-products"><h2>منتجات الحانوت</h2><span>' + products.length + ' سلعة</span></div>' +
       (products.length ? '<div class="khs-product-grid">' + products.map(function (p) { return productCard(p, shop); }).join("") + '</div>' : '<div class="khs-empty"><strong>ما لقيناش سلع</strong><p>جرّب كلمة أخرى أو فئة مختلفة.</p><button type="button" class="khs-btn khs-btn-soft" data-khs-action="clear-filters">كل السلع</button></div>') +
+      shopEvidence(shop) +
+      '<section class="khs-panel" data-shop-reviews data-shop-id="' + esc(shop.id) + '"><div class="khs-section-head" style="margin:0 0 6px"><h2>تقييمات الزبائن</h2><span>★ ' + shopRating(shop).toFixed(1) + ' · ' + Number(shop.reviewCount || 0) + '</span></div><div data-shop-reviews-list><p class="khs-muted">راني نجيب التقييمات...</p></div></section>' +
       sharePanel(shop) +
       '</div>';
   }
@@ -786,6 +792,24 @@
     '</div>';
   }
 
+  function shopEvidence(shop) {
+    const before = Array.isArray(shop.beforePhotos) ? shop.beforePhotos : [];
+    const after = Array.isArray(shop.afterPhotos) ? shop.afterPhotos : [];
+    if (!before.length && !after.length) return "";
+    return '<section class="khs-panel khs-evidence"><div class="khs-section-head" style="margin:0 0 6px"><h2>قبل وبعد العمل</h2><span>دليل من الحانوت</span></div><div class="khs-evidence-grid"><div><strong>قبل</strong><div class="khs-evidence-row">' + (before.length ? before.slice(0, 6).map(function (src) { return '<img src="' + esc(src) + '" alt="قبل العمل" loading="lazy">'; }).join("") : '<span class="khs-muted">ما كاينش صور</span>') + '</div></div><div><strong>بعد</strong><div class="khs-evidence-row">' + (after.length ? after.slice(0, 6).map(function (src) { return '<img src="' + esc(src) + '" alt="بعد العمل" loading="lazy">'; }).join("") : '<span class="khs-muted">ما كاينش صور</span>') + '</div></div></div></section>';
+  }
+  function hydrateShopReviews() {
+    const panel = document.querySelector("[data-shop-reviews]");
+    if (!panel) return;
+    const id = panel.getAttribute("data-shop-id");
+    fetch("/api/reviews?targetType=shop&targetId=" + encodeURIComponent(id)).then(function (response) { return response.json(); }).then(function (data) {
+      const list = panel.querySelector("[data-shop-reviews-list]");
+      if (!list) return;
+      list.innerHTML = (data.reviews && data.reviews.length) ? data.reviews.map(function (review) {
+        return '<article class="kh-f-review-card"><strong>' + esc(review.customerName || "زبون") + ' · ' + "★★★★★".slice(0, Number(review.rating || 5)) + '</strong><p>' + esc(review.text || "") + '</p></article>';
+      }).join("") : '<p class="khs-muted">ما كاينش تقييمات بعد. أول طلب مكتمل يفتح باب التقييم.</p>';
+    }).catch(function () {});
+  }
   function renderProduct(info) {
     const product = findProduct(info.productId);
     const shop = product ? findShop(product.shopId) : null;
@@ -876,6 +900,10 @@
       '<div class="khs-two"><label class="khs-field"><span>الفئة</span><select name="category">' + categoryOptions(shopCategory(shop)) + '</select></label><label class="khs-field"><span>الولاية</span><select name="wilaya" required>' + wilayaOptions(shop.wilaya) + '</select></label></div>' +
       '<div class="khs-two"><label class="khs-field"><span>البلدية (اختياري)</span><input name="commune" maxlength="80" value="' + esc(shop.commune || "") + '"></label><label class="khs-field"><span>الهاتف (خاص)</span><input name="phone" inputmode="tel" value="' + esc(shop.phone || "") + '"></label></div>' +
       '<label class="khs-field"><span>وصف الحانوت</span><textarea name="description" maxlength="1200">' + esc(shop.description || "") + '</textarea></label>' +
+      '<div class="khs-two"><label class="khs-field"><span>الحالة الآن</span><select name="openNow"><option value="1"' + (shop.openNow !== false ? " selected" : "") + '>مفتوح الآن</option><option value="0"' + (shop.openNow === false ? " selected" : "") + '>مغلق الآن</option></select></label><label class="khs-field"><span>ملاحظة المواعيد</span><input name="hoursNote" maxlength="160" value="' + esc(shop.hoursNote || "") + '" placeholder="مثال: الطوارئ 24 ساعة"></label></div>' +
+      '<div class="khs-two"><label class="khs-field"><span>من</span><input name="openFrom" type="time" value="' + esc(shop.openFrom || "08:00") + '"></label><label class="khs-field"><span>إلى</span><input name="openTo" type="time" value="' + esc(shop.openTo || "20:00") + '"></label></div>' +
+      '<div class="khs-upload-grid"><div class="khs-upload"><div class="khs-upload-preview">' + (state.beforeDraft.length ? '<img src="' + esc(state.beforeDraft[0]) + '" alt="">' : '<span>🛠️</span>') + '</div><div><label for="khs-file-before">صور قبل العمل (حتى 3)</label><input id="khs-file-before" type="file" accept="image/*" multiple data-khs-before><small>اختياري. تظهر للزبائن كدليل على جودة العمل.</small></div></div>' +
+      '<div class="khs-upload"><div class="khs-upload-preview">' + (state.afterDraft.length ? '<img src="' + esc(state.afterDraft[0]) + '" alt="">' : '<span>✨</span>') + '</div><div><label for="khs-file-after">صور بعد العمل (حتى 3)</label><input id="khs-file-after" type="file" accept="image/*" multiple data-khs-after><small>اختياري. وضّح النتيجة النهائية.</small></div></div></div>' +
       '<p class="khs-error" data-khs-error hidden></p><div class="khs-two"><button class="khs-btn khs-btn-primary" type="submit">حفظ التعديل</button><button class="khs-btn khs-btn-ghost" type="button" data-khs-action="cancel-seller">إلغاء</button></div></form></div></div>';
   }
 
@@ -1080,8 +1108,8 @@
       toast(product.soldOut ? "السلعة ولّات «كملت»." : "السلعة رجعت متوفرة.", "ok");
       requestRender(); return;
     }
-    if (action === "edit-shop") { event.preventDefault(); const shop = ownedShop(); if (!shop) return; state.logoDraft = shop.logo || ""; state.sellerView = "shop"; requestRender(); return; }
-    if (action === "cancel-seller") { event.preventDefault(); state.sellerView = "dashboard"; state.editingProduct = ""; state.productImage = ""; state.productImages = []; state.logoDraft = ""; requestRender(); return; }
+    if (action === "edit-shop") { event.preventDefault(); const shop = ownedShop(); if (!shop) return; state.logoDraft = shop.logo || ""; state.beforeDraft = (shop.beforePhotos || []).slice(); state.afterDraft = (shop.afterPhotos || []).slice(); state.sellerView = "shop"; requestRender(); return; }
+    if (action === "cancel-seller") { event.preventDefault(); state.sellerView = "dashboard"; state.editingProduct = ""; state.productImage = ""; state.productImages = []; state.logoDraft = ""; state.beforeDraft = []; state.afterDraft = []; requestRender(); return; }
     if (action === "logout") { event.preventDefault(); state.confirm = { type: "logout" }; requestRender(); return; }
     if (action === "pay-order") {
       event.preventDefault();
@@ -1099,7 +1127,10 @@
       const shop = ownedShop();
       if (!shop) { toast("ما عندكش صلاحية.", "error"); return; }
       const orders = getOrders().map(function (o) { return o.id === id && o.shopId === shop.id ? Object.assign({}, o, { status: "done" }) : o; });
-      saveOrders(orders); toast("تم تعليم الطلب كمنجز.", "ok"); requestRender(); return;
+      saveOrders(orders);
+      const session = getSession();
+      if (session) fetch("/api/shops/" + encodeURIComponent(shop.id) + "/orders/" + encodeURIComponent(id) + "/complete", { method: "POST", headers: { "content-type": "application/json", "x-shop-token": session.token }, body: "{}" }).catch(function () {});
+      toast("تم تعليم الطلب كمنجز.", "ok"); requestRender(); return;
     }
     if (action === "confirm-yes") {
       event.preventDefault();
@@ -1171,10 +1202,17 @@
       shop.phone = String(data.phone || "").trim();
       shop.whatsapp = shop.phone;
       shop.description = String(data.description || "").trim();
+      shop.openNow = String(data.openNow || "1") !== "0";
+      shop.openFrom = String(data.openFrom || shop.openFrom || "08:00");
+      shop.openTo = String(data.openTo || shop.openTo || "20:00");
+      shop.hoursNote = String(data.hoursNote || "").trim();
+      if (state.beforeDraft.length) shop.beforePhotos = state.beforeDraft.slice(0, 6);
+      if (state.afterDraft.length) shop.afterPhotos = state.afterDraft.slice(0, 6);
+      shop.trusted = Boolean((shop.photo || shop.logo || (shop.beforePhotos || []).length) && String(shop.description || "").length >= 12 && Number(shop.rating || 0) >= 4.5 && Number(shop.reviewCount || 0) >= 3);
       if (state.logoDraft) { shop.photo = state.logoDraft; shop.logo = state.logoDraft; }
       saveShops(getShops().map(function (s) { return s.id === shop.id ? shop : s; }));
       syncShop(shop);
-      state.logoDraft = "";
+      state.logoDraft = ""; state.beforeDraft = []; state.afterDraft = [];
       state.sellerView = "dashboard";
       requestRender();
       toast("تحفظت معلومات الحانوت.", "ok");
@@ -1275,6 +1313,19 @@
   }
 
   async function onChange(event) {
+    const evidence = event.target.closest("input[data-khs-before], input[data-khs-after]");
+    if (evidence) {
+      const kind = evidence.hasAttribute("data-khs-before") ? "beforeDraft" : "afterDraft";
+      const files = Array.from(evidence.files || []).slice(0, 3);
+      if (!files.length) return;
+      try {
+        const current = state[kind].slice();
+        for (const file of files) { if (current.length >= 3) break; current.push(await readImage(file, 900)); }
+        state[kind] = current;
+        requestRender();
+      } catch (_error) { toast("ما قدرناش نقراو الصورة. جرّب صورة JPG أو PNG.", "error"); }
+      return;
+    }
     const multi = event.target.closest("input[data-khs-images]");
     if (multi) {
       const files = Array.from(multi.files || []).slice(0, 5);

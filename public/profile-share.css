@@ -109,3 +109,15 @@ body.khp-page {
   .khp-url-row .khp-url-text { flex-basis: 100%; }
   .khp-url-row button { flex: 1; }
 }
+
+.khp-evidence, .khp-reviews { margin: 18px 0; padding: 16px; border-radius: 20px; background: rgba(255,255,255,.94); box-shadow: 0 10px 30px rgba(15,23,42,.08); }
+.khp-evidence h2, .khp-reviews h2 { margin: 0 0 10px; font-size: 17px; color: #0f172a; }
+.khp-evidence-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.khp-evidence-grid strong { display: block; margin-bottom: 5px; font-size: 12px; color: #475569; }
+.khp-evidence-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.khp-evidence-row img { width: 72px; height: 60px; object-fit: cover; border-radius: 11px; border: 2px solid #fff; box-shadow: 0 3px 9px rgba(15,23,42,.14); }
+.khp-review { padding: 9px 0; border-top: 1px solid #eef2f7; }
+.khp-review:first-of-type { border-top: 0; }
+.khp-review strong { display: block; font-size: 12px; color: #0f172a; }
+.khp-review p { margin: 3px 0 0; font-size: 12px; line-height: 1.7; color: #475569; }
+@media (max-width: 460px) { .khp-evidence-grid { grid-template-columns: 1fr; } }

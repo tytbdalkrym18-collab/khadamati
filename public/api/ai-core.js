@@ -21,7 +21,7 @@ const STYLE = `أجب بنفس لغة سؤال المستخدم. إذا كان �
 const APP_CONTEXT = `حقائق تطبيق خدماتي المؤكدة (استعملها حرفياً عند سؤال التطبيق):
 - التطبيق عربي أولاً ويدعم كل اللغات والعملات وعدة دول. الجزائر هي البداية، وأدرار تظهر فقط داخل الجزائر.
 - الزبون يطلب ويتواصل مباشرة، والسعر النهائي بالاتفاق مع الحرفي.
-- التسجيل كحرفي أو أي مهنة: اضغط «تسجيل كمهني» في أعلى الرئيسية، اكتب الاسم والهاتف، اختار الدولة والمدينة، اختار المهنة أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...)، اكتب السعر والوصف، واضغط «سجّل الآن».
+- التسجيل كحرفي أو أي مهنة: اضغط «تسجيل كمهني» في أعلى الرئيسية، اكتب الاسم والهاتف، اختار الدولة والمدينة، اختار المهنة أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...)، اكتب السعر والوصف، واضغط «سجّل الآن». الملف يبان مباشرة. إذا فعّل المسؤول مبلغ الدخول، يظهر مبلغ صغير مرة واحدة فقط في أول دخول، وما يتكررش، والزبون مجاني.
 - راك سجلت وبان ملفك للزبائن، مرحبا بيك. أول ما يطلبك زبون نعلموك هنا.
 - الحجز: من الرئيسية اختار الحرفي ← «احجز الآن» ← عمّر الاسم، الهاتف، العنوان، التاريخ، والوقت ← «تأكيد الحجز» ← يوصلك رقم متابعة.
 - السعر: كل حريف يكتب سعره في ملفه. الأمثلة في التطبيق تبدأ من حوالي 1800 دج، والسعر النهائي يتفق عليه قبل الخدمة.
@@ -342,7 +342,7 @@ const FOUND_WORK_MESSAGE = {
   pt: "Quando um cliente o solicitar, avisamos aqui.",
 };
 const REGISTRATION_STEPS = {
-  ar: 'باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة، وأدرار داخل الجزائر فقط. ٤) اختار مهنتك أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن».',
+  ar: 'باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة، وأدرار داخل الجزائر فقط. ٤) اختار مهنتك أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن». ملفك يبان مباشرة. إذا فعّل المسؤول مبلغ الدخول، تدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول، وما يتكررش؛ الزبون مجاني.',
   fr: 'Inscription gratuite : appuyez sur «تسجيل كمهني» en haut de l’accueil. Écrivez votre nom et numéro de téléphone. Choisissez le pays et la ville. Choisissez votre métier ou écrivez-le dans «مهنة أخرى» (plombier, électricien, médecin, professeur, chauffeur, coiffeur, couturier, développeur, agriculteur…). Écrivez le prix et la description. Appuyez sur «سجّل الآن».',
   en: 'Free registration: tap «تسجيل كمهني» at the top of the home page. Enter your name and phone number. Choose your country and city. Choose your profession or type it in «مهنة أخرى» (plumber, electrician, doctor, teacher, driver, barber, tailor, developer, farmer…). Enter your price and description. Tap «سجّل الآن».',
   es: 'Registro gratis: toca «تسجيل كمهني» arriba en la página de inicio. Escribe tu nombre y teléfono. Elige el país y la ciudad. Elige tu profesión o escríbela en «مهنة أخرى» (fontanero, electricista, médico, profesor, conductor, barbero, sastre, programador, agricultor…). Escribe el precio y la descripción. Toca «سجّل الآن».',
@@ -1287,7 +1287,7 @@ function appPromptHint(question) {
    so the endpoint never falls back to one repeated "busy" sentence. */
 const APP_GUIDE = {
   ar: {
-    worker: "باش تسجّل كحرفي أو مهني مجاناً: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب الاسم ورقم الهاتف. ٣) اختار الدولة والمدينة. ٤) اختار المهنة أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل مجاناً». التسجيل مجاني وملفك يبان مباشرة. أول ما يطلبك زبون نعلموك هنا. مرحبا بيك.",
+    worker: "باش تسجّل كحرفي أو مهني: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب الاسم ورقم الهاتف. ٣) اختار الدولة والمدينة. ٤) اختار المهنة أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن». ملفك يبان مباشرة، والتسجيل مجاني. إذا فعّل المسؤول مبلغ الدخول، تدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول، وما يتكررش؛ الزبون مجاني. أول ما يطلبك زبون نعلموك هنا. مرحبا بيك.",
     customer: "باش تسجّل كزبون، والمجاني 100%: ١) اضغط «حسابي». ٢) «إنشاء حساب». ٣) اختار «زبون». ٤) اكتب الاسم ورقم الهاتف. ٥) أكّد. مرحبا بيك.",
     booking: "باش تحجز: ١) اختار الحرفي من الرئيسية أو من «الحرفيين» أو استعمل البحث. ٢) اضغط «احجز الآن». ٣) عمّر الاسم، الهاتف، العنوان، التاريخ، والوقت. ٤) اضغط «تأكيد الحجز». ٥) يوصلك رقم متابعة. الحجز مجاني للزبون.",
     contact: "باش تتواصل مع الحرفي: افتح ملفه من «الحرفيين» أو البحث، واضغط زر واتساب في بطاقته. اكتب اسمك، الخدمة، والوقت، واتفق على السعر قبل البدء. اتفق مع الحرفي على كل التفاصيل قبل الخدمة.",
@@ -1295,7 +1295,7 @@ const APP_GUIDE = {
     price: "كل حرفي يكتب سعره في ملفه. الأمثلة في التطبيق تبدأ من حوالي 1800 دج، والسعر النهائي تتفق عليه مع الحرفي قبل الخدمة. السعر النهائي تتفق عليه مع الحرفي قبل الخدمة.",
     country: "خدماتي يدعم كل الدول والعملات، والجزائر أولاً. أدرار تظهر فقط داخل الجزائر. بدّل الدولة من زر الدولة في الأعلى، والعملة تتبدّل معاها. اللغة من إعدادات اللغة.",
     search: "باش تلقى حرفي: استعمل خانة البحث في الرئيسية، أو افتح «الحرفيين» واختار المهنة والمدينة. اضغط على الحرفي باش تشوف ملفه وتقييمه، وبعدها «احجز الآن».",
-    payment: "الزبون مجاني 100%. التسجيل مجاني وملف الحرفي يبان مباشرة. ملفك يظهر مباشرة بعد التسجيل، وأول ما يطلبك زبون نعلموك هنا.",
+    payment: "الزبون مجاني 100%. التسجيل مجاني وملف الحرفي يبان مباشرة. إذا فعّل المسؤول مبلغ الدخول، الحرفي يدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول، وما يتكررش. أول ما يطلبك زبون نعلموك هنا.",
     time: "من «نظم وقتي» اضغط «أضف وقتاً جديداً»، اختار الصلاة أو العمل أو الراحة، حدّد الوقت، والتطبيق يذكّرك بالصوت.",
     police: "من «نظام الحماية» تحقق من الحرفيين، اقرأ نصائح الأمان، وبلّغ على أي حساب مشبوه. النظام يرصد الحسابات المزيفة والمشابهة والدخول من مكان غريب.",
     language: "من إعدادات اللغة في الأعلى اختار لغتك. العربية هي الأولى، والتطبيق يدعم كل اللغات.",
@@ -1306,7 +1306,7 @@ const APP_GUIDE = {
     login: "باش تدخل لحسابك: «حسابي» ← «تسجيل الدخول»، واكتب البريد وكلمة المرور. إذا نسيت كلمة المرور، استعمل خيار الاسترجاع."
   },
   fr: {
-    worker: "Pour devenir artisan : 1) «حسابي» en bas. 2) «إنشاء حساب» : nom complet, e-mail et mot de passe. 3) Après connexion, ouvrez «حسابي» puis «ملفي المهني». 4) Choisissez «التسجيل كحرفي» / compte artisan. 5) Remplissez téléphone, pays, wilaya/ville, métier, prix, WhatsApp, description et photo si vous voulez. 6) Acceptez les conditions puis «تسجيل خدمتي». 7) L’inscription est gratuite et le profil apparaît immédiatement. 8) Votre profil est visible pour les clients, bienvenue.",
+    worker: "Pour devenir artisan : 1) «حسابي» en bas. 2) «إنشاء حساب» : nom complet, e-mail et mot de passe. 3) Après connexion, ouvrez «حسابي» puis «ملفي المهني». 4) Choisissez «التسجيل كحرفي» / compte artisan. 5) Remplissez téléphone, pays, wilaya/ville, métier, prix, WhatsApp, description et photo si vous voulez. 6) Acceptez les conditions puis «تسجيل خدمتي». 7) L’inscription est gratuite et le profil apparaît immédiatement. 8) Si l’admin active les frais d’entrée, un petit montant est demandé une seule fois au premier accès, jamais répété. Le client reste gratuit. 9) Votre profil est visible pour les clients, bienvenue.",
     customer: "Inscription client 100% gratuite : 1) «حسابي». 2) «إنشاء حساب». 3) Choisissez «زبون». 4) Nom et téléphone. 5) Confirmez. Bienvenue.",
     booking: "Pour réserver : 1) Choisissez l’artisan depuis l’accueil, «الحرفيين» ou la recherche. 2) «احجز الآن». 3) Nom, téléphone, adresse, date et heure. 4) «تأكيد الحجز». 5) Vous recevez un numéro de suivi. La réservation est gratuite.",
     contact: "Pour contacter l’artisan : ouvrez son profil depuis «الحرفيين» ou la recherche, puis appuyez sur WhatsApp dans sa fiche. Écrivez votre nom, le service et l’heure, et convenez du prix avant de commencer. Ne payez pas tout avant la fin du service.",
@@ -1325,7 +1325,7 @@ const APP_GUIDE = {
     login: "Pour vous connecter : «حسابي» ← «تسجيل الدخول», puis e-mail et mot de passe. Utilisez la récupération si vous l’avez oublié."
   },
   en: {
-    worker: "To register as a craftsman: 1) Tap «حسابي» in the bottom bar. 2) Tap «إنشاء حساب»: full name, email and password. 3) After signing in, open «حسابي» then «ملفي المهني». 4) Choose «التسجيل كحرفي» / craftsman account. 5) Fill phone, country, wilaya/city, craft, price, WhatsApp, description and an optional photo. 6) Accept the terms and tap «تسجيل خدمتي». 7) Registration is free and your profile appears immediately. 8) Your profile is visible to customers, welcome.",
+    worker: "To register as a craftsman: 1) Tap «حسابي» in the bottom bar. 2) Tap «إنشاء حساب»: full name, email and password. 3) After signing in, open «حسابي» then «ملفي المهني». 4) Choose «التسجيل كحرفي» / craftsman account. 5) Fill phone, country, wilaya/city, craft, price, WhatsApp, description and an optional photo. 6) Accept the terms and tap «تسجيل خدمتي». 7) Registration is free and your profile appears immediately. 8) If the admin enables the entry fee, a small amount is requested once at first entry, never repeated. Customers stay free. 9) Your profile is visible to customers, welcome.",
     customer: "Customer registration is 100% free: 1) «حسابي». 2) «إنشاء حساب». 3) Choose «زبون». 4) Name and phone. 5) Confirm. Welcome.",
     booking: "To book: 1) Choose the craftsman from Home, «الحرفيين» or search. 2) Tap «احجز الآن». 3) Enter name, phone, address, date and time. 4) Tap «تأكيد الحجز». 5) You receive a tracking number. Booking is free for the customer.",
     contact: "To contact the craftsman: open his profile from «الحرفيين» or search, then tap WhatsApp on his card. Write your name, the service and the time, and agree the price before starting. Do not pay in full before the service is finished.",

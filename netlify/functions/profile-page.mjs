@@ -56,6 +56,9 @@ export function encodeProfilePayload(type, data) {
         x: shortText(data.description || "", 180),
         i: /^\/(?!\/)/.test(String(data.photoUrl || "")) ? String(data.photoUrl).slice(0, 180) : "",
         ph: data.photoHidden === true ? 1 : 0,
+        bp: (Array.isArray(data.beforePhotos) ? data.beforePhotos : []).filter((src) => /^\/(?!\/)/.test(String(src || ""))).slice(0, 4).map((src) => String(src).slice(0, 180)),
+        ap: (Array.isArray(data.afterPhotos) ? data.afterPhotos : []).filter((src) => /^\/(?!\/)/.test(String(src || ""))).slice(0, 4).map((src) => String(src).slice(0, 180)),
+        rv: (Array.isArray(data.reviews) ? data.reviews : []).slice(0, 4).map((r) => ({ n: shortText(r.customerName || "زبون", 40), s: Number(r.rating || 5), t: shortText(r.text || "", 120) })),
       }
     : {
         v: PAYLOAD_VERSION,
@@ -66,6 +69,9 @@ export function encodeProfilePayload(type, data) {
         pc: Number(data.productCount || 0),
         x: shortText(data.description || "", 180),
         i: /^\/(?!\/)/.test(String(data.logo || data.photoUrl || "")) ? String(data.logo || data.photoUrl).slice(0, 180) : "",
+        bp: (Array.isArray(data.beforePhotos) ? data.beforePhotos : []).filter((src) => /^\/(?!\/)/.test(String(src || ""))).slice(0, 4).map((src) => String(src).slice(0, 180)),
+        ap: (Array.isArray(data.afterPhotos) ? data.afterPhotos : []).filter((src) => /^\/(?!\/)/.test(String(src || ""))).slice(0, 4).map((src) => String(src).slice(0, 180)),
+        rv: (Array.isArray(data.reviews) ? data.reviews : []).slice(0, 4).map((r) => ({ n: shortText(r.customerName || "زبون", 40), s: Number(r.rating || 5), t: shortText(r.text || "", 120) })),
       };
   try {
     return Buffer.from(JSON.stringify(compact), "utf8").toString("base64url");
@@ -94,6 +100,9 @@ export function decodeProfilePayload(type, raw) {
         description: compact.x,
         photoUrl: compact.i,
         photoHidden: compact.ph === 1,
+        beforePhotos: Array.isArray(compact.bp) ? compact.bp : [],
+        afterPhotos: Array.isArray(compact.ap) ? compact.ap : [],
+        reviews: Array.isArray(compact.rv) ? compact.rv.map((r) => ({ customerName: r.n, rating: r.s, text: r.t })) : [],
       };
     }
     return {
@@ -105,6 +114,9 @@ export function decodeProfilePayload(type, raw) {
       productCount: compact.pc,
       description: compact.x,
       logo: compact.i,
+      beforePhotos: Array.isArray(compact.bp) ? compact.bp : [],
+      afterPhotos: Array.isArray(compact.ap) ? compact.ap : [],
+      reviews: Array.isArray(compact.rv) ? compact.rv.map((r) => ({ customerName: r.n, rating: r.s, text: r.t })) : [],
     };
   } catch (_error) {
     return null;
@@ -246,7 +258,9 @@ export function renderProfilePage({ type, data, siteUrl, version, fromPayload = 
     ? `<span class="khp-fact">المهنة: <strong>${escapeHtml(trade)}</strong></span>
        <span class="khp-fact">المدينة: ${escapeHtml(city)}</span>
        <span class="khp-fact">السعر: <strong>${escapeHtml(priceLabel(data))}</strong></span>
-       <span class="khp-fact">التقييم: ${escapeHtml(Number(data.rating || 5).toFixed(1))} · ${escapeHtml(data.reviewCount || 0)} مراجعة</span>`
+       <span class="khp-fact">التقييم: ${escapeHtml(Number(data.rating || 5).toFixed(1))} · ${escapeHtml(data.reviewCount || 0)} مراجعة</span>
+       <span class="khp-fact">${data.openNow === false ? "مغلق الآن" : "مفتوح الآن"}${data.openFrom ? ` · ${escapeHtml(data.openFrom)} — ${escapeHtml(data.openTo || "")}` : ""}</span>
+       ${data.trusted ? '<span class="khp-fact">موثوق ✓</span>' : ""}`
     : `<span class="khp-fact">المدينة: ${escapeHtml(city)}</span>
        <span class="khp-fact">السلع: ${escapeHtml(data.productCount || 0)}</span>
        <span class="khp-fact">الدولة: ${escapeHtml(countryCode)}</span>`;
@@ -299,6 +313,8 @@ export function renderProfilePage({ type, data, siteUrl, version, fromPayload = 
     <div class="khp-facts">${facts}</div>
     ${fullDescription ? `<p class="khp-bio">${escapeHtml(fullDescription)}</p>` : ""}
     <div class="khp-actions">${actions}</div>
+    ${(Array.isArray(data.beforePhotos) && data.beforePhotos.length) || (Array.isArray(data.afterPhotos) && data.afterPhotos.length) ? `<section class="khp-evidence"><h2>قبل وبعد العمل</h2><div class="khp-evidence-grid"><div><strong>قبل</strong><div class="khp-evidence-row">${(data.beforePhotos || []).slice(0, 6).map((src) => `<img src="${escapeHtml(src)}" alt="قبل العمل" loading="lazy">`).join("") || '<span>ما كاينش صور</span>'}</div></div><div><strong>بعد</strong><div class="khp-evidence-row">${(data.afterPhotos || []).slice(0, 6).map((src) => `<img src="${escapeHtml(src)}" alt="بعد العمل" loading="lazy">`).join("") || '<span>ما كاينش صور</span>'}</div></div></div></section>` : ""}
+    ${Array.isArray(data.reviews) && data.reviews.length ? `<section class="khp-reviews"><h2>تقييمات الزبائن</h2>${data.reviews.slice(0, 8).map((review) => `<article class="khp-review"><strong>${escapeHtml(review.customerName || "زبون")} · ${"★★★★★".slice(0, Number(review.rating || 5))}</strong><p>${escapeHtml(review.text || "")}</p></article>`).join("")}</section>` : ""}
     ${sharePanel({ shareUrl, displayUrl: cleanUrl, shareTitle, shareText })}
     <p class="khp-note">رقم الهاتف لا يظهر في صفحة المشاركة. الحجز والتواصل يتمان داخل تطبيق خدماتي.</p>
   </main>${footer()}</div>`;

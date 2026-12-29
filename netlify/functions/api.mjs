@@ -29,7 +29,7 @@ const DEFAULT_WORKERS = [];
 // Only public profile fields are stored; phone/email are never written there.
 const SHARED_STORE_API = 'https://api.npoint.io/7bda64fc71e4483a2b7f';
 const SHARED_STORE_EDIT = 'https://www.npoint.io/documents/7bda64fc71e4483a2b7f';
-let sharedStoreCache = { at: 0, workers: [], shops: [], products: [], raw: "" };
+let sharedStoreCache = { at: 0, workers: [], shops: [], products: [], reviews: [], requests: [], raw: "" };
 let sharedWriteChain = Promise.resolve();
 
 function isAdrarOutsideAlgeria(city, countryCode) {
@@ -49,6 +49,175 @@ function publicPhotoUrl(value, profession, hidden) {
   const usable = /^data:image\//i.test(raw) || /^https?:\/\//i.test(raw) || raw.startsWith('/');
   if (hidden || !usable) return professionAvatarUrl(profession);
   return raw.slice(0, 900000);
+}
+
+function safeClock(value, fallback) {
+  const match = String(value || '').match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+  if (!match) return fallback;
+  return `${match[1].padStart(2, '0')}:${match[2]}`;
+}
+
+function safeOpenDays(value) {
+  const list = Array.isArray(value) ? value.map(Number).filter((day) => Number.isInteger(day) && day >= 0 && day <= 6) : [];
+  return list.length ? Array.from(new Set(list)).sort((a, b) => a - b) : [0, 1, 2, 3, 4, 5, 6];
+}
+
+function safeCoord(value, min, max) {
+  if (value === null || value === undefined || value === '') return null;
+  const number = Number(value);
+  return Number.isFinite(number) && number >= min && number <= max ? Number(number.toFixed(6)) : null;
+}
+
+function safePhotoList(value) {
+  const list = Array.isArray(value) ? value : [];
+  return list.map((item) => String(item || '').trim())
+    .filter((item) => /^data:image\//i.test(item) || /^https?:\/\//i.test(item) || item.startsWith('/'))
+    .map((item) => item.slice(0, 900000))
+    .slice(0, 6);
+}
+
+function profileIsTrusted(item) {
+  if (!item) return false;
+  const photos = safePhotoList(item.beforePhotos).length + safePhotoList(item.afterPhotos).length;
+  const hasPhoto = Boolean(String(item.photoUrl || item.photo || item.logo || '').trim() || photos);
+  const completeDescription = String(item.description || '').trim().length >= 12;
+  const hasHours = Boolean(item.openFrom && item.openTo);
+  const rating = Number(item.rating || 0);
+  const count = Number(item.reviewCount || 0);
+  return Boolean(hasPhoto && completeDescription && hasHours && rating >= 4.5 && count >= 3);
+}
+
+function publicReview(review) {
+  if (!review || review.hidden) return null;
+  return {
+    id: review.id,
+    targetType: review.targetType,
+    targetId: String(review.targetId || ''),
+    requestType: review.requestType || '',
+    rating: Math.max(1, Math.min(5, Number(review.rating || 5))),
+    text: String(review.text || '').slice(0, 500),
+    customerName: String(review.customerName || 'زبون').slice(0, 60),
+    createdAt: review.createdAt || '',
+  };
+}
+
+function reviewSummary(targetType, targetId, reviews) {
+  const list = (Array.isArray(reviews) ? reviews : []).filter((review) => !review.hidden
+    && String(review.targetType || '') === String(targetType || '')
+    && String(review.targetId || '') === String(targetId || ''));
+  const count = list.length;
+  const average = count ? Number((list.reduce((sum, review) => sum + Number(review.rating || 0), 0) / count).toFixed(1)) : 0;
+  return { average, count, reviews: list.slice().sort((a, b) => (Date.parse(b.createdAt || '') || 0) - (Date.parse(a.createdAt || '') || 0)).slice(0, 20).map(publicReview).filter(Boolean) };
+}
+
+function minutesFromClock(value) {
+  const match = String(value || '').match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+}
+
+function isOpenAt(item, nowValue) {
+  if (!item || item.openNow === false) return false;
+  const now = nowValue instanceof Date ? nowValue : new Date();
+  const days = safeOpenDays(item.openDays);
+  if (!days.includes(now.getDay())) return false;
+  const from = minutesFromClock(item.openFrom);
+  const to = minutesFromClock(item.openTo);
+  if (from === null || to === null) return true;
+  const current = now.getHours() * 60 + now.getMinutes();
+  return to >= from ? current >= from && current <= to : current >= from || current <= to;
+}
+
+const VOICE_PROFESSIONS = [
+  { key: 'سباك', aliases: ['سباك', 'سباكة', 'سباكا', 'plombier', 'plumber', 'plumbing', 'fuite', 'تسرب', 'يسيل', 'الماء راه يسيل'] },
+  { key: 'كهربائي', aliases: ['كهربائي', 'كهرباء', 'électricien', 'electricien', 'electrician', 'electricity', 'ضوء', 'الضو', 'قاطع'] },
+  { key: 'ميكانيكي', aliases: ['ميكانيكي', 'ميكانيك', 'mécanicien', 'mecanicien', 'mechanic', 'سيارة', 'voiture', 'car'] },
+  { key: 'حلاق', aliases: ['حلاق', 'حلاقة', 'coiffeur', 'barber', 'haircut'] },
+  { key: 'نجار', aliases: ['نجار', 'نجارة', 'menuisier', 'carpenter', 'wood'] },
+  { key: 'نقاش', aliases: ['نقاش', 'صباغ', 'peintre', 'painter'] },
+  { key: 'تكييف', aliases: ['تكييف', 'مكيف', 'climatisation', 'climatiseur', 'air conditioner', 'ac'] },
+  { key: 'توصيل', aliases: ['توصيل', 'livraison', 'delivery', 'livreur'] },
+  { key: 'طباخ', aliases: ['طباخ', 'cuisinier', 'cook', 'cuisine'] },
+  { key: 'خياط', aliases: ['خياط', 'خياطة', 'couturier', 'tailor'] },
+  { key: 'مبرمج', aliases: ['مبرمج', 'برمجة', 'développeur', 'developpeur', 'developer', 'programmeur'] },
+  { key: 'طبيب', aliases: ['طبيب', 'médecin', 'medecin', 'doctor'] },
+  { key: 'صيدلية', aliases: ['صيدلية', 'pharmacie', 'pharmacy', 'دواء'] },
+  { key: 'قفل', aliases: ['قفل', 'أقفال', 'serrurier', 'locksmith', 'serrure'] },
+  { key: 'أستاذ', aliases: ['أستاذ', 'مدرس', 'professeur', 'teacher'] },
+  { key: 'سائق', aliases: ['سائق', 'شوفور', 'chauffeur', 'driver'] },
+  { key: 'فلاح', aliases: ['فلاح', 'agriculteur', 'farmer'] },
+  { key: 'غسيل السيارات', aliases: ['غسيل السيارات', 'lavage', 'car wash'] }
+];
+
+const WILAYA_ALIASES = [
+  ['أدرار', 'adrar'], ['الشلف', 'chlef'], ['الأغواط', 'laghouat'], ['أم البواقي', 'oum el bouaghi'],
+  ['باتنة', 'batna'], ['بجاية', 'bejaia'], ['بسكرة', 'biskra'], ['بشار', 'bechar'], ['البليدة', 'blida'],
+  ['البويرة', 'bouira'], ['تمنراست', 'tamanrasset'], ['تبسة', 'tebessa'], ['تلمسان', 'tlemcen'],
+  ['تيارت', 'tiaret'], ['تيزي وزو', 'tizi ouzou'], ['الجزائر', 'alger', 'algiers'], ['الجلفة', 'djelfa'],
+  ['جيجل', 'jijel'], ['سطيف', 'setif'], ['سعيدة', 'saida'], ['سكيكدة', 'skikda'], ['سيدي بلعباس', 'sidi bel abbes'],
+  ['عنابة', 'annaba'], ['قالمة', 'guelma'], ['قسنطينة', 'constantine'], ['المدية', 'medea'], ['مستغانم', 'mostaganem'],
+  ['المسيلة', 'm sila', 'msila'], ['معسكر', 'mascara'], ['ورقلة', 'ouargla'], ['وهران', 'oran'], ['البيض', 'el bayadh'],
+  ['إليزي', 'illizi'], ['برج بوعريريج', 'bordj bou arreridj'], ['بومرداس', 'boumerdes'], ['الطارف', 'el tarf'],
+  ['تندوف', 'tindouf'], ['تيسمسيلت', 'tissemsilt'], ['الوادي', 'el oued'], ['خنشلة', 'khenchela'], ['سوق أهراس', 'souk ahras'],
+  ['تيبازة', 'tipaza'], ['ميلة', 'mila'], ['عين الدفلى', 'ain defla'], ['النعامة', 'naama'], ['عين تموشنت', 'ain temouchent'],
+  ['غرداية', 'ghardaia'], ['غليزان', 'relizane'], ['تيميمون', 'timimoun'], ['برج باجي مختار', 'bordj badji mokhtar'],
+  ['أولاد جلال', 'ouled djellal'], ['بني عباس', 'beni abbes'], ['عين صالح', 'in salah'], ['عين قزام', 'in guezzam'],
+  ['تقرت', 'touggourt'], ['جانت', 'djanet'], ['المغير', 'el mghair'], ['المنيعة', 'el meniaa']
+];
+
+function voiceLanguage(text) {
+  const value = String(text || '');
+  if (/[\u0600-\u06FF]/.test(value)) return 'ar';
+  if (/\b(bonjour|merci|plombier|fuite|maison|besoin|cherche|svp|salut|électricien|electricien)\b/i.test(value)) return 'fr';
+  if (/\b(hello|please|need|looking|plumber|leak|electrician|house)\b/i.test(value)) return 'en';
+  return 'ar';
+}
+
+function parseVoiceOrder(text, body = {}) {
+  const raw = String(text || '').trim().slice(0, 1600);
+  const lower = raw.toLowerCase();
+  const profession = VOICE_PROFESSIONS.find((entry) => entry.aliases.some((alias) => lower.includes(alias.toLowerCase()))) || null;
+  let wilaya = String(body.wilaya || '').trim();
+  if (!wilaya) {
+    const found = WILAYA_ALIASES.find(([name, ...aliases]) => aliases.concat(name).some((alias) => lower.includes(alias.toLowerCase())));
+    if (found) wilaya = found[0];
+  }
+  const commune = String(body.commune || '').trim().slice(0, 80);
+  const problem = raw.replace(/\s+/g, ' ').slice(0, 900);
+  return {
+    text: raw,
+    profession: profession ? profession.key : String(body.profession || '').trim().slice(0, 100),
+    wilaya,
+    commune,
+    countryCode: String(body.countryCode || 'DZ').toUpperCase().slice(0, 2),
+    problem,
+    language: body.language || voiceLanguage(raw),
+  };
+}
+
+function voiceAnswer(parsed, matches, missing, language) {
+  const lang = language || parsed.language || 'ar';
+  if (missing.length) {
+    const questions = {
+      ar: { profession: 'واش الخدمة اللي تحتاجها؟ سباك، كهربائي، ميكانيكي، ولا حاجة أخرى؟', wilaya: 'في أي ولاية ولا بلدية راك؟', name: 'شنو اسمك؟', phone: 'كيفاش نتواصلو معاك؟' },
+      fr: { profession: 'Quel service cherchez-vous ? Plombier, électricien, mécanicien ou autre ?', wilaya: 'Dans quelle wilaya ou commune êtes-vous ?', name: 'Comment vous appelez-vous ?', phone: 'Comment peut-on vous joindre ?' },
+      en: { profession: 'Which service do you need? Plumber, electrician, mechanic or another?', wilaya: 'Which wilaya or commune are you in?', name: 'What is your name?', phone: 'How can we contact you?' },
+    };
+    const copy = questions[lang] || questions.ar;
+    return missing.map((key) => copy[key]).filter(Boolean).join(' ');
+  }
+  if (!matches.length) return lang === 'fr' ? 'ما لقيتش مهني مفتوح درك في هذي المنطقة. انا نقدر نوسع البحث.' : lang === 'en' ? 'I did not find an open professional in this area right now. I can widen the search.' : 'ما لقيتش مهني مفتوح درك في هذي المنطقة. نقدر نوسع البحث.';
+  return lang === 'fr' ? `لقيت لك ${matches.length} مهني مناسب، أولهم ${matches[0].name}. راجع القائمة وأكد الطلب.` : lang === 'en' ? `I found ${matches.length} matching professionals, starting with ${matches[0].name}. Review the list and confirm.` : `لقيت لك ${matches.length} مهني مناسب، أولهم ${matches[0].name}. راجع القائمة وأكد الطلب.`;
+}
+
+function publicVoiceRequest(request) {
+  if (!request) return null;
+  return {
+    id: request.id, profession: request.profession, wilaya: request.wilaya, commune: request.commune,
+    countryCode: request.countryCode, problem: request.problem, photo: request.photo || '',
+    customerName: request.customerName || '', phoneMasked: request.phoneMasked || '',
+    status: request.status, matched: request.matched || [], createdAt: request.createdAt,
+    completedAt: request.completedAt || '', reviewId: request.reviewId || '',
+  };
 }
 
 function publicDirectoryWorker(worker) {
@@ -71,6 +240,17 @@ function publicDirectoryWorker(worker) {
     description: String(worker.description || '').slice(0, 1200),
     ownerKey: String(worker.ownerKey || '').slice(0, 80),
     feePaid: worker.feePaid === true,
+    openNow: worker.openNow !== false,
+    openFrom: safeClock(worker.openFrom, '08:00'),
+    openTo: safeClock(worker.openTo, '20:00'),
+    openDays: safeOpenDays(worker.openDays),
+    hoursNote: String(worker.hoursNote || '').slice(0, 160),
+    lat: safeCoord(worker.lat, -90, 90),
+    lng: safeCoord(worker.lng, -180, 180),
+    beforePhotos: safePhotoList(worker.beforePhotos),
+    afterPhotos: safePhotoList(worker.afterPhotos),
+    trusted: profileIsTrusted(worker),
+    completedCount: Math.max(0, Number(worker.completedCount || 0)),
     createdAt: worker.createdAt || new Date().toISOString(),
   };
 }
@@ -90,7 +270,9 @@ async function readSharedDocument(force) {
       const workers = Array.isArray(data && data.workers) ? data.workers.map(publicDirectoryWorker).filter(Boolean) : [];
       const shops = Array.isArray(data && data.shops) ? data.shops.filter((item) => item && item.id) : [];
       const products = Array.isArray(data && data.products) ? data.products.filter((item) => item && item.id && item.shopId) : [];
-      sharedStoreCache = { at: Date.now(), raw, workers, shops, products };
+      const reviews = Array.isArray(data && data.reviews) ? data.reviews.filter((item) => item && item.id) : [];
+      const requests = Array.isArray(data && data.requests) ? data.requests.filter((item) => item && item.id) : [];
+      sharedStoreCache = { at: Date.now(), raw, workers, shops, products, reviews, requests };
       return sharedStoreCache;
     } catch (error) {
       if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 350));
@@ -113,8 +295,10 @@ async function mutateSharedDocument(mutator) {
       workers: Array.isArray(next.workers) ? next.workers : [],
       shops: Array.isArray(next.shops) ? next.shops : [],
       products: Array.isArray(next.products) ? next.products : [],
+      reviews: Array.isArray(next.reviews) ? next.reviews : [],
+      requests: Array.isArray(next.requests) ? next.requests : [],
     };
-    const original = sharedStoreCache.raw || JSON.stringify({ version: 1, workers: current.workers, shops: current.shops, products: current.products });
+    const original = sharedStoreCache.raw || JSON.stringify({ version: 1, workers: current.workers, shops: current.shops, products: current.products, reviews: current.reviews, requests: current.requests });
     const contents = JSON.stringify(document);
     if (contents === original) return true;
     const response = await fetch(SHARED_STORE_EDIT, {
@@ -124,7 +308,7 @@ async function mutateSharedDocument(mutator) {
       signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) throw new Error(`shared store write ${response.status}`);
-    sharedStoreCache = { at: Date.now(), raw: contents, workers: document.workers, shops: document.shops, products: document.products };
+    sharedStoreCache = { at: Date.now(), raw: contents, workers: document.workers, shops: document.shops, products: document.products, reviews: document.reviews, requests: document.requests };
     return true;
   }).catch((error) => {
     console.warn('shared store write failed', error && error.message);
@@ -170,6 +354,17 @@ function sharedShopRecord(shop) {
     rating: Math.max(0, Math.min(5, Number(shop.rating || 5))),
     reviewCount: Math.max(0, Number(shop.reviewCount || 0)),
     ownerTokenHash: String(shop.ownerTokenHash || '').slice(0, 80),
+    openNow: shop.openNow !== false,
+    openFrom: safeClock(shop.openFrom, '08:00'),
+    openTo: safeClock(shop.openTo, '20:00'),
+    openDays: safeOpenDays(shop.openDays),
+    hoursNote: String(shop.hoursNote || '').slice(0, 160),
+    lat: safeCoord(shop.lat, -90, 90),
+    lng: safeCoord(shop.lng, -180, 180),
+    beforePhotos: safePhotoList(shop.beforePhotos),
+    afterPhotos: safePhotoList(shop.afterPhotos),
+    trusted: profileIsTrusted(shop),
+    completedCount: Math.max(0, Number(shop.completedCount || 0)),
     createdAt: shop.createdAt || new Date().toISOString(),
   };
 }
@@ -203,6 +398,30 @@ async function readSharedShops(force) {
 
 async function readSharedProducts(force) {
   return (await readSharedDocument(force)).products;
+}
+
+async function readSharedReviews(force) {
+  return (await readSharedDocument(force)).reviews;
+}
+
+async function readSharedRequests(force) {
+  return (await readSharedDocument(force)).requests;
+}
+
+async function saveSharedReview(review) {
+  if (!review || !review.id) return false;
+  return mutateSharedDocument((current) => ({
+    ...current,
+    reviews: [review, ...current.reviews.filter((item) => String(item.id) !== String(review.id))].slice(0, 500),
+  }));
+}
+
+async function saveSharedRequest(request) {
+  if (!request || !request.id) return false;
+  return mutateSharedDocument((current) => ({
+    ...current,
+    requests: [request, ...current.requests.filter((item) => String(item.id) !== String(request.id))].slice(0, 250),
+  }));
 }
 
 async function saveSharedShop(shop) {
@@ -514,6 +733,17 @@ function publicWorkerProfile(worker) {
     photoUrl: publicPhotoUrl(worker.photoUrl, profession, worker.photoHidden === true),
     photoHidden: worker.photoHidden === true,
     description: worker.description || '',
+    openNow: worker.openNow !== false,
+    openFrom: safeClock(worker.openFrom, '08:00'),
+    openTo: safeClock(worker.openTo, '20:00'),
+    openDays: safeOpenDays(worker.openDays),
+    hoursNote: String(worker.hoursNote || '').slice(0, 160),
+    lat: safeCoord(worker.lat, -90, 90),
+    lng: safeCoord(worker.lng, -180, 180),
+    beforePhotos: safePhotoList(worker.beforePhotos),
+    afterPhotos: safePhotoList(worker.afterPhotos),
+    trusted: profileIsTrusted(worker),
+    completedCount: Math.max(0, Number(worker.completedCount || 0)),
     createdAt: worker.createdAt || '',
   };
 }
@@ -887,13 +1117,21 @@ export async function handler(event) {
     } else if (type === 'worker') {
       const worker = workers.find((item) => String(item.id) === id && !blockedWorkerIds.has(item.id));
       profileData = publicWorkerProfile(worker);
+      if (profileData) {
+        const document = await readSharedDocument(true);
+        profileData.reviews = reviewSummary('worker', id, document.reviews).reviews;
+      }
     } else {
       const shop = shops.find((item) => String(item.id) === id);
       profileData = shop ? publicShop(shop) : null;
+      if (profileData) {
+        const document = await readSharedDocument(true);
+        profileData.reviews = reviewSummary('shop', id, document.reviews).reviews;
+      }
     }
     const html = profileData
-      ? renderProfilePage({ type, data: profileData, siteUrl: SITE_URL, version: '20261227pro47', fromPayload: Boolean(fromPayload) })
-      : renderMissingProfile(SITE_URL, '20261227pro47');
+      ? renderProfilePage({ type, data: profileData, siteUrl: SITE_URL, version: '20261230pro55', fromPayload: Boolean(fromPayload) })
+      : renderMissingProfile(SITE_URL, '20261230pro55');
     return {
       statusCode: profileData ? 200 : 404,
       headers: {
@@ -979,6 +1217,213 @@ export async function handler(event) {
 
   if (normalizedPath === '/api/healthz') {
     return json(200, { status: 'ok', server: 'khadamati-netlify-internal', free: true });
+  }
+
+  // --- Voice order, open-now directory, requests and real reviews ---------
+  if (normalizedPath === '/api/voice-order' && method === 'POST') {
+    const parsed = parseVoiceOrder(body.text, body);
+    const missing = [];
+    if (!parsed.profession) missing.push('profession');
+    if (!parsed.wilaya && !parsed.commune) missing.push('wilaya');
+    const allWorkers = await directoryWorkers();
+    const allShops = await hydrateShopData(false).then((data) => data.shops || []);
+    const professionNeedle = String(parsed.profession || '').toLowerCase();
+    const matches = (missing.length ? [] : allWorkers.filter((worker) => {
+      if (String(worker.countryCode || 'DZ').toUpperCase() !== parsed.countryCode) return false;
+      const text = `${worker.category || ''} ${worker.profession || ''} ${worker.name || ''}`.toLowerCase();
+      if (professionNeedle && !text.includes(professionNeedle)) return false;
+      if (parsed.wilaya && String(worker.city || '') !== parsed.wilaya) return false;
+      return true;
+    })).map((worker) => ({ ...publicDirectoryWorker(worker), openNow: isOpenAt(worker), trusted: profileIsTrusted(worker) })).sort((a, b) => Number(b.openNow) - Number(a.openNow) || Number(b.rating || 0) - Number(a.rating || 0)).slice(0, 8);
+    const shopMatches = missing.length ? [] : allShops.filter((shop) => {
+      if (parsed.wilaya && String(shop.wilaya || '') !== parsed.wilaya) return false;
+      return professionNeedle && `${shop.name || ''} ${shop.category || ''} ${shop.description || ''}`.toLowerCase().includes(professionNeedle);
+    }).slice(0, 5);
+    const answer = voiceAnswer(parsed, matches.length ? matches : shopMatches, missing, parsed.language);
+    if (body.confirm === true && !missing.length) {
+      const id = `voice-${Date.now()}-${randomBytes(4).toString('hex')}`;
+      const token = randomBytes(18).toString('hex');
+      const request = {
+        id,
+        kind: 'voice',
+        profession: parsed.profession,
+        wilaya: parsed.wilaya,
+        commune: parsed.commune,
+        countryCode: parsed.countryCode,
+        problem: parsed.problem,
+        photo: safePhotoList([body.photo])[0] || '',
+        customerName: String(body.customerName || '').trim().slice(0, 80),
+        phoneMasked: String(body.phone || '').replace(/\D/g, '').slice(-4),
+        matched: matches.slice(0, 5).map((worker) => ({ type: 'worker', id: String(worker.id), name: worker.name, category: worker.category, city: worker.city })),
+        status: 'pending',
+        customerTokenHash: simpleHash(token),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      await saveSharedRequest(request);
+      return json(201, { ok: true, request: publicVoiceRequest(request), customerToken: token, answer: parsed.language === 'fr' ? 'تم إرسال طلبك. المهني راح يتواصل معاك.' : parsed.language === 'en' ? 'Your request was sent. The professional will contact you.' : 'تم إرسال طلبك. المهني راح يتواصل معاك.', matches });
+    }
+    return json(200, { ok: true, parsed, missing, answer, question: answer, matches, shops: shopMatches.map(publicShop) });
+  }
+
+  if (normalizedPath === '/api/features/directory' && method === 'GET') {
+    await hydrateShopData(false);
+    const countryCode = String(query.countryCode || 'DZ').toUpperCase();
+    const wilaya = String(query.wilaya || '').trim();
+    const commune = String(query.commune || '').trim();
+    const lat = safeCoord(query.lat, -90, 90);
+    const lng = safeCoord(query.lng, -180, 180);
+    const onlyOpen = String(query.openNow || '') === '1';
+    const emergencyOnly = String(query.emergency || '') === '1';
+    const emergency = ['سباك', 'كهربائي', 'ميكانيكي', 'قفل', 'صيدلية', 'طبيب', 'تكييف'];
+    const allWorkers = await directoryWorkers();
+    const workers = allWorkers.filter((worker) => {
+      if (blockedWorkerIds.has(Number(worker.id))) return false;
+      if (countryCode !== 'ALL' && String(worker.countryCode || 'DZ').toUpperCase() !== countryCode) return false;
+      if (wilaya && String(worker.city || '') !== wilaya) return false;
+      if (onlyOpen && !isOpenAt(worker)) return false;
+      if (emergencyOnly && !emergency.some((key) => String(worker.category || worker.profession || '').includes(key))) return false;
+      return true;
+    }).map((worker) => ({ ...worker, openNow: isOpenAt(worker) })).sort((a, b) => {
+      const leftSame = wilaya && String(a.city || '') === wilaya ? 0 : 1;
+      const rightSame = wilaya && String(b.city || '') === wilaya ? 0 : 1;
+      return Number(b.openNow) - Number(a.openNow) || leftSame - rightSame || Number(b.rating || 0) - Number(a.rating || 0);
+    });
+    const openShops = shops.filter((shop) => {
+      if (countryCode !== 'ALL' && String(shop.countryCode || 'DZ').toUpperCase() !== countryCode) return false;
+      if (wilaya && String(shop.wilaya || '') !== wilaya) return false;
+      if (commune && String(shop.commune || '') !== commune) return false;
+      if (onlyOpen && !isOpenAt(shop)) return false;
+      if (emergencyOnly && !emergency.some((key) => String(shop.category || '').includes(key))) return false;
+      return true;
+    }).map((shop) => ({ ...publicShop(shop), openNow: isOpenAt(shop) }));
+    return json(200, { ok: true, countryCode, wilaya, commune, openNow: onlyOpen, emergency, workers, shops: openShops, generatedAt: new Date().toISOString() });
+  }
+
+  const requestByIdMatch = normalizedPath.match(/^\/api\/features\/request\/([^/]+)$/);
+  if (requestByIdMatch && method === 'GET') {
+    const document = await readSharedDocument(false);
+    const request = document.requests.find((item) => String(item.id) === decodeURIComponent(requestByIdMatch[1]));
+    if (!request) return json(404, { ok: false, error: 'request_not_found' });
+    return json(200, { ok: true, request: publicVoiceRequest(request) });
+  }
+
+  if (normalizedPath === '/api/features/requests' && method === 'GET') {
+    const ownerKey = String(query.ownerKey || '').trim();
+    const shopToken = shopTokenFrom(event);
+    const document = await readSharedDocument(true);
+    const ownWorkers = ownerKey ? document.workers.filter((worker) => String(worker.ownerKey || '') === ownerKey).map((worker) => String(worker.id)) : [];
+    const ownShops = shopToken ? document.shops.filter((shop) => String(shop.ownerTokenHash || '') === simpleHash(shopToken)).map((shop) => String(shop.id)) : [];
+    const list = document.requests.filter((request) => (request.matched || []).some((match) => (match.type === 'worker' && ownWorkers.includes(String(match.id))) || (match.type === 'shop' && ownShops.includes(String(match.id)))));
+    return json(200, { ok: true, requests: list.map(publicVoiceRequest) });
+  }
+
+  const voiceCompleteMatch = normalizedPath.match(/^\/api\/requests\/([^/]+)\/complete$/);
+  if (voiceCompleteMatch && method === 'POST') {
+    const ownerKey = String(body.ownerKey || '').trim();
+    const shopToken = shopTokenFrom(event) || String(body.shopToken || '').trim();
+    const document = await readSharedDocument(true);
+    const request = document.requests.find((item) => String(item.id) === decodeURIComponent(voiceCompleteMatch[1]));
+    if (!request) return json(404, { ok: false, error: 'request_not_found' });
+    const ownWorkers = ownerKey ? document.workers.filter((worker) => String(worker.ownerKey || '') === ownerKey).map((worker) => String(worker.id)) : [];
+    const ownShops = shopToken ? document.shops.filter((shop) => String(shop.ownerTokenHash || '') === simpleHash(shopToken)).map((shop) => String(shop.id)) : [];
+    const allowed = (request.matched || []).some((match) => (match.type === 'worker' && ownWorkers.includes(String(match.id))) || (match.type === 'shop' && ownShops.includes(String(match.id))));
+    if (!allowed) return json(403, { ok: false, error: 'request_owner_required' });
+    request.status = 'completed';
+    request.completedAt = new Date().toISOString();
+    request.updatedAt = request.completedAt;
+    await saveSharedRequest(request);
+    return json(200, { ok: true, request: publicVoiceRequest(request) });
+  }
+
+  if (normalizedPath === '/api/reviews' && method === 'GET') {
+    const targetType = String(query.targetType || 'worker');
+    const targetId = String(query.targetId || '');
+    const document = await readSharedDocument(false);
+    return json(200, { ok: true, ...reviewSummary(targetType, targetId, document.reviews) });
+  }
+
+  if (normalizedPath === '/api/reviews' && method === 'POST') {
+    const targetType = String(body.targetType || (body.requestType === 'order' ? 'shop' : 'worker'));
+    const targetId = String(body.targetId || '');
+    const requestType = String(body.requestType || 'voice');
+    const requestId = String(body.requestId || '');
+    const rating = Math.max(1, Math.min(5, Number(body.rating || 0)));
+    const text = String(body.text || '').trim().slice(0, 500);
+    if (!targetId || !rating) return json(400, { ok: false, error: 'rating_required' });
+    if (text.length < 3) return json(400, { ok: false, error: 'review_text_required' });
+    await hydrateShopData(false);
+    const document = await readSharedDocument(true);
+    let completed = false;
+    let actualTarget = targetId;
+    if (requestType === 'order') {
+      const order = shopOrders.find((item) => String(item.id) === requestId);
+      completed = Boolean(order && ['done', 'completed'].includes(String(order.status)));
+      if (order) actualTarget = String(order.shopId);
+    } else if (requestType === 'booking') {
+      const booking = bookings.find((item) => String(item.id) === requestId);
+      completed = Boolean(booking && ['done', 'completed'].includes(String(booking.status)));
+      if (booking) actualTarget = String(booking.workerId);
+    } else {
+      const request = document.requests.find((item) => String(item.id) === requestId);
+      completed = Boolean(request && ['done', 'completed'].includes(String(request.status)));
+      if (request && request.matched && request.matched[0]) actualTarget = String(request.matched[0].id);
+    }
+    if (!completed) return json(409, { ok: false, error: 'request_not_completed' });
+    if (document.reviews.some((review) => String(review.requestType) === requestType && String(review.requestId) === requestId)) {
+      return json(409, { ok: false, error: 'review_already_exists' });
+    }
+    const review = {
+      id: `review-${Date.now()}-${randomBytes(4).toString('hex')}`,
+      targetType: targetType === 'shop' ? 'shop' : 'worker',
+      targetId: actualTarget,
+      requestType,
+      requestId,
+      rating,
+      text,
+      customerName: String(body.customerName || 'زبون').trim().slice(0, 60),
+      hidden: false,
+      createdAt: new Date().toISOString(),
+    };
+    let summary = reviewSummary(review.targetType, actualTarget, [review, ...document.reviews]);
+    await mutateSharedDocument((current) => {
+      const reviews = [review, ...current.reviews.filter((item) => String(item.id) !== String(review.id))].slice(0, 500);
+      summary = reviewSummary(review.targetType, review.targetId, reviews);
+      const nextWorkers = current.workers.map((worker) => {
+        if (String(worker.id) !== String(review.targetId)) return worker;
+        const updated = { ...worker, rating: summary.average || Number(worker.rating || 5), reviewCount: summary.count, updatedAt: new Date().toISOString() };
+        updated.trusted = profileIsTrusted(updated);
+        return updated;
+      });
+      const nextShops = current.shops.map((shop) => {
+        if (String(shop.id) !== String(review.targetId)) return shop;
+        const updated = { ...shop, rating: summary.average || Number(shop.rating || 5), reviewCount: summary.count, updatedAt: new Date().toISOString() };
+        updated.trusted = profileIsTrusted(updated);
+        return updated;
+      });
+      const nextRequests = requestType === 'voice' ? current.requests.map((request) => String(request.id) === String(requestId) ? { ...request, reviewId: review.id, updatedAt: new Date().toISOString() } : request) : current.requests;
+      return { ...current, reviews, workers: nextWorkers, shops: nextShops, requests: nextRequests };
+    });
+    return json(201, { ok: true, review: publicReview(review), summary });
+  }
+
+  const reviewHideMatch = normalizedPath.match(/^\/api\/reviews\/([^/]+)\/hide$/);
+  if (reviewHideMatch && method === 'POST') {
+    if (!hasValidAdminToken(event)) return json(403, { ok: false, error: 'admin_required' });
+    const id = decodeURIComponent(reviewHideMatch[1]);
+    let hiddenReview = null;
+    await mutateSharedDocument((current) => {
+      const review = current.reviews.find((item) => String(item.id) === id);
+      if (!review) return current;
+      review.hidden = true;
+      hiddenReview = review;
+      const summary = reviewSummary(review.targetType, review.targetId, current.reviews);
+      const nextWorkers = current.workers.map((worker) => String(worker.id) === String(review.targetId) ? { ...worker, rating: summary.average || 5, reviewCount: summary.count, trusted: profileIsTrusted({ ...worker, rating: summary.average || 5, reviewCount: summary.count }) } : worker);
+      const nextShops = current.shops.map((shop) => String(shop.id) === String(review.targetId) ? { ...shop, rating: summary.average || 5, reviewCount: summary.count, trusted: profileIsTrusted({ ...shop, rating: summary.average || 5, reviewCount: summary.count }) } : shop);
+      return { ...current, workers: nextWorkers, shops: nextShops };
+    });
+    if (!hiddenReview) return json(404, { ok: false, error: 'review_not_found' });
+    return json(200, { ok: true, hidden: id });
   }
 
   // Admin login is separate, rate-limited, and uses an HttpOnly session cookie.
@@ -1132,6 +1577,16 @@ export async function handler(event) {
       rating: Math.max(0, Math.min(5, Number(body.rating || 5))),
       reviewCount: Math.max(0, Number(body.reviewCount || 0)),
       ownerTokenHash: simpleHash(token),
+      openNow: body.openNow !== false,
+      openFrom: safeClock(body.openFrom, '08:00'),
+      openTo: safeClock(body.openTo, '20:00'),
+      openDays: safeOpenDays(body.openDays),
+      hoursNote: String(body.hoursNote || '').slice(0, 160),
+      lat: safeCoord(body.lat, -90, 90),
+      lng: safeCoord(body.lng, -180, 180),
+      beforePhotos: safePhotoList(body.beforePhotos),
+      afterPhotos: safePhotoList(body.afterPhotos),
+      completedCount: 0,
       createdAt: new Date().toISOString(),
     };
     shops.unshift(shop);
@@ -1177,6 +1632,21 @@ export async function handler(event) {
     if (product.quantity < 1) product.soldOut = true;
     await saveSharedProduct(product);
     return json(201, { ok: true, order: publicShopOrder(order), contactReleased: !paymentRequired, paymentRequired });
+  }
+
+  const shopOrderDoneMatch = normalizedPath.match(/^\/api\/shops\/([^/]+)\/orders\/([^/]+)\/complete$/);
+  if (shopOrderDoneMatch && method === 'POST') {
+    await hydrateShopData(false);
+    const shop = ownedShop(event, decodeURIComponent(shopOrderDoneMatch[1]));
+    if (!shop) return json(403, { ok: false, error: 'shop_owner_required' });
+    const order = shopOrders.find((item) => String(item.id) === decodeURIComponent(shopOrderDoneMatch[2]) && item.shopId === shop.id);
+    if (!order) return json(404, { ok: false, error: 'order_not_found' });
+    order.status = 'done';
+    order.completedAt = new Date().toISOString();
+    order.updatedAt = order.completedAt;
+    shop.completedCount = Math.max(0, Number(shop.completedCount || 0)) + 1;
+    await saveSharedShop(shop);
+    return json(200, { ok: true, order: publicShopOrder(order) });
   }
 
   const shopOrderProofMatch = normalizedPath.match(/^\/api\/shops\/([^/]+)\/orders\/([^/]+)\/proof$/);
@@ -1245,6 +1715,16 @@ export async function handler(event) {
         if (body[key] !== undefined) owned[key] = String(body[key] || '').slice(0, ['photo', 'logo'].includes(key) ? 900000 : 1200);
       }
       if (body.rating !== undefined) owned.rating = Math.max(0, Math.min(5, Number(body.rating || 0)));
+      if (body.openNow !== undefined) owned.openNow = body.openNow !== false && body.openNow !== '0' && body.openNow !== 'false';
+      if (body.openFrom !== undefined) owned.openFrom = safeClock(body.openFrom, safeClock(owned.openFrom, '08:00'));
+      if (body.openTo !== undefined) owned.openTo = safeClock(body.openTo, safeClock(owned.openTo, '20:00'));
+      if (body.openDays !== undefined) owned.openDays = safeOpenDays(body.openDays);
+      if (body.hoursNote !== undefined) owned.hoursNote = String(body.hoursNote || '').slice(0, 160);
+      if (body.lat !== undefined) owned.lat = safeCoord(body.lat, -90, 90);
+      if (body.lng !== undefined) owned.lng = safeCoord(body.lng, -180, 180);
+      if (body.beforePhotos !== undefined) owned.beforePhotos = safePhotoList(body.beforePhotos);
+      if (body.afterPhotos !== undefined) owned.afterPhotos = safePhotoList(body.afterPhotos);
+      owned.trusted = profileIsTrusted(owned);
       await saveSharedShop(owned);
       return json(200, { ok: true, shop: publicShop(owned) });
     }
@@ -1319,6 +1799,16 @@ export async function handler(event) {
       ownerEmail,
       ownerKey: ownerEmail ? simpleHash(ownerEmail) : simpleHash(`${body.name || ''}|${body.city || ''}|${body.whatsappPhone || ''}|${nextId}`),
       feePaid: false,
+      openNow: body.openNow !== false,
+      openFrom: safeClock(body.openFrom, '08:00'),
+      openTo: safeClock(body.openTo, '20:00'),
+      openDays: safeOpenDays(body.openDays),
+      hoursNote: String(body.hoursNote || '').slice(0, 160),
+      lat: safeCoord(body.lat, -90, 90),
+      lng: safeCoord(body.lng, -180, 180),
+      beforePhotos: safePhotoList(body.beforePhotos),
+      afterPhotos: safePhotoList(body.afterPhotos),
+      completedCount: 0,
       createdAt: new Date().toISOString(),
     };
     workers = [next, ...workers];
@@ -1358,6 +1848,50 @@ export async function handler(event) {
         ownerEmail: updated.ownerEmail || email,
       },
     });
+  }
+
+  if (normalizedPath === '/api/workers/owner' && method === 'GET') {
+    const ownerKey = String(query.ownerKey || '').trim() || simpleHash(String(query.email || '').trim().toLowerCase());
+    if (!ownerKey) return json(400, { ok: false, error: 'owner_required' });
+    const directory = await directoryWorkers();
+    const worker = directory.find((item) => String(item.ownerKey || '') === ownerKey);
+    if (!worker) return json(404, { ok: false, error: 'worker_not_found' });
+    return json(200, { ok: true, worker: publicWorkerProfile(worker), ownerKey });
+  }
+
+  if (normalizedPath === '/api/workers/profile' && (method === 'POST' || method === 'PATCH')) {
+    const email = String(body.email || '').trim().toLowerCase();
+    const ownerKey = String(body.ownerKey || '').trim();
+    const workerId = String(body.workerId || '').trim();
+    const directory = await directoryWorkers();
+    const worker = directory.find((item) => workerId && String(item.id) === workerId)
+      || directory.find((item) => email && String(item.ownerKey || '') === simpleHash(email))
+      || directory.find((item) => ownerKey && String(item.ownerKey || '') === ownerKey);
+    if (!worker) return json(404, { ok: false, error: 'worker_not_found' });
+    const emailMatches = Boolean(email && worker.ownerKey && worker.ownerKey === simpleHash(email));
+    const keyMatches = Boolean(ownerKey && worker.ownerKey && ownerKey === worker.ownerKey);
+    if (email ? !emailMatches : !keyMatches) return json(403, { ok: false, error: 'worker_owner_required' });
+    const updated = {
+      ...worker,
+      name: body.name !== undefined ? String(body.name || '').trim().slice(0, 100) : worker.name,
+      description: body.description !== undefined ? String(body.description || '').trim().slice(0, 1200) : worker.description,
+      openNow: body.openNow === false || body.openNow === '0' || body.openNow === 'false' ? false : true,
+      openFrom: safeClock(body.openFrom, safeClock(worker.openFrom, '08:00')),
+      openTo: safeClock(body.openTo, safeClock(worker.openTo, '20:00')),
+      openDays: body.openDays !== undefined ? safeOpenDays(body.openDays) : safeOpenDays(worker.openDays),
+      hoursNote: body.hoursNote !== undefined ? String(body.hoursNote || '').slice(0, 160) : String(worker.hoursNote || '').slice(0, 160),
+      lat: body.lat !== undefined ? safeCoord(body.lat, -90, 90) : worker.lat,
+      lng: body.lng !== undefined ? safeCoord(body.lng, -180, 180) : worker.lng,
+      beforePhotos: body.beforePhotos !== undefined ? safePhotoList(body.beforePhotos) : safePhotoList(worker.beforePhotos),
+      afterPhotos: body.afterPhotos !== undefined ? safePhotoList(body.afterPhotos) : safePhotoList(worker.afterPhotos),
+      updatedAt: new Date().toISOString(),
+    };
+    updated.trusted = profileIsTrusted(updated);
+    const index = workers.findIndex((item) => String(item.id) === String(worker.id));
+    if (index >= 0) workers[index] = { ...workers[index], ...updated };
+    else workers = [updated, ...workers];
+    await saveSharedWorker(updated);
+    return json(200, { ok: true, worker: publicWorkerProfile(updated) });
   }
 
   if (normalizedPath === '/api/workers/delete' && method === 'POST') {
@@ -1450,6 +1984,18 @@ export async function handler(event) {
     created.paymentMethod = lead.paymentMethod;
     bookings = [created, ...bookings];
     return json(201, created);
+  }
+
+  const bookingDoneMatch = normalizedPath.match(/^\/api\/bookings\/(\d+)\/complete$/);
+  if (bookingDoneMatch && method === 'POST') {
+    const booking = bookings.find((item) => String(item.id) === bookingDoneMatch[1]);
+    if (!booking) return json(404, { ok: false, error: 'booking_not_found' });
+    const ownerKey = String(body.ownerKey || '').trim();
+    const worker = workers.find((item) => String(item.id) === String(booking.workerId));
+    if (ownerKey && worker && String(worker.ownerKey || '') !== ownerKey) return json(403, { ok: false, error: 'booking_owner_required' });
+    booking.status = 'completed';
+    booking.completedAt = new Date().toISOString();
+    return json(200, { ok: true, booking });
   }
 
   if (normalizedPath === '/api/growth/lead' && method === 'POST') {
@@ -1868,6 +2414,16 @@ export async function handler(event) {
       topListing: false, photoUrl: profile.photoUrl, photoHidden: profile.photoHidden, whatsappPhone: profile.phone,
       description: profile.description, ownerEmail: profile.ownerEmail,
       ownerKey: simpleHash(profile.ownerEmail || String(Date.now())), feePaid: paid,
+      openNow: body.openNow !== false,
+      openFrom: safeClock(body.openFrom, '08:00'),
+      openTo: safeClock(body.openTo, '20:00'),
+      openDays: safeOpenDays(body.openDays),
+      hoursNote: String(body.hoursNote || '').slice(0, 160),
+      lat: safeCoord(body.lat, -90, 90),
+      lng: safeCoord(body.lng, -180, 180),
+      beforePhotos: safePhotoList(body.beforePhotos),
+      afterPhotos: safePhotoList(body.afterPhotos),
+      completedCount: 0,
       createdAt: new Date().toISOString(),
     };
     workers = [created, ...workers];
@@ -2958,7 +3514,7 @@ function supportPriceReply(question, lang) {
   const pool = visible.filter((w) => !cat || w.category === cat);
   const extra = SUPPORT_EXTRA[code] || SUPPORT_EXTRA.en;
   const base = pool.length ? pool : visible;
-  const min = base.length ? Math.min(...base.map((w) => Number(w.priceDzd) || 0)) : 1500;
+  const min = base.length ? Math.min(...base.map((w) => Number(w.priceDzd) || 0)) : 1800;
   const lines = [extra.priceIntro.replace('{min}', String(min))];
   if (cat) lines.unshift(`${labels[cat] || cat}:`);
   if (!pool.length && cat) {
@@ -2988,7 +3544,7 @@ const EXACT_FOUND_WORK = {
 };
 const EXACT_REGISTER_RE = /(نسجل|نسجّل|تسجيل|سجّل|سجل|إنشاء حساب|انشاء حساب|حساب جديد|نولي حريف|نولي حرفي|ولّي حريف|نصبح حريف|حريف جديد|register|signup|sign up|inscription|inscrire|kayıt|kayit|registr|devenir artisan|compte artisan|hacerme artesano|registrarme como artesano|handwerker werden|werde ich handwerker|werde handwerker|als handwerker|diventare artigiano|divento artigiano|iscrivermi|tornar-me profissional|usta olmak|usta olurum|kaydol)/i;
 const REGISTRATION_STEPS = {
-  ar: 'باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة. ٤) اختار مهنتك أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن».',
+  ar: 'باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة، وأدرار داخل الجزائر فقط. ٤) اختار مهنتك أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن». ملفك يبان مباشرة. إذا فعّل المسؤول مبلغ الدخول، تدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول، وما يتكررش؛ الزبون مجاني.',
   fr: 'Inscription gratuite : appuyez sur «تسجيل كمهني» en haut de l’accueil. Écrivez votre nom et numéro de téléphone. Choisissez le pays et la ville. Choisissez votre métier ou écrivez-le dans «مهنة أخرى» (plombier, électricien, médecin, professeur, chauffeur, coiffeur, couturier, développeur, agriculteur…). Écrivez le prix et la description. Appuyez sur «سجّل الآن».',
   en: 'Free registration: tap «تسجيل كمهني» at the top of the home page. Enter your name and phone number. Choose your country and city. Choose your profession or type it in «مهنة أخرى» (plumber, electrician, doctor, teacher, driver, barber, tailor, developer, farmer…). Enter your price and description. Tap «سجّل الآن».',
   es: 'Registro gratis: toca «تسجيل كمهني» arriba en la página de inicio. Escribe tu nombre y teléfono. Elige el país y la ciudad. Elige tu profesión o escríbela en «مهنة أخرى» (fontanero, electricista, médico, profesor, conductor, barbero, sastre, programador, agricultor…). Escribe el precio y la descripción. Toca «سجّل الآن».',
