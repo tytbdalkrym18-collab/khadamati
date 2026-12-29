@@ -308,8 +308,9 @@ function publicMessage(message) {
 }
 
 
-function publicDirectoryWorker(worker) {
+function publicDirectoryWorker(worker, options = {}) {
   if (!worker) return null;
+  if (!options.includeUnpaid && workFeeRequired(worker)) return null;
   const profession = String(worker.profession || worker.category || 'مهنة').slice(0, 100);
   const photoHidden = worker.photoHidden === true;
   return {
@@ -410,7 +411,7 @@ async function mutateSharedDocument(mutator) {
 }
 
 async function saveSharedWorker(worker) {
-  const publicWorker = publicDirectoryWorker(worker);
+  const publicWorker = publicDirectoryWorker(worker, { includeUnpaid: true });
   if (!publicWorker) return false;
   return mutateSharedDocument((current) => {
     const key = String(publicWorker.ownerKey || '');
@@ -901,8 +902,9 @@ async function hydrateShopData(force) {
   return { shops, products: shopProducts };
 }
 
-function publicWorkerProfile(worker) {
+function publicWorkerProfile(worker, options = {}) {
   if (!worker) return null;
+  if (!options.includeUnpaid && workFeeRequired(worker)) return null;
   const profession = worker.profession || worker.category || '';
   return {
     id: worker.id,
@@ -929,6 +931,8 @@ function publicWorkerProfile(worker) {
     afterPhotos: safePhotoList(worker.afterPhotos),
     trusted: profileIsTrusted(worker),
     completedCount: Math.max(0, Number(worker.completedCount || 0)),
+    feePaid: !workFeeRequired(worker),
+    aiEnabled: !workFeeRequired(worker),
     createdAt: worker.createdAt || '',
   };
 }
@@ -1473,7 +1477,10 @@ export async function handler(event) {
       if (professionNeedle && !text.includes(professionNeedle)) return false;
       if (parsed.wilaya && String(worker.city || '') !== parsed.wilaya) return false;
       return true;
-    })).map((worker) => ({ ...publicDirectoryWorker(worker), openNow: isOpenAt(worker), trusted: profileIsTrusted(worker) })).sort((a, b) => Number(b.openNow) - Number(a.openNow) || Number(b.rating || 0) - Number(a.rating || 0)).slice(0, 8);
+    })).map((worker) => {
+      const profile = publicDirectoryWorker(worker);
+      return profile ? { ...profile, openNow: isOpenAt(worker), trusted: profileIsTrusted(worker) } : null;
+    }).filter(Boolean).sort((a, b) => Number(b.openNow) - Number(a.openNow) || Number(b.rating || 0) - Number(a.rating || 0)).slice(0, 8);
     const shopMatches = missing.length ? [] : allShops.filter((shop) => {
       if (parsed.wilaya && String(shop.wilaya || '') !== parsed.wilaya) return false;
       return professionNeedle && `${shop.name || ''} ${shop.category || ''} ${shop.description || ''}`.toLowerCase().includes(professionNeedle);
@@ -2229,7 +2236,9 @@ export async function handler(event) {
     const allWorkers = await directoryWorkers();
     const worker = allWorkers.find((item) => String(item.id) === workerDetailMatch[1] && !blockedWorkerIds.has(Number(item.id)));
     if (!worker) return json(404, { ok: false, error: 'worker_not_found' });
-    return json(200, publicWorkerProfile(worker));
+    const profile = publicWorkerProfile(worker);
+    if (!profile) return json(404, { ok: false, error: 'worker_not_found' });
+    return json(200, profile);
   }
 
   if (normalizedPath === '/api/workers' && method === 'GET') {
@@ -2249,11 +2258,10 @@ export async function handler(event) {
       const left = Date.parse(a.createdAt || '') || 0;
       const right = Date.parse(b.createdAt || '') || 0;
       return right - left;
-    }).map((w) => ({
-      ...publicWorkerProfile(w),
-      feePaid: Boolean(w.feePaid),
-      whatsappPhone: '',
-    }));
+    }).map((w) => {
+      const profile = publicWorkerProfile(w);
+      return profile ? { ...profile, feePaid: Boolean(w.feePaid), whatsappPhone: '' } : null;
+    }).filter(Boolean);
     return json(200, list);
   }
 
@@ -2284,7 +2292,7 @@ export async function handler(event) {
       description: String(body.description || '').slice(0, 1200),
       ownerEmail,
       ownerKey: ownerEmail ? simpleHash(ownerEmail) : simpleHash(`${body.name || ''}|${body.city || ''}|${body.whatsappPhone || ''}|${nextId}`),
-      feePaid: false,
+      feePaid: !platformFee.smallFeeEnabled,
       openNow: body.openNow !== false,
       openFrom: safeClock(body.openFrom, '08:00'),
       openTo: safeClock(body.openTo, '20:00'),
@@ -2299,10 +2307,17 @@ export async function handler(event) {
     };
     workers = [next, ...workers];
     await saveSharedWorker(next);
+    const nextFeeRequired = workFeeRequired(next);
     return json(201, {
       ...next,
-      visible: true,
-      aiEnabled: true,
+      visible: !nextFeeRequired,
+      aiEnabled: !nextFeeRequired,
+      feeRequired: nextFeeRequired,
+      smallFeeDzd: nextFeeRequired ? platformFee.smallFeeDzd : 0,
+      paymentMethod: nextFeeRequired ? platformFee.paymentMethod : '',
+      message: nextFeeRequired
+        ? 'ملفك محفوظ، ومخفي حتى تدفع المبلغ الصغير مرة واحدة عند أول دخول. بعد الدفع يبان للزبائن ويشتغل الذكاء الاصطناعي.'
+        : 'راك سجلت وبان ملفك للزبائن، مرحبا بيك. الذكاء الاصطناعي يخدم معاك. الزبائن مجانيون 100%.',
       message: 'راك سجلت وبان ملفك للزبائن، مرحبا بيك. الذكاء الاصطناعي يخدم معاك، وأول ما يطلبك زبون نعلموك هنا. الزبائن مجانيون 100%.',
     });
   }
@@ -2347,7 +2362,7 @@ export async function handler(event) {
     const directory = await directoryWorkers();
     const worker = directory.find((item) => String(item.ownerKey || '') === ownerKey);
     if (!worker) return json(404, { ok: false, error: 'worker_not_found' });
-    return json(200, { ok: true, worker: publicWorkerProfile(worker), ownerKey });
+    return json(200, { ok: true, worker: publicWorkerProfile(worker, { includeUnpaid: true }), ownerKey });
   }
 
   if (normalizedPath === '/api/workers/profile' && (method === 'POST' || method === 'PATCH')) {
@@ -2382,7 +2397,7 @@ export async function handler(event) {
     if (index >= 0) workers[index] = { ...workers[index], ...updated };
     else workers = [updated, ...workers];
     await saveSharedWorker(updated);
-    return json(200, { ok: true, worker: publicWorkerProfile(updated) });
+    return json(200, { ok: true, worker: publicWorkerProfile(updated, { includeUnpaid: true }) });
   }
 
   if (normalizedPath === '/api/workers/delete' && method === 'POST') {
@@ -2523,20 +2538,22 @@ export async function handler(event) {
   }
 
   if (normalizedPath === '/api/platform-fee/status' && method === 'GET') {
-    // Nothing is requested from a professional before a real customer request.
+    // One small fee, once, at the craftsman's first entry. Admin can switch it off.
     return json(200, {
-      entryFree: true,
-      registrationFree: true,
-      paymentOnlyWhenWorkFound: platformFee.smallFeeEnabled,
-      feeRequiredAtRegistration: false,
-      feeRequiredWhenWorkFound: platformFee.smallFeeEnabled,
+      entryFree: !platformFee.smallFeeEnabled,
+      registrationFree: !platformFee.smallFeeEnabled,
+      paymentAtFirstEntry: platformFee.smallFeeEnabled,
+      paymentOnlyWhenWorkFound: false,
+      feeRequiredAtRegistration: platformFee.smallFeeEnabled,
+      feeRequiredAtFirstEntry: platformFee.smallFeeEnabled,
+      feeRequiredWhenWorkFound: false,
       smallFeeEnabled: platformFee.smallFeeEnabled,
       smallFeeDzd: platformFee.smallFeeEnabled ? platformFee.smallFeeDzd : 0,
       paymentMethod: platformFee.paymentMethod,
-      feeRequired: false,
+      feeRequired: platformFee.smallFeeEnabled,
       alreadyHiredThisCraftsman: false,
       mandatoryBeforeService: false,
-      mandatoryBeforeCustomerContact: platformFee.smallFeeEnabled,
+      mandatoryBeforeCustomerContact: false,
       mandatoryAfterService: false,
       updatedAt: platformFee.updatedAt,
     });
@@ -2544,8 +2561,10 @@ export async function handler(event) {
 
   if (normalizedPath === '/api/growth/fee' && method === 'GET') {
     return json(200, {
-      registrationFree: true,
-      paymentOnlyWhenWorkFound: platformFee.smallFeeEnabled,
+      registrationFree: !platformFee.smallFeeEnabled,
+      paymentAtFirstEntry: platformFee.smallFeeEnabled,
+      paymentOnlyWhenWorkFound: false,
+      feeRequiredAtFirstEntry: platformFee.smallFeeEnabled,
       smallFeeDzd: platformFee.smallFeeDzd,
       paymentMethod: platformFee.paymentMethod,
       smallFeeEnabled: platformFee.smallFeeEnabled,
@@ -2563,18 +2582,20 @@ export async function handler(event) {
       releaseWorkerLeadsForAll('not_required');
     }
     return json(200, {
-      entryFree: true,
-      registrationFree: true,
-      paymentOnlyWhenWorkFound: platformFee.smallFeeEnabled,
-      feeRequiredAtRegistration: false,
-      feeRequiredWhenWorkFound: platformFee.smallFeeEnabled,
+      entryFree: !platformFee.smallFeeEnabled,
+      registrationFree: !platformFee.smallFeeEnabled,
+      paymentAtFirstEntry: platformFee.smallFeeEnabled,
+      paymentOnlyWhenWorkFound: false,
+      feeRequiredAtRegistration: platformFee.smallFeeEnabled,
+      feeRequiredAtFirstEntry: platformFee.smallFeeEnabled,
+      feeRequiredWhenWorkFound: false,
       smallFeeEnabled: platformFee.smallFeeEnabled,
       smallFeeDzd: platformFee.smallFeeEnabled ? platformFee.smallFeeDzd : 0,
       paymentMethod: platformFee.paymentMethod,
-      feeRequired: false,
+      feeRequired: platformFee.smallFeeEnabled,
       alreadyHiredThisCraftsman: false,
       mandatoryBeforeService: false,
-      mandatoryBeforeCustomerContact: platformFee.smallFeeEnabled,
+      mandatoryBeforeCustomerContact: false,
       mandatoryAfterService: false,
       updatedAt: platformFee.updatedAt,
     });
@@ -2918,9 +2939,9 @@ export async function handler(event) {
     };
     if (isAdrarOutsideAlgeria(profile.city, profile.countryCode)) return json(400, { error: 'أدرار متاحة داخل الجزائر فقط.' });
     craftProfiles.push(profile);
-    // Profiles are visible immediately. The small fee belongs only to a real
-    // customer request and is never shown at registration or on the profile.
-    const paid = false;
+    // Admin toggle: when enabled, one small entry fee is required once before
+    // the profile becomes visible and before craftsman AI is enabled.
+    const paid = !platformFee.smallFeeEnabled;
     if (profile.ownerEmail) craftsmanFees.set(profile.ownerEmail, { paid, paidAt: null });
     const existingDirectory = await directoryWorkers();
     const existingIds = new Set(existingDirectory.map((item) => Number(item.id)).filter((value) => Number.isFinite(value)));
@@ -2971,26 +2992,33 @@ export async function handler(event) {
       });
     }
     await saveSharedWorker(created);
+    const createdFeeRequired = workFeeRequired(created);
     return json(201, {
       ok: true, worker: created, feePaid: Boolean(created.feePaid),
-      feeRequired: false,
-      visible: true,
-      aiEnabled: true,
-      smallFeeDzd: 0,
-      paymentMethod: '',
-      message: 'راك سجلت وبان ملفك للزبائن، مرحبا بيك. الذكاء الاصطناعي يخدم معاك، وأول ما يطلبك زبون نعلموك هنا. الزبائن مجانيون 100%.',
+      feeRequired: createdFeeRequired,
+      visible: !createdFeeRequired,
+      aiEnabled: !createdFeeRequired,
+      smallFeeDzd: createdFeeRequired ? platformFee.smallFeeDzd : 0,
+      paymentMethod: createdFeeRequired ? platformFee.paymentMethod : '',
+      message: createdFeeRequired
+        ? 'ملفك محفوظ، ومخفي حتى تدفع المبلغ الصغير مرة واحدة عند أول دخول. بعد الدفع يبان للزبائن ويشتغل الذكاء الاصطناعي.'
+        : 'راك سجلت وبان ملفك للزبائن، مرحبا بيك. الذكاء الاصطناعي يخدم معاك. الزبائن مجانيون 100%.',
     });
   }
 
   if (normalizedPath === '/api/craftsman/fee-status' && method === 'GET') {
     const email = String(query.email || '').toLowerCase();
-    const rec = craftsmanFees.get(email);
+    const directory = await directoryWorkers();
+    const worker = directory.find((item) => email && String(item.ownerEmail || '').toLowerCase() === email) || null;
+    const required = worker ? workFeeRequired(worker) : platformFee.smallFeeEnabled;
     return json(200, {
-      required: false,
-      smallFeeEnabled: false,
-      smallFeeDzd: 0,
+      required,
+      smallFeeEnabled: platformFee.smallFeeEnabled,
+      smallFeeDzd: required ? platformFee.smallFeeDzd : 0,
       paymentMethod: platformFee.paymentMethod,
-      paid: true,
+      paid: !required,
+      workerVisible: Boolean(worker) && !required,
+      aiEnabled: Boolean(worker) && !required,
     });
   }
 
@@ -3368,7 +3396,7 @@ export async function handler(event) {
     return json(200, {
       ok: true,
       paid: true,
-      worker: publicWorkerProfile(paidWorker),
+      worker: { ...publicWorkerProfile(paidWorker), feePaid: true, aiEnabled: true },
       voiceMessageDarija: 'تم تأكيد الدفع. معلومات الزبون ولّت ظاهرة ليك، والملف يبقى ظاهر للزبائن. مرحبا بيك.',
     });
   }
@@ -3524,7 +3552,7 @@ APP_HELP.pt.registerCustomer = 'Para se registrar como cliente: 1) Toque em «ح
 
 // Exact in-app answers: the labels below match the real buttons and fields.
 Object.assign(APP_HELP.ar, {
-  register: 'باش تسجّل كحرفي: ١) اضغط «حسابي» في الشريط السفلي، ولا زر «سجّل كمهني» في الرئيسية أو صفحة الخدمات. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب»، واكتب اسمك الكامل، بريدك الإلكتروني، وكلمة مرور. ٣) بعد الدخول اختار «حساب حرفي» أو «التسجيل كحرفي»، وانزل لقسم «ملفي المهني». ٤) اكتب الاسم الكامل ورقم الهاتف، واختار الدولة (الجزائر أو غيرها) والمدينة/المنطقة (أدرار داخل الجزائر فقط). ٥) اختار المهنة/الخدمة (سبّاك، كهربائي، تكييف، حلاق...)، واكتب السعر الابتدائي بالدينار ورقم واتساب. ٦) اكتب تعريفاً قصيراً، وزيد صورة إذا كان زر الصورة متاح (اختياري). ٧) وافق على الشروط واضغط «تسجيل خدمتي». ملفك يبان مباشرة للزبائن، والذكاء الاصطناعي يخدم معاك. ٨) أول ما يجيك طلب مطابق، نعلموك هنا؛ واسم الزبون ورقمه يبقاو مخفيين حتى تأكيد المسؤول. الزبون مجاني ١٠٠٪.',
+  register: 'باش تسجّل كحرفي: ١) اضغط «حسابي» في الشريط السفلي، ولا زر «سجّل كمهني» في الرئيسية أو صفحة الخدمات. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب»، واكتب اسمك الكامل، بريدك الإلكتروني، وكلمة مرور. ٣) بعد الدخول اختار «حساب حرفي» أو «التسجيل كحرفي»، وانزل لقسم «ملفي المهني». ٤) اكتب الاسم الكامل ورقم الهاتف، واختار الدولة (الجزائر أو غيرها) والمدينة/المنطقة (أدرار داخل الجزائر فقط). ٥) اختار المهنة/الخدمة (سبّاك، كهربائي، تكييف، حلاق...)، واكتب السعر الابتدائي بالدينار ورقم واتساب. ٦) اكتب تعريفاً قصيراً، وزيد صورة إذا كان زر الصورة متاح (اختياري). ٧) وافق على الشروط واضغط «تسجيل خدمتي». إذا فعّل المسؤول مبلغ الدخول، تدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول؛ قبل الدفع يبقى ملفك مخفياً والذكاء الاصطناعي متوقف. إذا المبلغ موقوف، ملفك يبان مباشرة. ٨) بعد الدفع يبان ملفك للزبائن، والذكاء الاصطناعي يخدم معاك. ٩) أول ما يجيك طلب مطابق، نعلموك هنا؛ واسم الزبون ورقمه يبقاو مخفيين حتى تأكيد المسؤول. الزبون مجاني ١٠٠٪.',
   registerAgain: 'نكمل من نفس النقطة: افتح «حسابي» ← «ملفي المهني»، وكمّل الاسم، نوع الخدمة، المدينة، السعر، ورقم واتساب، ثم «تسجيل خدمتي». أي خطوة حبستك؟ قوليها ونركز عليها.',
   booking: 'باش تحجز: إذا ما كنتش مسجّل، اضغط «حسابي» ← «تسجيل الدخول» أو «إنشاء حساب» (مجاني للزبائن). من بعد افتح «الحرفيين» من الشريط السفلي، اختار الخدمة والمدينة، اضغط «احجز الآن» على بطاقة الحرفي، اكتب الاسم الكامل، رقم الهاتف، العنوان، التاريخ والوقت، وزيد ملاحظات إذا حبيت، ثم اضغط «تأكيد الحجز». الحجز مجاني للزبون 100%.',
   account: 'افتح «حسابي» من الشريط السفلي: فيه تسجيل الدخول، إنشاء حساب، ملفي المهني (للحرفي)، حجوزاتي، تغيير الخلفية، واللغة. أي واحد تحب نعاونك فيه؟',
@@ -4115,7 +4143,7 @@ const EXACT_FOUND_WORK = {
 };
 const EXACT_REGISTER_RE = /(نسجل|نسجّل|تسجيل|سجّل|سجل|إنشاء حساب|انشاء حساب|حساب جديد|نولي حريف|نولي حرفي|ولّي حريف|نصبح حريف|حريف جديد|register|signup|sign up|inscription|inscrire|kayıt|kayit|registr|devenir artisan|compte artisan|hacerme artesano|registrarme como artesano|handwerker werden|werde ich handwerker|werde handwerker|als handwerker|diventare artigiano|divento artigiano|iscrivermi|tornar-me profissional|usta olmak|usta olurum|kaydol)/i;
 const REGISTRATION_STEPS = {
-  ar: 'باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة، وأدرار داخل الجزائر فقط. ٤) اختار مهنتك أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن». ملفك يبان مباشرة للزبائن، والذكاء الاصطناعي يخدم معاك؛ الزبون مجاني. أول ما يجيك طلب مطابق نعلموك هنا.',
+  ar: 'باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة، وأدرار داخل الجزائر فقط. ٤) اختار مهنتك أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن». إذا فعّل المسؤول مبلغ الدخول، تدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول؛ قبل الدفع يبقى ملفك مخفياً والذكاء الاصطناعي متوقف. إذا المبلغ موقوف، ملفك يبان مباشرة. بعد الدفع يبان للزبائن، والذكاء الاصطناعي يخدم معاك؛ الزبون مجاني. أول ما يجيك طلب مطابق نعلموك هنا.',
   fr: 'Inscription gratuite : appuyez sur «تسجيل كمهني» en haut de l’accueil. Écrivez votre nom et numéro de téléphone. Choisissez le pays et la ville. Choisissez votre métier ou écrivez-le dans «مهنة أخرى» (plombier, électricien, médecin, professeur, chauffeur, coiffeur, couturier, développeur, agriculteur…). Écrivez le prix et la description. Appuyez sur «سجّل الآن».',
   en: 'Free registration: tap «تسجيل كمهني» at the top of the home page. Enter your name and phone number. Choose your country and city. Choose your profession or type it in «مهنة أخرى» (plumber, electrician, doctor, teacher, driver, barber, tailor, developer, farmer…). Enter your price and description. Tap «سجّل الآن».',
   es: 'Registro gratis: toca «تسجيل كمهني» arriba en la página de inicio. Escribe tu nombre y teléfono. Elige el país y la ciudad. Elige tu profesión o escríbela en «مهنة أخرى» (fontanero, electricista, médico, profesor, conductor, barbero, sastre, programador, agricultor…). Escribe el precio y la descripción. Toca «سجّل الآن».',

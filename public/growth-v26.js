@@ -4,9 +4,13 @@
 (function () {
   "use strict";
 
-  const FREE_MESSAGE = "راك سجلت وبان ملفك للزبائن، مرحبا بيك. أول ما يطلبك زبون نعلموك هنا.";
   const FOUND_MESSAGE = "لقينا لك زبون، خلص مبلغ صغير باش نبعثولك اسمو ورقمو.";
   const REGISTERED_AI_MESSAGE = "راك سجلت وبان ملفك للزبائن، مرحبا بيك. أول ما يطلبك زبون نعلموك هنا.";
+  function entryMessage() {
+    const fee = state.fee || {};
+    if (fee.smallFeeEnabled) return "سجّل ملفك مجاناً. بعد التسجيل تدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول؛ قبل الدفع يبقى ملفك مخفياً والذكاء الاصطناعي متوقف. الزبائن مجانيون ١٠٠٪.";
+    return "التسجيل مجاني وملفك يبان مباشرة للزبائن، والذكاء الاصطناعي يخدم معاك. الزبائن مجانيون ١٠٠٪.";
+  }
   const PRO_KEY = "khadamati.proWorker.v1";
   const PRO_EMAIL_KEY = "khadamati.proEmail.v1";
   const PROS = ["سباك", "كهربائي", "طبيب", "أستاذ", "سائق", "حلاق", "خياط", "مبرمج", "فلاح", "نجار", "ميكانيكي", "تكييف", "نقاش", "بناء", "طباخ", "مصور", "مترجم", "محاسب", "أخرى / مهنة أخرى"];
@@ -222,14 +226,19 @@
   function openPro() {
     ensureMeta().then(function () {
       const saved = readSavedWorker();
-      if (saved) {
+      if (saved && (saved.feePaid !== false || !(state.fee && state.fee.smallFeeEnabled))) {
         state.worker = saved;
         showProDashboard(saved, false);
         return;
       }
+      if (saved) {
+        state.worker = saved;
+        showProPayment({ worker: saved, feeRequired: true, feePaid: false, smallFeeDzd: state.fee && state.fee.smallFeeDzd, paymentMethod: state.fee && state.fee.paymentMethod });
+        return;
+      }
       const country = currentCountry();
-      shell("تسجيل كمهني", "أي مهنة، أي مدينة، وأي دولة — ملفك يبان للزبائن مباشرة", '' +
-        '<div class="kh-growth-note">' + esc(FREE_MESSAGE) + '</div>' +
+      shell("تسجيل كمهني", "أي مهنة، أي مدينة، وأي دولة — ملفك يبان بعد استكمال الدخول", '' +
+        '<div class="kh-growth-note">' + esc(entryMessage()) + '</div>' +
         '<form class="kh-growth-form" id="kh-pro-form" style="margin-top:12px">' +
         '<div class="kh-growth-grid">' +
         '<label class="kh-growth-field"><span>الاسم الكامل *</span><input name="name" required autocomplete="name" placeholder="مثال: محمد بن علي"></label>' +
@@ -329,10 +338,16 @@
       state.worker = result.worker;
       state.jobs = [];
       if (window.Khadamati && window.Khadamati.setCountry) await window.Khadamati.setCountry(countryCode);
-      persistReactWorker(result.worker, countryCode, profession === "أخرى / مهنة أخرى" ? other : profession, email);
-      if (window.Khadamati && window.Khadamati.refreshWorkers) await window.Khadamati.refreshWorkers();
+      if (!result.feeRequired || result.feePaid) {
+        persistReactWorker(result.worker, countryCode, profession === "أخرى / مهنة أخرى" ? other : profession, email);
+        if (window.Khadamati && window.Khadamati.refreshWorkers) await window.Khadamati.refreshWorkers();
+      }
       try { window.dispatchEvent(new CustomEvent("khadamati:workers-updated", { detail: { worker: result.worker } })); } catch (_error) { /* older browsers */ }
       try { window.dispatchEvent(new Event("focus")); } catch (_error) { /* focus refresh is optional */ }
+      if (result.feeRequired && !result.feePaid) {
+        showProPayment(result);
+        return;
+      }
       showProDashboard(result.worker, true);
       window.setTimeout(function () {
         try {
@@ -350,6 +365,40 @@
       '<p style="margin-top:10px">إذا كنت صاحب الملف، تواصل مع مسؤول خدماتي من صفحة «حسابي» ولا من «نظام الحماية». ما تشاركش كلمة المرور مع أي شخص.</p>' +
       '<button type="button" class="kh-growth-btn soft block" data-kh-close>حسناً</button>');
   }
+  function showProPayment(result) {
+    const worker = result.worker || {};
+    const amount = Number(result.smallFeeDzd || (state.fee && state.fee.smallFeeDzd) || 100);
+    const method = String(result.paymentMethod || (state.fee && state.fee.paymentMethod) || "BaridiMob / CCP");
+    shell("مبلغ صغير عند أول دخول", "ملفك محفوظ، ويبان بعد تأكيد الدفع", '' +
+      '<div class="kh-growth-warn">' + esc(result.message || "ملفك مخفي حتى تدفع المبلغ الصغير مرة واحدة.") + '</div>' +
+      '<div class="kh-growth-grid" style="margin-top:10px"><label class="kh-growth-field"><span>المبلغ</span><input value="' + esc(amount) + ' دج" readonly></label><label class="kh-growth-field"><span>طريقة الدفع</span><input value="' + esc(method) + '" readonly></label></div>' +
+      '<label class="kh-growth-field" style="margin-top:8px"><span>رقم / مرجع الدفع *</span><input id="kh-worker-pay-ref" maxlength="120" placeholder="اكتب رقم العملية أو مرجع الدفع"></label>' +
+      '<button type="button" class="kh-growth-btn green block" id="kh-worker-pay">أكدت الدفع وافتح ملفي</button>' +
+      '<p style="margin-top:8px">هذا المبلغ مرة واحدة فقط عند أول دخول. الزبائن مجانيون ١٠٠٪.</p>');
+    const button = document.getElementById("kh-worker-pay");
+    const input = document.getElementById("kh-worker-pay-ref");
+    if (!button || !input) return;
+    button.addEventListener("click", async function () {
+      const paymentRef = String(input.value || "").trim();
+      if (paymentRef.length < 3) { toast("اكتب رقم أو مرجع الدفع."); input.focus(); return; }
+      button.disabled = true; button.textContent = "جاري التأكيد...";
+      try {
+        const paid = await api("/api/workers/activate-payment", { method: "POST", body: { email: savedEmail(), ownerKey: worker.ownerKey || "", paymentRef: paymentRef } });
+        const paidWorker = paid.worker || Object.assign({}, worker, { feePaid: true });
+        localStorage.setItem(PRO_KEY, JSON.stringify(paidWorker));
+        state.worker = paidWorker;
+        persistReactWorker(paidWorker, paidWorker.countryCode || "DZ", paidWorker.profession || paidWorker.category || "مهنة", savedEmail());
+        if (window.Khadamati && window.Khadamati.refreshWorkers) await window.Khadamati.refreshWorkers();
+        try { window.dispatchEvent(new CustomEvent("khadamati:workers-updated", { detail: { worker: paidWorker } })); } catch (_error) { /* older browsers */ }
+        showProDashboard(paidWorker, true);
+        try { if (window.Khadamati && typeof window.Khadamati.speak === "function") window.Khadamati.speak("تم تأكيد الدفع. ملفك ولّى ظاهر للزبائن، والذكاء الاصطناعي يخدم معاك.", "ar", true); } catch (_error) { /* speech optional */ }
+      } catch (error) {
+        button.disabled = false; button.textContent = "أكدت الدفع وافتح ملفي";
+        toast(error.message || "تعذّر تأكيد الدفع. عاود المحاولة.");
+      }
+    });
+  }
+
   function showProDashboard(worker, justRegistered) {
     const title = justRegistered ? "راك سجلت بنجاح ✅" : "ملفي المهني";
     const photo = String(worker.photoUrl || "").trim();
@@ -358,7 +407,7 @@
     const avatar = '<img src="' + esc(photoSrc) + '" alt="' + esc(worker.name || "مهني") + '" style="width:58px;height:58px;border-radius:16px;object-fit:cover;flex:0 0 58px;border:2px solid #fff;box-shadow:0 4px 12px rgba(15,23,42,.14)">';
     const body = '' +
       (justRegistered ? '<div class="kh-growth-success" style="display:flex;gap:12px;align-items:flex-start"><span>✅</span><div><strong>ملفك جاهز وبان مباشرة</strong><p style="margin-top:4px">' + esc(REGISTERED_AI_MESSAGE) + '</p></div></div>' : '') +
-      (justRegistered ? '' : '<div class="kh-growth-note" style="margin-top:10px">' + esc(FREE_MESSAGE) + '</div>') +
+      (justRegistered ? '' : '<div class="kh-growth-note" style="margin-top:10px">' + esc(entryMessage()) + '</div>') +
       '<div class="kh-growth-profile" style="margin-top:10px;display:flex;gap:12px;align-items:center;text-align:start">' + avatar + '<div style="min-width:0;display:flex;flex-direction:column;gap:3px"><b>' + esc(worker.name || "مهني") + '</b><small>' + esc(worker.profession || worker.category || "مهنة") + ' · ' + esc(worker.city || "") + ' · ' + esc(countryLabel(worker.countryCode)) + '</small><small>هاتف: ' + esc(worker.whatsappPhone || worker.phone || "") + ' · السعر: ' + esc(worker.priceDzd || 0) + ' دج</small><small>' + esc(worker.description || "ما كاينش وصف إضافي.") + '</small></div></div>' +
       '<div class="kh-growth-photo-edit">' +
       '<input type="file" accept="image/*" data-kh-new-photo hidden>' +
@@ -656,10 +705,10 @@
   function stripCopy() {
     const code = String(document.documentElement.lang || "ar").slice(0, 2);
     return {
-      ar: { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مفتوح • ملفك يبان للزبائن • الزبائن مجانيون", proSub: "أي مهنة، أي مدينة", sellerSub: "حانوت وسلع", customerSub: "تسوّق واطلب", emergencySub: "اتصال مباشر" },
-      fr: { pro: "Inscription pro", seller: "Inscription commerçant", customer: "Inscription client", emergency: "Urgences", note: "Inscription ouverte • votre profil est visible • clients gratuits", proSub: "Tout métier", sellerSub: "Boutique", customerSub: "Acheter", emergencySub: "Appel direct" },
-      en: { pro: "Register as a pro", seller: "Register as a seller", customer: "Register as a customer", emergency: "Emergency", note: "Registration open • your profile is visible • customers free", proSub: "Any profession", sellerSub: "Shop", customerSub: "Shop & order", emergencySub: "Tap to call" }
-    }[code] || { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مفتوح • ملفك يبان للزبائن • أول ما يطلبك زبون نعلموك", proSub: "أي مهنة، أي مدينة", sellerSub: "حانوت وسلع", customerSub: "تسوّق واطلب", emergencySub: "اتصال مباشر" };
+      ar: { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مفتوح • الزبائن مجانيون • مبلغ صغير مرة واحدة عند أول دخول إذا فعّله المسؤول", proSub: "أي مهنة، أي مدينة", sellerSub: "حانوت وسلع", customerSub: "تسوّق واطلب", emergencySub: "اتصال مباشر" },
+      fr: { pro: "Inscription pro", seller: "Inscription commerçant", customer: "Inscription client", emergency: "Urgences", note: "Inscription ouverte • clients gratuits • petit paiement unique à la première entrée si activé", proSub: "Tout métier", sellerSub: "Boutique", customerSub: "Acheter", emergencySub: "Appel direct" },
+      en: { pro: "Register as a pro", seller: "Register as a seller", customer: "Register as a customer", emergency: "Emergency", note: "Registration open • customers free • one small fee at first entry if enabled", proSub: "Any profession", sellerSub: "Shop", customerSub: "Shop & order", emergencySub: "Tap to call" }
+    }[code] || { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مفتوح • الزبائن مجانيون • أول ما يطلبك زبون نعلموك", proSub: "أي مهنة، أي مدينة", sellerSub: "حانوت وسلع", customerSub: "تسوّق واطلب", emergencySub: "اتصال مباشر" };
   }
   function injectProfileProCta() {
     if (location.pathname !== "/profile") return;
@@ -672,7 +721,7 @@
     button.textContent = "سجّل كمهني الآن";
     const help = document.createElement("p");
     help.className = "mt-2 text-xs text-[#64748B]";
-    help.textContent = "بدون حساب: اكتب اسمك ومهنتك، وملفك يبان للزبائن مباشرة. الزبائن مجانيون.";
+    help.textContent = "اكتب اسمك ومهنتك. إذا فعّل المسؤول مبلغ الدخول، ادفع مبلغاً صغيراً مرة واحدة عند أول دخول؛ قبل الدفع يبقى ملفك مخفياً. الزبائن مجانيون.";
     const actions = panel.querySelector(".mt-4");
     panel.insertBefore(help, actions || null);
     panel.insertBefore(button, help);
