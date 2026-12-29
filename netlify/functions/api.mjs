@@ -29,7 +29,7 @@ const DEFAULT_WORKERS = [];
 // Only public profile fields are stored; phone/email are never written there.
 const SHARED_STORE_API = 'https://api.npoint.io/7bda64fc71e4483a2b7f';
 const SHARED_STORE_EDIT = 'https://www.npoint.io/documents/7bda64fc71e4483a2b7f';
-let sharedStoreCache = { at: 0, workers: [] };
+let sharedStoreCache = { at: 0, workers: [], shops: [], products: [], raw: "" };
 let sharedWriteChain = Promise.resolve();
 
 function isAdrarOutsideAlgeria(city, countryCode) {
@@ -72,12 +72,11 @@ function publicDirectoryWorker(worker) {
     ownerKey: String(worker.ownerKey || '').slice(0, 80),
     feePaid: worker.feePaid === true,
     createdAt: worker.createdAt || new Date().toISOString(),
-    // No phone, WhatsApp or email in the shared public document.
   };
 }
 
-async function readSharedWorkers(force) {
-  if (!force && Date.now() - sharedStoreCache.at < 15000) return sharedStoreCache.workers;
+async function readSharedDocument(force) {
+  if (!force && Date.now() - sharedStoreCache.at < 15000 && sharedStoreCache.raw) return sharedStoreCache;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       const response = await fetch(`${SHARED_STORE_API}?ts=${Date.now()}-${attempt}`, {
@@ -86,70 +85,157 @@ async function readSharedWorkers(force) {
         signal: AbortSignal.timeout(8000),
       });
       if (!response.ok) throw new Error(`shared store ${response.status}`);
-      const data = await response.json();
-      const list = Array.isArray(data && data.workers) ? data.workers.map(publicDirectoryWorker).filter(Boolean) : [];
-      sharedStoreCache = { at: Date.now(), workers: list };
-      return list;
+      const raw = await response.text();
+      const data = raw ? JSON.parse(raw) : {};
+      const workers = Array.isArray(data && data.workers) ? data.workers.map(publicDirectoryWorker).filter(Boolean) : [];
+      const shops = Array.isArray(data && data.shops) ? data.shops.filter((item) => item && item.id) : [];
+      const products = Array.isArray(data && data.products) ? data.products.filter((item) => item && item.id && item.shopId) : [];
+      sharedStoreCache = { at: Date.now(), raw, workers, shops, products };
+      return sharedStoreCache;
     } catch (error) {
       if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 350));
-      else console.warn('shared worker read failed', error && error.message);
+      else console.warn('shared store read failed', error && error.message);
     }
   }
-  return Date.now() - sharedStoreCache.at < 60000 ? sharedStoreCache.workers || [] : [];
+  return sharedStoreCache;
+}
+
+async function readSharedWorkers(force) {
+  return (await readSharedDocument(force)).workers;
+}
+
+async function mutateSharedDocument(mutator) {
+  sharedWriteChain = sharedWriteChain.then(async () => {
+    const current = await readSharedDocument(true);
+    const next = mutator(current) || current;
+    const document = {
+      version: 1,
+      workers: Array.isArray(next.workers) ? next.workers : [],
+      shops: Array.isArray(next.shops) ? next.shops : [],
+      products: Array.isArray(next.products) ? next.products : [],
+    };
+    const original = sharedStoreCache.raw || JSON.stringify({ version: 1, workers: current.workers, shops: current.shops, products: current.products });
+    const contents = JSON.stringify(document);
+    if (contents === original) return true;
+    const response = await fetch(SHARED_STORE_EDIT, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', 'user-agent': 'Khadamati/1.0' },
+      body: JSON.stringify({ contents, originalContents: original }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) throw new Error(`shared store write ${response.status}`);
+    sharedStoreCache = { at: Date.now(), raw: contents, workers: document.workers, shops: document.shops, products: document.products };
+    return true;
+  }).catch((error) => {
+    console.warn('shared store write failed', error && error.message);
+    return false;
+  });
+  return sharedWriteChain;
 }
 
 async function saveSharedWorker(worker) {
   const publicWorker = publicDirectoryWorker(worker);
   if (!publicWorker) return false;
-  sharedWriteChain = sharedWriteChain.then(async () => {
-    const current = await readSharedWorkers(true);
+  return mutateSharedDocument((current) => {
     const key = String(publicWorker.ownerKey || '');
     const next = [
       publicWorker,
-      ...current.filter((item) => String(item.id) !== String(publicWorker.id)
+      ...current.workers.filter((item) => String(item.id) !== String(publicWorker.id)
         && (!key || String(item.ownerKey || '') !== key)),
     ].slice(0, 250);
-    const original = JSON.stringify({ version: 1, workers: current });
-    const contents = JSON.stringify({ version: 1, workers: next });
-    const response = await fetch(SHARED_STORE_EDIT, {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json', 'user-agent': 'Khadamati/1.0' },
-      body: JSON.stringify({ contents, originalContents: original }),
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!response.ok) throw new Error(`shared store write ${response.status}`);
-    sharedStoreCache = { at: Date.now(), workers: next };
-    return true;
-  }).catch((error) => {
-    console.warn('shared worker write failed', error && error.message);
-    return false;
+    return { ...current, workers: next };
   });
-  return sharedWriteChain;
 }
 
 async function removeSharedWorker(id, ownerKey) {
-  sharedWriteChain = sharedWriteChain.then(async () => {
-    const current = await readSharedWorkers(true);
-    const next = current.filter((item) => String(item.id) !== String(id)
+  return mutateSharedDocument((current) => {
+    const next = current.workers.filter((item) => String(item.id) !== String(id)
       && (!ownerKey || String(item.ownerKey || '') !== String(ownerKey)));
-    if (next.length === current.length) return true;
-    const response = await fetch(SHARED_STORE_EDIT, {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json', 'user-agent': 'Khadamati/1.0' },
-      body: JSON.stringify({
-        contents: JSON.stringify({ version: 1, workers: next }),
-        originalContents: JSON.stringify({ version: 1, workers: current }),
-      }),
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!response.ok) throw new Error(`shared store delete ${response.status}`);
-    sharedStoreCache = { at: Date.now(), workers: next };
-    return true;
-  }).catch((error) => {
-    console.warn('shared worker delete failed', error && error.message);
-    return false;
+    if (next.length === current.workers.length) return current;
+    return { ...current, workers: next };
   });
-  return sharedWriteChain;
+}
+
+function sharedShopRecord(shop) {
+  if (!shop || !shop.id) return null;
+  return {
+    id: String(shop.id).slice(0, 100),
+    name: String(shop.name || '').slice(0, 100),
+    photo: String(shop.photo || shop.logo || '').slice(0, 900000),
+    logo: String(shop.logo || shop.photo || '').slice(0, 900000),
+    category: String(shop.category || 'أخرى').slice(0, 80),
+    wilaya: String(shop.wilaya || '').slice(0, 80),
+    commune: String(shop.commune || '').slice(0, 80),
+    description: String(shop.description || '').slice(0, 1200),
+    rating: Math.max(0, Math.min(5, Number(shop.rating || 5))),
+    reviewCount: Math.max(0, Number(shop.reviewCount || 0)),
+    ownerTokenHash: String(shop.ownerTokenHash || '').slice(0, 80),
+    createdAt: shop.createdAt || new Date().toISOString(),
+  };
+}
+
+function sharedProductRecord(product) {
+  if (!product || !product.id || !product.shopId) return null;
+  const images = Array.isArray(product.images)
+    ? product.images.map((item) => String(item || '').slice(0, 900000)).filter(Boolean).slice(0, 8)
+    : [];
+  const image = String(product.image || images[0] || '').slice(0, 900000);
+  return {
+    id: String(product.id).slice(0, 100),
+    shopId: String(product.shopId).slice(0, 100),
+    name: String(product.name || '').slice(0, 120),
+    price: Math.max(0, Number(product.price || 0)),
+    oldPrice: product.oldPrice ? Math.max(0, Number(product.oldPrice)) : null,
+    description: String(product.description || '').slice(0, 1200),
+    category: String(product.category || 'أخرى').slice(0, 80),
+    quantity: Math.max(0, Number(product.quantity ?? 1)),
+    soldOut: Boolean(product.soldOut),
+    image,
+    images: images.length ? images : (image ? [image] : []),
+    emoji: String(product.emoji || '').slice(0, 20),
+    createdAt: product.createdAt || new Date().toISOString(),
+  };
+}
+
+async function readSharedShops(force) {
+  return (await readSharedDocument(force)).shops;
+}
+
+async function readSharedProducts(force) {
+  return (await readSharedDocument(force)).products;
+}
+
+async function saveSharedShop(shop) {
+  const record = sharedShopRecord(shop);
+  if (!record) return false;
+  return mutateSharedDocument((current) => ({
+    ...current,
+    shops: [record, ...current.shops.filter((item) => String(item.id) !== String(record.id))],
+  }));
+}
+
+async function deleteSharedShop(id) {
+  return mutateSharedDocument((current) => ({
+    ...current,
+    shops: current.shops.filter((item) => String(item.id) !== String(id)),
+    products: current.products.filter((item) => String(item.shopId) !== String(id)),
+  }));
+}
+
+async function saveSharedProduct(product) {
+  const record = sharedProductRecord(product);
+  if (!record) return false;
+  return mutateSharedDocument((current) => ({
+    ...current,
+    products: [record, ...current.products.filter((item) => String(item.id) !== String(record.id))],
+  }));
+}
+
+async function deleteSharedProduct(id) {
+  return mutateSharedDocument((current) => ({
+    ...current,
+    products: current.products.filter((item) => String(item.id) !== String(id)),
+  }));
 }
 
 async function directoryWorkers() {
@@ -378,8 +464,37 @@ function hasValidAdminToken(event) {
 }
 
 function publicShop(shop) {
-  const { ownerTokenHash, ...rest } = shop;
+  const { ownerTokenHash, phone, whatsapp, ...rest } = shop || {};
   return { ...rest, productCount: shopProducts.filter((p) => p.shopId === shop.id).length };
+}
+
+async function hydrateShopData(force) {
+  const [sharedShops, sharedProducts] = await Promise.all([
+    readSharedShops(force).catch(() => []),
+    readSharedProducts(force).catch(() => []),
+  ]);
+  const mergedShops = [];
+  const seenShops = new Set();
+  const localShops = new Map(shops.map((item) => [String(item.id), item]));
+  for (const remote of [...sharedShops, ...shops]) {
+    const id = String(remote && remote.id || '');
+    if (!id || seenShops.has(id)) continue;
+    const local = localShops.get(id) || {};
+    mergedShops.push({ ...local, ...remote, phone: local.phone || '', whatsapp: local.whatsapp || '' });
+    seenShops.add(id);
+  }
+  const mergedProducts = [];
+  const seenProducts = new Set();
+  const localProducts = new Map(shopProducts.map((item) => [String(item.id), item]));
+  for (const remote of [...sharedProducts, ...shopProducts]) {
+    const id = String(remote && remote.id || '');
+    if (!id || seenProducts.has(id)) continue;
+    mergedProducts.push({ ...(localProducts.get(id) || {}), ...remote });
+    seenProducts.add(id);
+  }
+  shops = mergedShops.sort((a, b) => (Date.parse(b.createdAt || '') || 0) - (Date.parse(a.createdAt || '') || 0));
+  shopProducts = mergedProducts;
+  return { shops, products: shopProducts };
 }
 
 function publicWorkerProfile(worker) {
@@ -459,7 +574,10 @@ function shopProductPayload(body) {
     category: String(body.category || 'أخرى').trim().slice(0, 80),
     quantity: Math.max(0, Number(body.quantity ?? 1)),
     soldOut: Boolean(body.soldOut),
-    image: String(body.image || '').slice(0, 900000),
+    image: String(body.image || (Array.isArray(body.images) ? body.images[0] : '') || '').slice(0, 900000),
+    images: Array.isArray(body.images)
+      ? body.images.map((item) => String(item || '').slice(0, 900000)).filter(Boolean).slice(0, 8)
+      : [],
   };
 }
 
@@ -980,40 +1098,49 @@ export async function handler(event) {
 
   // --- Shops / الحوانيت -----------------------------------------------------
   if (normalizedPath === '/api/shops' && method === 'GET') {
+    await hydrateShopData(false);
     const q = String(query.q || '').trim().toLowerCase();
     const category = String(query.category || '').trim();
     const list = shops.map(publicShop).filter((shop) => {
       const products = shopProducts.filter((p) => p.shopId === shop.id);
-      const matchesCategory = !category || products.some((p) => p.category === category);
-      const haystack = `${shop.name} ${shop.wilaya} ${shop.commune} ${shop.description} ${products.map((p) => `${p.name} ${p.category}`).join(' ')}`.toLowerCase();
+      const matchesCategory = !category || shop.category === category || products.some((p) => p.category === category);
+      const haystack = `${shop.name} ${shop.category || ''} ${shop.wilaya} ${shop.commune} ${shop.description} ${products.map((p) => `${p.name} ${p.category}`).join(' ')}`.toLowerCase();
       return matchesCategory && (!q || haystack.includes(q));
-    });
+    }).sort((a, b) => (Date.parse(b.createdAt || '') || 0) - (Date.parse(a.createdAt || '') || 0));
     return json(200, { shops: list, totalCount: list.length });
   }
 
   if (normalizedPath === '/api/shops' && method === 'POST') {
+    await hydrateShopData(false);
     const token = String(body.sellerToken || randomBytes(18).toString('hex')).trim();
     const name = String(body.name || '').trim().slice(0, 100);
     if (!name) return json(400, { ok: false, error: 'shop_name_required' });
     const requestedId = String(body.id || '').trim();
     if (requestedId && shops.some((item) => item.id === requestedId)) return json(409, { ok: false, error: 'shop_exists' });
+    const photo = String(body.photo || body.logo || '').slice(0, 900000);
     const shop = {
       id: requestedId || `shop-${Date.now()}-${shopSeq++}`,
       name,
-      logo: String(body.logo || '').slice(0, 700000),
+      photo,
+      logo: photo,
+      category: String(body.category || 'أخرى').trim().slice(0, 80),
       wilaya: String(body.wilaya || '').trim().slice(0, 80),
       commune: String(body.commune || '').trim().slice(0, 80),
       phone: String(body.phone || '').trim().slice(0, 40),
       whatsapp: String(body.whatsapp || body.phone || '').trim().slice(0, 40),
       description: String(body.description || '').trim().slice(0, 1200),
+      rating: Math.max(0, Math.min(5, Number(body.rating || 5))),
+      reviewCount: Math.max(0, Number(body.reviewCount || 0)),
       ownerTokenHash: simpleHash(token),
       createdAt: new Date().toISOString(),
     };
     shops.unshift(shop);
+    await saveSharedShop(shop);
     return json(201, { ok: true, shop: publicShop(shop), sellerToken: token });
   }
 
   const shopOrdersMatch = normalizedPath.match(/^\/api\/shops\/([^/]+)\/orders$/);
+  if (shopOrdersMatch) await hydrateShopData(false);
   if (shopOrdersMatch && method === 'GET') {
     const shop = ownedShop(event, decodeURIComponent(shopOrdersMatch[1]));
     if (!shop) return json(403, { ok: false, error: 'shop_owner_required' });
@@ -1024,7 +1151,7 @@ export async function handler(event) {
     if (!shop) return json(404, { ok: false, error: 'shop_not_found' });
     const product = shopProducts.find((p) => p.id === String(body.productId || '') && p.shopId === shop.id);
     if (!product || product.soldOut || product.quantity < 1) return json(400, { ok: false, error: 'product_unavailable' });
-    const paymentRequired = false; // the single entry fee is handled at registration
+    const paymentRequired = false;
     const order = {
       id: String(body.id || `order-${Date.now()}-${shopSeq++}`),
       shopId: shop.id,
@@ -1046,10 +1173,14 @@ export async function handler(event) {
       updatedAt: new Date().toISOString(),
     };
     shopOrders.unshift(order);
+    product.quantity = Math.max(0, Number(product.quantity || 0) - order.quantity);
+    if (product.quantity < 1) product.soldOut = true;
+    await saveSharedProduct(product);
     return json(201, { ok: true, order: publicShopOrder(order), contactReleased: !paymentRequired, paymentRequired });
   }
 
   const shopOrderProofMatch = normalizedPath.match(/^\/api\/shops\/([^/]+)\/orders\/([^/]+)\/proof$/);
+  if (shopOrderProofMatch) await hydrateShopData(false);
   if (shopOrderProofMatch && method === 'POST') {
     const shop = ownedShop(event, decodeURIComponent(shopOrderProofMatch[1]));
     if (!shop) return json(403, { ok: false, error: 'shop_owner_required' });
@@ -1066,6 +1197,7 @@ export async function handler(event) {
   }
 
   const shopProductMatch = normalizedPath.match(/^\/api\/shops\/([^/]+)\/products\/([^/]+)$/);
+  if (shopProductMatch) await hydrateShopData(false);
   if (shopProductMatch) {
     const shop = ownedShop(event, decodeURIComponent(shopProductMatch[1]));
     if (!shop) return json(403, { ok: false, error: 'shop_owner_required' });
@@ -1073,26 +1205,32 @@ export async function handler(event) {
     if (!product) return json(404, { ok: false, error: 'product_not_found' });
     if (method === 'PATCH') {
       Object.assign(product, shopProductPayload({ ...product, ...body }));
+      await saveSharedProduct(product);
       return json(200, { ok: true, product });
     }
     if (method === 'DELETE') {
       shopProducts = shopProducts.filter((p) => p.id !== product.id);
+      await deleteSharedProduct(product.id);
       return json(200, { ok: true });
     }
   }
 
   const shopProductsMatch = normalizedPath.match(/^\/api\/shops\/([^/]+)\/products$/);
+  if (shopProductsMatch) await hydrateShopData(false);
   if (shopProductsMatch && method === 'POST') {
     const shop = ownedShop(event, decodeURIComponent(shopProductsMatch[1]));
     if (!shop) return json(403, { ok: false, error: 'shop_owner_required' });
     const data = shopProductPayload(body);
     if (!data.name || !(data.price > 0)) return json(400, { ok: false, error: 'product_name_price_required' });
-    const product = { id: `product-${Date.now()}-${shopSeq++}`, shopId: shop.id, ...data, createdAt: new Date().toISOString() };
+    const requestedProductId = String(body.id || '').trim();
+    const product = { id: requestedProductId || `product-${Date.now()}-${shopSeq++}`, shopId: shop.id, ...data, createdAt: new Date().toISOString() };
     shopProducts.unshift(product);
+    await saveSharedProduct(product);
     return json(201, { ok: true, product });
   }
 
   const shopMatch = normalizedPath.match(/^\/api\/shops\/([^/]+)$/);
+  if (shopMatch) await hydrateShopData(false);
   if (shopMatch) {
     const id = decodeURIComponent(shopMatch[1]);
     const shop = shops.find((item) => item.id === id);
@@ -1103,10 +1241,20 @@ export async function handler(event) {
     if (method === 'PATCH') {
       const owned = ownedShop(event, id);
       if (!owned) return json(403, { ok: false, error: 'shop_owner_required' });
-      for (const key of ['name', 'logo', 'wilaya', 'commune', 'phone', 'whatsapp', 'description']) {
-        if (body[key] !== undefined) owned[key] = String(body[key] || '').slice(0, key === 'logo' ? 700000 : 1200);
+      for (const key of ['name', 'photo', 'logo', 'category', 'wilaya', 'commune', 'phone', 'whatsapp', 'description']) {
+        if (body[key] !== undefined) owned[key] = String(body[key] || '').slice(0, ['photo', 'logo'].includes(key) ? 900000 : 1200);
       }
+      if (body.rating !== undefined) owned.rating = Math.max(0, Math.min(5, Number(body.rating || 0)));
+      await saveSharedShop(owned);
       return json(200, { ok: true, shop: publicShop(owned) });
+    }
+    if (method === 'DELETE') {
+      const owned = ownedShop(event, id);
+      if (!owned) return json(403, { ok: false, error: 'shop_owner_required' });
+      shops = shops.filter((item) => item.id !== id);
+      shopProducts = shopProducts.filter((item) => item.shopId !== id);
+      await deleteSharedShop(id);
+      return json(200, { ok: true });
     }
   }
 

@@ -50,3 +50,35 @@
   .kh-live-copy small, .kh-live-price { font-size: 10.5px; }
   .kh-live-link { min-height: 36px; padding: 0 8px; font-size: 10px; }
 }
+
+/* Shops: keep category chips in one swipeable row on phones. */
+body.kh-shops-mode .khs-chips { flex-wrap: nowrap !important; overflow-x: auto !important; padding-inline: 0 !important; }
+body.kh-shops-mode .khs-chips .khs-chip { flex: 0 0 auto; }
+
+/* Home shop section stays readable over any rotating background. */
+#khadamati-shops-home { background: #fffbf5 !important; background-image: none !important; }
+#khadamati-shops-home .khs-home-head strong { color: #0f172a !important; }
+#khadamati-shops-home .khs-home-head p { color: #7c2d12 !important; }
+
+/* First shop card keeps name + meta above the fixed bottom menu on phones. */
+@media (max-width: 480px) {
+  body.kh-shops-mode .khs-shop-cover { aspect-ratio: 16 / 8; }
+}
+
+/* Short phones: keep the first shop card name and meta above the menu. */
+@media (max-width: 480px) and (max-height: 800px) {
+  body.kh-shops-mode .khs-shop-cover { aspect-ratio: 16 / 7; }
+}
+@media (max-width: 480px) and (max-height: 760px) {
+  body.kh-shops-mode .khs-hero { padding: 9px 11px; }
+  body.kh-shops-mode .khs-hero p { display: none; }
+  body.kh-shops-mode .khs-hero-actions { margin-top: 5px; }
+  body.kh-shops-mode .khs-shop-cover { aspect-ratio: 16 / 6.5; }
+}
+
+/* Very short phones: show the first shop name above the menu, not only the photo. */
+@media (max-width: 480px) and (max-height: 700px) {
+  body.kh-shops-mode .khs-hero { padding: 7px 10px; }
+  body.kh-shops-mode .khs-hero-actions { display: none; }
+  body.kh-shops-mode .khs-shop-cover { aspect-ratio: 16 / 5; }
+}
