@@ -1238,8 +1238,22 @@
       if (!img.hasAttribute("decoding")) img.decoding = "async";
     });
   }
+  function fixHomeSeo() {
+    if (location.pathname !== "/") return;
+    const description = "خدماتي DZ: دليل حرفيين وحوانيت وزبائن في الجزائر والعالم. ابحث عن سباك، كهربائي، نجار أو أي مهنة في ولايتك، احجز، وتسوّق من الحوانات. الزبائن مجانيون.";
+    document.querySelectorAll('meta[name="description"]').forEach((node) => {
+      if (!node.getAttribute("lang") && node.content !== description) node.content = description;
+    });
+    document.querySelectorAll('meta[property="og:description"], meta[name="twitter:description"]').forEach((node) => {
+      if (node.content !== description) node.content = description;
+    });
+  }
+
   function fixRouteTitles() {
+    fixHomeSeo();
     const map = {
+      "/": "خدماتي DZ | حرفيين وحوانيت وزبائن",
+      "/offers": "عروض اليوم · خدماتي",
       "/sign-up": "إنشاء حساب · خدماتي",
       "/sign-in": "تسجيل الدخول · خدماتي",
       "/shops": "الحوانيت · خدماتي",

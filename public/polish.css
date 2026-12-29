@@ -689,3 +689,13 @@ html { scroll-padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
   }
   body { padding-bottom: calc(124px + env(safe-area-inset-bottom, 0px)) !important; }
 }
+
+/* Final mobile readability: six full Arabic labels, two clean lines if needed. */
+@media (max-width: 767px) {
+  #khadamati-bottom-nav a { font-size: 10.5px !important; line-height: 1.22 !important; }
+  #khadamati-bottom-nav a[data-kh-nav="/ai-helper"] span { font-size: 10px !important; }
+}
+@media (max-width: 359px) {
+  #khadamati-bottom-nav a { font-size: 9.5px !important; }
+  #khadamati-bottom-nav a[data-kh-nav="/ai-helper"] span { font-size: 9px !important; }
+}

@@ -134,6 +134,40 @@
     });
   }
 
+  function downloadQr(box, title) {
+    if (!box) return false;
+    var svg = box.querySelector("svg");
+    if (!svg) return false;
+    try {
+      var clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      var source = new XMLSerializer().serializeToString(clone);
+      var blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var image = new Image();
+      image.onload = function () {
+        try {
+          var size = 1024;
+          var canvas = document.createElement("canvas");
+          canvas.width = size; canvas.height = size;
+          var context = canvas.getContext("2d");
+          context.fillStyle = "#ffffff"; context.fillRect(0, 0, size, size);
+          context.drawImage(image, 0, 0, size, size);
+          canvas.toBlob(function (png) {
+            if (!png) return;
+            var link = document.createElement("a");
+            link.href = URL.createObjectURL(png);
+            link.download = "khadamati-qr-" + String(title || "profile").replace(/[^\w\u0600-\u06FF-]+/g, "-").slice(0, 40) + ".png";
+            document.body.appendChild(link); link.click(); link.remove();
+            setTimeout(function () { URL.revokeObjectURL(link.href); URL.revokeObjectURL(url); }, 1500);
+          }, "image/png");
+        } catch (_error) { URL.revokeObjectURL(url); }
+      };
+      image.src = url;
+      return true;
+    } catch (_error) { return false; }
+  }
+
   function setup(root) {
     if (!root || root.dataset.shareReady === "1") return;
     root.dataset.shareReady = "1";
@@ -171,9 +205,14 @@
 
     var qrBox = root.querySelector("[data-share-qr]");
     if (qrBox) drawQr(qrBox, url, title);
+    var download = root.querySelector("[data-share-download]");
+    if (download) download.addEventListener("click", function () {
+      if (!downloadQr(qrBox, title)) showStatus(root, "انتظر حتى يظهر رمز QR ثم عاود.");
+      else showStatus(root, "يتحمّل رمز QR بصيغة PNG ✓");
+    });
   }
 
-  window.KhShare = { setup: setup, urlFor: urlFor, drawQr: drawQr, siteBase: siteBase, profilePayload: profilePayload };
+  window.KhShare = { setup: setup, urlFor: urlFor, drawQr: drawQr, downloadQr: downloadQr, siteBase: siteBase, profilePayload: profilePayload };
 
   function boot() {
     document.querySelectorAll("[data-share-root]").forEach(setup);

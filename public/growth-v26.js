@@ -5,7 +5,7 @@
   "use strict";
 
   const FREE_MESSAGE = "راك سجلت وبان ملفك للزبائن، مرحبا بيك. أول ما يطلبك زبون نعلموك هنا.";
-  const FOUND_MESSAGE = "لقينا لك زبون، خلص مبلغ صغير باش نبعثولك اسمو ورقمو";
+  const FOUND_MESSAGE = "لقينا لك زبون، خلص مبلغ صغير باش نبعثولك اسمو ورقمو.";
   const REGISTERED_AI_MESSAGE = "راك سجلت وبان ملفك للزبائن، مرحبا بيك. أول ما يطلبك زبون نعلموك هنا.";
   const PRO_KEY = "khadamati.proWorker.v1";
   const PRO_EMAIL_KEY = "khadamati.proEmail.v1";
@@ -605,12 +605,12 @@
     const opts = options || {};
     const amount = opts.amount || (state.fee && state.fee.smallFeeDzd) || 100;
     const method = opts.paymentMethod || (state.fee && state.fee.paymentMethod) || "BaridiMob / CCP";
-    shell("دفع الخدمة", "مبلغ صغير واحد فقط عند أول خدمة", '' +
+    shell("تفعيل الحساب", "مبلغ صغير واحد فقط عند أول دخول", '' +
       '<div class="kh-growth-warn">' + esc(FOUND_MESSAGE) + '</div>' +
       '<div class="kh-growth-grid" style="margin-top:10px"><label class="kh-growth-field"><span>المبلغ</span><input value="' + esc(amount) + ' دج" readonly></label><label class="kh-growth-field"><span>طريقة الدفع</span><input value="' + esc(method) + '" readonly></label></div>' +
       '<label class="kh-growth-field" style="margin-top:8px"><span>صورة إثبات الدفع *</span><input id="kh-shop-proof" type="file" accept="image/*"></label>' +
       '<button type="button" class="kh-growth-btn green block" id="kh-shop-pay">أرسل إثبات الدفع</button>' +
-      '<p style="margin-top:8px">هذا الدفع مرة واحدة فقط عند أول خدمة حقيقية، وما كاينش دفع آخر.</p>');
+      '<p style="margin-top:8px">هذا الدفع مرة واحدة فقط عند أول دخول، وما كاينش دفع آخر.</p>');
     const button = document.getElementById("kh-shop-pay");
     if (!button) return;
     button.addEventListener("click", function () {
@@ -656,9 +656,9 @@
   function stripCopy() {
     const code = String(document.documentElement.lang || "ar").slice(0, 2);
     return {
-      ar: { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مفتوح • ملفك يبان للزبائن • أول ما يطلبك زبون نعلموك", proSub: "أي مهنة، أي مدينة", sellerSub: "حانوت وسلع", customerSub: "تسوّق واطلب", emergencySub: "اتصال مباشر" },
-      fr: { pro: "Inscription pro", seller: "Inscription commerçant", customer: "Inscription client", emergency: "Urgences", note: "Inscription gratuite • profil visible immédiatement • bienvenue", proSub: "Tout métier", sellerSub: "Boutique", customerSub: "Acheter", emergencySub: "Appel direct" },
-      en: { pro: "Register as a pro", seller: "Register as a seller", customer: "Register as a customer", emergency: "Emergency", note: "Free registration • profile visible immediately • welcome", proSub: "Any profession", sellerSub: "Shop", customerSub: "Shop & order", emergencySub: "Tap to call" }
+      ar: { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مفتوح • ملفك يبان للزبائن • الزبائن مجانيون", proSub: "أي مهنة، أي مدينة", sellerSub: "حانوت وسلع", customerSub: "تسوّق واطلب", emergencySub: "اتصال مباشر" },
+      fr: { pro: "Inscription pro", seller: "Inscription commerçant", customer: "Inscription client", emergency: "Urgences", note: "Inscription ouverte • votre profil est visible • clients gratuits", proSub: "Tout métier", sellerSub: "Boutique", customerSub: "Acheter", emergencySub: "Appel direct" },
+      en: { pro: "Register as a pro", seller: "Register as a seller", customer: "Register as a customer", emergency: "Emergency", note: "Registration open • your profile is visible • customers free", proSub: "Any profession", sellerSub: "Shop", customerSub: "Shop & order", emergencySub: "Tap to call" }
     }[code] || { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مفتوح • ملفك يبان للزبائن • أول ما يطلبك زبون نعلموك", proSub: "أي مهنة، أي مدينة", sellerSub: "حانوت وسلع", customerSub: "تسوّق واطلب", emergencySub: "اتصال مباشر" };
   }
   function injectProfileProCta() {
@@ -672,7 +672,7 @@
     button.textContent = "سجّل كمهني الآن";
     const help = document.createElement("p");
     help.className = "mt-2 text-xs text-[#64748B]";
-    help.textContent = "بدون حساب: اكتب اسمك ومهنتك، وملفك يبان للزبائن مباشرة.";
+    help.textContent = "بدون حساب: اكتب اسمك ومهنتك، وملفك يبان للزبائن مباشرة. الزبائن مجانيون.";
     const actions = panel.querySelector(".mt-4");
     panel.insertBefore(help, actions || null);
     panel.insertBefore(button, help);

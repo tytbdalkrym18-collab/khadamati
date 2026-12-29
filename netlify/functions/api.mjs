@@ -29,7 +29,7 @@ const DEFAULT_WORKERS = [];
 // Only public profile fields are stored; phone/email are never written there.
 const SHARED_STORE_API = 'https://api.npoint.io/7bda64fc71e4483a2b7f';
 const SHARED_STORE_EDIT = 'https://www.npoint.io/documents/7bda64fc71e4483a2b7f';
-let sharedStoreCache = { at: 0, workers: [], shops: [], products: [], reviews: [], requests: [], raw: "" };
+let sharedStoreCache = { at: 0, workers: [], shops: [], products: [], reviews: [], requests: [], offers: [], messages: [], raw: "" };
 let sharedWriteChain = Promise.resolve();
 
 function isAdrarOutsideAlgeria(city, countryCode) {
@@ -209,16 +209,104 @@ function voiceAnswer(parsed, matches, missing, language) {
   return lang === 'fr' ? `لقيت لك ${matches.length} مهني مناسب، أولهم ${matches[0].name}. راجع القائمة وأكد الطلب.` : lang === 'en' ? `I found ${matches.length} matching professionals, starting with ${matches[0].name}. Review the list and confirm.` : `لقيت لك ${matches.length} مهني مناسب، أولهم ${matches[0].name}. راجع القائمة وأكد الطلب.`;
 }
 
-function publicVoiceRequest(request) {
+function normalizeRequestStatus(value) {
+  const key = String(value || '').toLowerCase();
+  if (['accepted', 'قبل', 'مقبول'].includes(key)) return 'accepted';
+  if (['on_the_way', 'on-the-way', 'coming', 'راه جاي', 'في الطريق'].includes(key)) return 'on_the_way';
+  if (['done', 'completed', 'كمل', 'مكتمل', 'تم'].includes(key)) return 'done';
+  if (['cancelled', 'canceled', 'cancel', 'تلغى', 'ملغي'].includes(key)) return 'cancelled';
+  return 'new';
+}
+
+function publicRequest(request) {
   if (!request) return null;
   return {
-    id: request.id, profession: request.profession, wilaya: request.wilaya, commune: request.commune,
-    countryCode: request.countryCode, problem: request.problem, photo: request.photo || '',
-    customerName: request.customerName || '', phoneMasked: request.phoneMasked || '',
-    status: request.status, matched: request.matched || [], createdAt: request.createdAt,
-    completedAt: request.completedAt || '', reviewId: request.reviewId || '',
+    id: request.id,
+    kind: request.kind || 'voice',
+    profession: request.profession || '',
+    wilaya: request.wilaya || '',
+    commune: request.commune || '',
+    countryCode: request.countryCode || 'DZ',
+    problem: request.problem || '',
+    photo: request.photo || '',
+    customerName: request.customerName || '',
+    status: normalizeRequestStatus(request.status),
+    matched: Array.isArray(request.matched) ? request.matched : [],
+    order: request.order ? {
+      id: String(request.order.id || ''),
+      productId: String(request.order.productId || ''),
+      productName: String(request.order.productName || '').slice(0, 120),
+      quantity: Math.max(1, Number(request.order.quantity || 1)),
+      note: String(request.order.note || '').slice(0, 600),
+      price: Math.max(0, Number(request.order.price || 0)),
+      wilaya: String(request.order.wilaya || '').slice(0, 80),
+    } : null,
+    createdAt: request.createdAt || '',
+    updatedAt: request.updatedAt || '',
+    completedAt: request.completedAt || '',
+    reviewId: request.reviewId || '',
+    lastMessageAt: request.lastMessageAt || '',
+    unreadForCustomer: Boolean(request.customerUnread),
+    unreadForOwner: Boolean(request.ownerUnread),
   };
 }
+
+// Backwards-compatible name used by older clients.
+function publicVoiceRequest(request) {
+  return publicRequest(request);
+}
+
+function requestTokenFrom(event, body, query) {
+  const headers = event.headers || {};
+  return String(headers['x-request-token'] || headers['X-Request-Token'] || (body && body.requestToken) || (query && query.token) || '').trim();
+}
+
+function requestActor(document, request, event, body, query) {
+  const token = requestTokenFrom(event, body, query);
+  const ownerKey = String((body && body.ownerKey) || (query && query.ownerKey) || '').trim();
+  const shopToken = String(shopTokenFrom(event) || (body && body.shopToken) || (query && query.shopToken) || '').trim();
+  const isCustomer = Boolean(token && request.customerTokenHash && simpleHash(token) === String(request.customerTokenHash));
+  const workerIds = ownerKey
+    ? document.workers.filter((worker) => String(worker.ownerKey || '') === ownerKey).map((worker) => String(worker.id))
+    : [];
+  const shopIds = shopToken
+    ? document.shops.filter((shop) => String(shop.ownerTokenHash || '') === simpleHash(shopToken)).map((shop) => String(shop.id))
+    : [];
+  const isOwner = (request.matched || []).some((match) => (
+    match.type === 'worker' && workerIds.includes(String(match.id))
+  ) || (
+    match.type === 'shop' && shopIds.includes(String(match.id))
+  ));
+  const isAdmin = hasValidAdminToken(event);
+  return {
+    token,
+    ownerKey,
+    shopToken,
+    isCustomer,
+    isOwner,
+    isAdmin,
+    senderType: isCustomer ? 'customer' : (isOwner ? ((request.matched || []).find((match) => match.type === 'shop') ? 'shop' : 'worker') : 'admin'),
+  };
+}
+
+function maskPhoneText(value) {
+  return String(value || '')
+    .replace(/(?:\+?213|0)[\s.-]?[5-7](?:[\s.-]?\d){8}/g, '••••••••••')
+    .replace(/\b\d{9,15}\b/g, '••••••••••')
+    .slice(0, 1200);
+}
+
+function publicMessage(message) {
+  if (!message || message.hidden) return null;
+  return {
+    id: message.id,
+    requestId: message.requestId,
+    senderType: message.senderType,
+    text: maskPhoneText(message.text),
+    createdAt: message.createdAt || '',
+  };
+}
+
 
 function publicDirectoryWorker(worker) {
   if (!worker) return null;
@@ -272,7 +360,9 @@ async function readSharedDocument(force) {
       const products = Array.isArray(data && data.products) ? data.products.filter((item) => item && item.id && item.shopId) : [];
       const reviews = Array.isArray(data && data.reviews) ? data.reviews.filter((item) => item && item.id) : [];
       const requests = Array.isArray(data && data.requests) ? data.requests.filter((item) => item && item.id) : [];
-      sharedStoreCache = { at: Date.now(), raw, workers, shops, products, reviews, requests };
+      const offers = Array.isArray(data && data.offers) ? data.offers.filter((item) => item && item.id) : [];
+      const messages = Array.isArray(data && data.messages) ? data.messages.filter((item) => item && item.id) : [];
+      sharedStoreCache = { at: Date.now(), raw, workers, shops, products, reviews, requests, offers, messages };
       return sharedStoreCache;
     } catch (error) {
       if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 350));
@@ -297,8 +387,10 @@ async function mutateSharedDocument(mutator) {
       products: Array.isArray(next.products) ? next.products : [],
       reviews: Array.isArray(next.reviews) ? next.reviews : [],
       requests: Array.isArray(next.requests) ? next.requests : [],
+      offers: Array.isArray(next.offers) ? next.offers : [],
+      messages: Array.isArray(next.messages) ? next.messages : [],
     };
-    const original = sharedStoreCache.raw || JSON.stringify({ version: 1, workers: current.workers, shops: current.shops, products: current.products, reviews: current.reviews, requests: current.requests });
+    const original = sharedStoreCache.raw || JSON.stringify({ version: 2, workers: current.workers, shops: current.shops, products: current.products, reviews: current.reviews, requests: current.requests, offers: current.offers || [], messages: current.messages || [] });
     const contents = JSON.stringify(document);
     if (contents === original) return true;
     const response = await fetch(SHARED_STORE_EDIT, {
@@ -308,7 +400,7 @@ async function mutateSharedDocument(mutator) {
       signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) throw new Error(`shared store write ${response.status}`);
-    sharedStoreCache = { at: Date.now(), raw: contents, workers: document.workers, shops: document.shops, products: document.products, reviews: document.reviews, requests: document.requests };
+    sharedStoreCache = { at: Date.now(), raw: contents, workers: document.workers, shops: document.shops, products: document.products, reviews: document.reviews, requests: document.requests, offers: document.offers, messages: document.messages };
     return true;
   }).catch((error) => {
     console.warn('shared store write failed', error && error.message);
@@ -424,6 +516,29 @@ async function saveSharedRequest(request) {
   }));
 }
 
+async function saveSharedMessage(message) {
+  if (!message || !message.id || !message.requestId) return false;
+  return mutateSharedDocument((current) => ({
+    ...current,
+    messages: [message, ...current.messages.filter((item) => String(item.id) !== String(message.id))].slice(0, 2000),
+  }));
+}
+
+async function saveSharedOffer(offer) {
+  if (!offer || !offer.id) return false;
+  return mutateSharedDocument((current) => ({
+    ...current,
+    offers: [offer, ...current.offers.filter((item) => String(item.id) !== String(offer.id))].slice(0, 500),
+  }));
+}
+
+async function deleteSharedOffer(id) {
+  return mutateSharedDocument((current) => ({
+    ...current,
+    offers: current.offers.filter((item) => String(item.id) !== String(id)),
+  }));
+}
+
 async function saveSharedShop(shop) {
   const record = sharedShopRecord(shop);
   if (!record) return false;
@@ -519,6 +634,32 @@ function workFeeRequired(worker) {
     if (fee && fee.paid) return false;
   }
   return true;
+}
+
+// Once a professional pays for one matched customer request, every lead that
+// was waiting for that same professional becomes readable.
+function releaseWorkerLeads(workerId, status = 'paid') {
+  const id = String(workerId || '');
+  if (!id) return;
+  const now = new Date().toISOString();
+  workLeads.forEach((lead) => {
+    if (lead.kind !== 'worker' || String(lead.workerId) !== id) return;
+    lead.paymentStatus = status;
+    lead.customerVisible = true;
+    lead.updatedAt = now;
+  });
+}
+
+function releaseWorkerLeadsForAll(status = 'not_required') {
+  const now = new Date().toISOString();
+  workLeads.forEach((lead) => {
+    if (lead.kind !== 'worker') return;
+    lead.paymentStatus = status;
+    lead.paymentRequired = false;
+    lead.feeDzd = 0;
+    lead.customerVisible = true;
+    lead.updatedAt = now;
+  });
 }
 
 // Global world: ALL countries + currencies (recovered from the original app).
@@ -643,6 +784,17 @@ function adminClearSessionCookie(event) {
   return `${ADMIN_SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${isHttps(event) ? '; Secure' : ''}`;
 }
 
+const USER_EMAIL_COOKIE = 'khadamati_user_email';
+const USER_KEY_COOKIE = 'khadamati_user_key';
+
+function userEmailCookie(email, event) {
+  return `${USER_EMAIL_COOKIE}=${encodeURIComponent(String(email || '').toLowerCase())}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${isHttps(event) ? '; Secure' : ''}`;
+}
+
+function userKeyCookie(email, event) {
+  return `${USER_KEY_COOKIE}=${encodeURIComponent(simpleHash(String(email || '').toLowerCase()))}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${isHttps(event) ? '; Secure' : ''}`;
+}
+
 function adminCredentialCookie(password, event) {
   return `${ADMIN_CREDENTIAL_COOKIE}=${encodeURIComponent(adminCredentialHash(password))}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(ADMIN_TOKEN_TTL_MS / 1000)}${isHttps(event) ? '; Secure' : ''}`;
 }
@@ -680,6 +832,39 @@ function hasValidAdminToken(event) {
   } catch {
     return false;
   }
+}
+
+function publicOffer(offer) {
+  if (!offer || !offer.id) return null;
+  const endsAt = offer.endsAt || offer.endDate || '';
+  const endMs = Date.parse(endsAt);
+  if (Number.isFinite(endMs) && endMs < Date.now()) return null;
+  return {
+    id: String(offer.id),
+    ownerType: offer.ownerType === 'shop' ? 'shop' : 'worker',
+    ownerId: String(offer.ownerId || ''),
+    ownerName: String(offer.ownerName || '').slice(0, 100),
+    profession: String(offer.profession || offer.category || '').slice(0, 100),
+    category: String(offer.category || 'خدمة').slice(0, 80),
+    wilaya: String(offer.wilaya || '').slice(0, 80),
+    photo: String(offer.photo || '').slice(0, 900000),
+    oldPrice: Math.max(0, Number(offer.oldPrice || 0)),
+    newPrice: Math.max(0, Number(offer.newPrice || 0)),
+    description: String(offer.description || '').slice(0, 400),
+    endsAt,
+    createdAt: offer.createdAt || '',
+    link: `/${offer.ownerType === 'shop' ? 'shop' : 'worker'}/${encodeURIComponent(String(offer.ownerId || ''))}`,
+  };
+}
+
+function offerIsActive(offer) {
+  const end = Date.parse(offer && (offer.endsAt || offer.endDate || ''));
+  return !Number.isFinite(end) || end >= Date.now();
+}
+
+function offerOwnerRecord(document, ownerType, ownerId) {
+  if (ownerType === 'shop') return (document.shops || []).find((item) => String(item.id) === String(ownerId)) || null;
+  return (document.workers || []).find((item) => String(item.id) === String(ownerId)) || null;
 }
 
 function publicShop(shop) {
@@ -752,8 +937,8 @@ function publicShopOrder(order) {
   if (!order) return null;
   const safe = {
     id: order.id, shopId: order.shopId, productId: order.productId, productName: order.productName,
-    quantity: order.quantity, note: order.note, status: order.status,
-    paymentRequired: order.paymentRequired, paymentStatus: order.paymentStatus,
+    quantity: order.quantity, note: order.note, status: normalizeRequestStatus(order.status),
+    requestId: order.requestId || '', paymentRequired: order.paymentRequired, paymentStatus: order.paymentStatus,
     customerVisible: Boolean(order.customerVisible), feeDzd: order.feeDzd,
     paymentMethod: order.paymentMethod, hasProof: Boolean(order.proof),
     createdAt: order.createdAt, updatedAt: order.updatedAt,
@@ -1115,23 +1300,26 @@ export async function handler(event) {
     if (fromPayload) {
       profileData = { ...fromPayload, id };
     } else if (type === 'worker') {
-      const worker = workers.find((item) => String(item.id) === id && !blockedWorkerIds.has(item.id));
-      profileData = publicWorkerProfile(worker);
+      const allWorkers = await directoryWorkers();
+      const worker = allWorkers.find((item) => String(item.id) === id && !blockedWorkerIds.has(Number(item.id)));
+      profileData = worker ? publicWorkerProfile(worker) : null;
       if (profileData) {
         const document = await readSharedDocument(true);
         profileData.reviews = reviewSummary('worker', id, document.reviews).reviews;
       }
     } else {
+      await hydrateShopData(false);
       const shop = shops.find((item) => String(item.id) === id);
       profileData = shop ? publicShop(shop) : null;
       if (profileData) {
         const document = await readSharedDocument(true);
         profileData.reviews = reviewSummary('shop', id, document.reviews).reviews;
+        profileData.products = shopProducts.filter((product) => String(product.shopId) === id).slice(0, 24);
       }
     }
     const html = profileData
-      ? renderProfilePage({ type, data: profileData, siteUrl: SITE_URL, version: '20261230pro55', fromPayload: Boolean(fromPayload) })
-      : renderMissingProfile(SITE_URL, '20261230pro55');
+      ? renderProfilePage({ type, data: profileData, siteUrl: SITE_URL, version: '20261220pro65', fromPayload: Boolean(fromPayload) })
+      : renderMissingProfile(SITE_URL, '20261220pro65');
     return {
       statusCode: profileData ? 200 : 404,
       headers: {
@@ -1140,6 +1328,57 @@ export async function handler(event) {
         'X-Robots-Tag': profileData ? 'index, follow' : 'noindex, follow',
       },
       body: html,
+    };
+  }
+
+  if (normalizedPath === '/api/sitemap' && method === 'GET') {
+    const escXml = (value) => String(value || '').replace(/[<>&'"]/g, (ch) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[ch]));
+    const today = new Date().toISOString().slice(0, 10);
+    const staticPages = [
+      ['/', '1.0', 'daily'],
+      ['/services', '0.9', 'daily'],
+      ['/shops', '0.9', 'daily'],
+      ['/offers', '0.8', 'daily'],
+      ['/profile', '0.6', 'weekly'],
+      ['/countries', '0.6', 'monthly'],
+      ['/support', '0.7', 'weekly'],
+      ['/ai-helper', '0.7', 'weekly'],
+      ['/time-organizer', '0.7', 'weekly'],
+      ['/police-ai', '0.7', 'weekly'],
+    ];
+    const urls = staticPages.map(([path, priority, changefreq]) => ({
+      loc: `${SITE_URL}${path}`,
+      lastmod: today,
+      changefreq,
+      priority,
+    }));
+    const directory = await directoryWorkers();
+    directory.filter((worker) => !blockedWorkerIds.has(Number(worker.id))).forEach((worker) => {
+      urls.push({
+        loc: `${SITE_URL}/worker/${encodeURIComponent(String(worker.id))}`,
+        lastmod: String(worker.createdAt || today).slice(0, 10),
+        changefreq: 'weekly',
+        priority: '0.7',
+      });
+    });
+    const document = await readSharedDocument(true);
+    (document.shops || []).forEach((shop) => {
+      if (!shop || !shop.id) return;
+      urls.push({
+        loc: `${SITE_URL}/shop/${encodeURIComponent(String(shop.id))}`,
+        lastmod: String(shop.createdAt || today).slice(0, 10),
+        changefreq: 'weekly',
+        priority: '0.6',
+      });
+    });
+    const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((url) => `  <url><loc>${escXml(url.loc)}</loc><lastmod>${escXml(url.lastmod)}</lastmod><changefreq>${url.changefreq}</changefreq><priority>${url.priority}</priority></url>`).join('\n')}\n</urlset>`;
+    return {
+      statusCode: 200,
+      headers: {
+        'content-type': 'application/xml; charset=utf-8',
+        'cache-control': 'public, max-age=1800, s-maxage=1800',
+      },
+      body,
     };
   }
 
@@ -1255,8 +1494,10 @@ export async function handler(event) {
         customerName: String(body.customerName || '').trim().slice(0, 80),
         phoneMasked: String(body.phone || '').replace(/\D/g, '').slice(-4),
         matched: matches.slice(0, 5).map((worker) => ({ type: 'worker', id: String(worker.id), name: worker.name, category: worker.category, city: worker.city })),
-        status: 'pending',
+        status: 'new',
         customerTokenHash: simpleHash(token),
+        customerUnread: false,
+        ownerUnread: true,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
@@ -1320,20 +1561,112 @@ export async function handler(event) {
 
   const voiceCompleteMatch = normalizedPath.match(/^\/api\/requests\/([^/]+)\/complete$/);
   if (voiceCompleteMatch && method === 'POST') {
-    const ownerKey = String(body.ownerKey || '').trim();
-    const shopToken = shopTokenFrom(event) || String(body.shopToken || '').trim();
     const document = await readSharedDocument(true);
     const request = document.requests.find((item) => String(item.id) === decodeURIComponent(voiceCompleteMatch[1]));
     if (!request) return json(404, { ok: false, error: 'request_not_found' });
-    const ownWorkers = ownerKey ? document.workers.filter((worker) => String(worker.ownerKey || '') === ownerKey).map((worker) => String(worker.id)) : [];
-    const ownShops = shopToken ? document.shops.filter((shop) => String(shop.ownerTokenHash || '') === simpleHash(shopToken)).map((shop) => String(shop.id)) : [];
-    const allowed = (request.matched || []).some((match) => (match.type === 'worker' && ownWorkers.includes(String(match.id))) || (match.type === 'shop' && ownShops.includes(String(match.id))));
-    if (!allowed) return json(403, { ok: false, error: 'request_owner_required' });
-    request.status = 'completed';
+    const actor = requestActor(document, request, event, body, query);
+    if (!actor.isOwner && !actor.isAdmin) return json(403, { ok: false, error: 'request_owner_required' });
+    request.status = 'done';
     request.completedAt = new Date().toISOString();
     request.updatedAt = request.completedAt;
+    request.customerUnread = true;
     await saveSharedRequest(request);
-    return json(200, { ok: true, request: publicVoiceRequest(request) });
+    return json(200, { ok: true, request: publicRequest(request) });
+  }
+
+  const requestMessagesMatch = normalizedPath.match(/^\/api\/requests\/([^/]+)\/messages$/);
+  if (requestMessagesMatch && (method === 'GET' || method === 'POST')) {
+    const document = await readSharedDocument(true);
+    const request = document.requests.find((item) => String(item.id) === decodeURIComponent(requestMessagesMatch[1]));
+    if (!request) return json(404, { ok: false, error: 'request_not_found' });
+    const actor = requestActor(document, request, event, body, query);
+    if (!actor.isCustomer && !actor.isOwner && !actor.isAdmin) return json(403, { ok: false, error: 'request_participant_required' });
+    if (method === 'GET') {
+      if (actor.isCustomer) request.customerUnread = false;
+      else if (actor.isOwner) request.ownerUnread = false;
+      await saveSharedRequest(request);
+      const messages = (document.messages || [])
+        .filter((message) => String(message.requestId) === String(request.id))
+        .filter((message) => actor.isAdmin || !message.hidden)
+        .sort((a, b) => (Date.parse(a.createdAt || '') || 0) - (Date.parse(b.createdAt || '') || 0))
+        .slice(-200)
+        .map(publicMessage)
+        .filter(Boolean);
+      return json(200, { ok: true, request: publicRequest(request), messages });
+    }
+    const text = maskPhoneText(String(body.text || body.message || '').trim());
+    if (text.length < 1) return json(400, { ok: false, error: 'message_required' });
+    const message = {
+      id: `msg-${Date.now()}-${randomBytes(4).toString('hex')}`,
+      requestId: request.id,
+      senderType: actor.senderType,
+      senderId: actor.isCustomer ? 'customer' : (actor.isOwner ? 'owner' : 'admin'),
+      text,
+      hidden: false,
+      createdAt: new Date().toISOString(),
+    };
+    await saveSharedMessage(message);
+    request.lastMessageAt = message.createdAt;
+    request.updatedAt = message.createdAt;
+    if (actor.isOwner || actor.isAdmin) request.customerUnread = true;
+    else request.ownerUnread = true;
+    await saveSharedRequest(request);
+    return json(201, { ok: true, message: publicMessage(message), request: publicRequest(request) });
+  }
+
+  const requestStatusMatch = normalizedPath.match(/^\/api\/requests\/([^/]+)\/status$/);
+  if (requestStatusMatch && method === 'POST') {
+    const document = await readSharedDocument(true);
+    const request = document.requests.find((item) => String(item.id) === decodeURIComponent(requestStatusMatch[1]));
+    if (!request) return json(404, { ok: false, error: 'request_not_found' });
+    const actor = requestActor(document, request, event, body, query);
+    const next = normalizeRequestStatus(body.status);
+    if (!actor.isOwner && !actor.isAdmin && !(actor.isCustomer && next === 'cancelled')) {
+      return json(403, { ok: false, error: 'request_owner_required' });
+    }
+    if (normalizeRequestStatus(request.status) === 'done' && next !== 'done') {
+      return json(409, { ok: false, error: 'request_already_done' });
+    }
+    request.status = next;
+    request.updatedAt = new Date().toISOString();
+    if (next === 'done') request.completedAt = request.updatedAt;
+    if (next === 'cancelled') request.cancelledAt = request.updatedAt;
+    if (actor.isOwner || actor.isAdmin) request.customerUnread = true;
+    else request.ownerUnread = true;
+    await saveSharedRequest(request);
+    return json(200, { ok: true, request: publicRequest(request) });
+  }
+
+  if (normalizedPath === '/api/requests' && method === 'GET') {
+    const document = await readSharedDocument(true);
+    const ownerKey = String(query.ownerKey || '').trim();
+    const shopToken = shopTokenFrom(event);
+    const customerToken = String(query.token || '').trim();
+    let list = document.requests || [];
+    if (customerToken) {
+      list = list.filter((request) => request.customerTokenHash && simpleHash(customerToken) === String(request.customerTokenHash));
+    } else {
+      if (!ownerKey && !shopToken) return json(403, { ok: false, error: 'request_owner_required' });
+      const workerIds = ownerKey ? document.workers.filter((worker) => String(worker.ownerKey || '') === ownerKey).map((worker) => String(worker.id)) : [];
+      const shopIds = shopToken ? document.shops.filter((shop) => String(shop.ownerTokenHash || '') === simpleHash(shopToken)).map((shop) => String(shop.id)) : [];
+      list = list.filter((request) => (request.matched || []).some((match) => (
+        match.type === 'worker' && workerIds.includes(String(match.id))
+      ) || (
+        match.type === 'shop' && shopIds.includes(String(match.id))
+      )));
+    }
+    list = list.slice().sort((a, b) => (Date.parse(b.updatedAt || b.createdAt || '') || 0) - (Date.parse(a.updatedAt || a.createdAt || '') || 0)).slice(0, 200);
+    return json(200, { ok: true, requests: list.map(publicRequest).filter(Boolean) });
+  }
+
+  const requestDetailMatch = normalizedPath.match(/^\/api\/requests\/([^/]+)$/);
+  if (requestDetailMatch && method === 'GET') {
+    const document = await readSharedDocument(true);
+    const request = document.requests.find((item) => String(item.id) === decodeURIComponent(requestDetailMatch[1]));
+    if (!request) return json(404, { ok: false, error: 'request_not_found' });
+    const actor = requestActor(document, request, event, body, query);
+    if (!actor.isCustomer && !actor.isOwner && !actor.isAdmin) return json(403, { ok: false, error: 'request_participant_required' });
+    return json(200, { ok: true, request: publicRequest(request) });
   }
 
   if (normalizedPath === '/api/reviews' && method === 'GET') {
@@ -1358,15 +1691,21 @@ export async function handler(event) {
     let actualTarget = targetId;
     if (requestType === 'order') {
       const order = shopOrders.find((item) => String(item.id) === requestId);
-      completed = Boolean(order && ['done', 'completed'].includes(String(order.status)));
+      const sharedRequest = document.requests.find((item) => String(item.id) === requestId && item.kind === 'order');
+      completed = Boolean((order && ['done', 'completed'].includes(String(order.status)))
+        || (sharedRequest && normalizeRequestStatus(sharedRequest.status) === 'done'));
       if (order) actualTarget = String(order.shopId);
+      else if (sharedRequest) {
+        const target = (sharedRequest.matched || []).find((match) => match.type === 'shop');
+        if (target) actualTarget = String(target.id);
+      }
     } else if (requestType === 'booking') {
       const booking = bookings.find((item) => String(item.id) === requestId);
       completed = Boolean(booking && ['done', 'completed'].includes(String(booking.status)));
       if (booking) actualTarget = String(booking.workerId);
     } else {
       const request = document.requests.find((item) => String(item.id) === requestId);
-      completed = Boolean(request && ['done', 'completed'].includes(String(request.status)));
+      completed = Boolean(request && normalizeRequestStatus(request.status) === 'done');
       if (request && request.matched && request.matched[0]) actualTarget = String(request.matched[0].id);
     }
     if (!completed) return json(409, { ok: false, error: 'request_not_completed' });
@@ -1401,7 +1740,7 @@ export async function handler(event) {
         updated.trusted = profileIsTrusted(updated);
         return updated;
       });
-      const nextRequests = requestType === 'voice' ? current.requests.map((request) => String(request.id) === String(requestId) ? { ...request, reviewId: review.id, updatedAt: new Date().toISOString() } : request) : current.requests;
+      const nextRequests = current.requests.map((request) => String(request.id) === String(requestId) ? { ...request, reviewId: review.id, updatedAt: new Date().toISOString() } : request);
       return { ...current, reviews, workers: nextWorkers, shops: nextShops, requests: nextRequests };
     });
     return json(201, { ok: true, review: publicReview(review), summary });
@@ -1424,6 +1763,97 @@ export async function handler(event) {
     });
     if (!hiddenReview) return json(404, { ok: false, error: 'review_not_found' });
     return json(200, { ok: true, hidden: id });
+  }
+
+  const messageHideMatch = normalizedPath.match(/^\/api\/admin\/messages\/([^/]+)\/hide$/);
+  if (messageHideMatch && method === 'POST') {
+    if (!hasValidAdminToken(event)) return json(403, { ok: false, error: 'admin_required' });
+    const id = decodeURIComponent(messageHideMatch[1]);
+    let hiddenMessage = null;
+    await mutateSharedDocument((current) => {
+      const message = (current.messages || []).find((item) => String(item.id) === id);
+      if (!message) return current;
+      message.hidden = true;
+      hiddenMessage = message;
+      return current;
+    });
+    if (!hiddenMessage) return json(404, { ok: false, error: 'message_not_found' });
+    return json(200, { ok: true, hidden: id });
+  }
+
+  // --- Today's offers -------------------------------------------------------
+  if (normalizedPath === '/api/offers' && method === 'GET') {
+    const document = await readSharedDocument(true);
+    const ownerKey = String(query.ownerKey || '').trim();
+    const shopToken = shopTokenFrom(event);
+    const mine = String(query.mine || '') === '1';
+    let list = (document.offers || []).filter((offer) => offer && offer.id);
+    if (mine) {
+      if (!ownerKey && !shopToken) return json(403, { ok: false, error: 'offer_owner_required' });
+      const ownShopIds = shopToken ? document.shops.filter((shop) => String(shop.ownerTokenHash || '') === simpleHash(shopToken)).map((shop) => String(shop.id)) : [];
+      list = list.filter((offer) => (offer.ownerType === 'worker' && ownerKey && String(offer.ownerKey || '') === ownerKey)
+        || (offer.ownerType === 'shop' && ownShopIds.includes(String(offer.ownerId))));
+    } else {
+      list = list.filter(offerIsActive);
+    }
+    list = list.slice().sort((a, b) => (Date.parse(b.createdAt || '') || 0) - (Date.parse(a.createdAt || '') || 0));
+    return json(200, { ok: true, offers: list.map(publicOffer).filter(Boolean), count: list.length });
+  }
+
+  if (normalizedPath === '/api/offers' && method === 'POST') {
+    const document = await readSharedDocument(true);
+    const ownerType = body.ownerType === 'shop' ? 'shop' : 'worker';
+    const ownerId = String(body.ownerId || '').trim();
+    const ownerKey = String(body.ownerKey || '').trim();
+    const shopToken = String(body.shopToken || shopTokenFrom(event) || '').trim();
+    const owner = offerOwnerRecord(document, ownerType, ownerId);
+    if (!owner) return json(404, { ok: false, error: 'offer_owner_not_found' });
+    const allowed = ownerType === 'shop'
+      ? Boolean(shopToken && owner.ownerTokenHash === simpleHash(shopToken))
+      : Boolean(ownerKey && String(owner.ownerKey || '') === ownerKey);
+    if (!allowed) return json(403, { ok: false, error: 'offer_owner_required' });
+    const newPrice = Math.max(0, Number(body.newPrice || 0));
+    const oldPrice = Math.max(0, Number(body.oldPrice || 0));
+    const endsAtRaw = String(body.endsAt || body.endDate || '').trim();
+    const endDate = endsAtRaw ? new Date(endsAtRaw.length === 10 ? `${endsAtRaw}T23:59:59` : endsAtRaw) : null;
+    if (!newPrice || !Number.isFinite(endDate?.getTime())) return json(400, { ok: false, error: 'offer_price_and_end_required' });
+    if (endDate.getTime() < Date.now()) return json(400, { ok: false, error: 'offer_end_in_past' });
+    const photo = String(body.photo || '').slice(0, 900000);
+    const offer = {
+      id: `offer-${Date.now()}-${randomBytes(4).toString('hex')}`,
+      ownerType,
+      ownerId: String(owner.id),
+      ownerKey: ownerType === 'worker' ? String(owner.ownerKey || '') : '',
+      ownerName: String(owner.name || '').slice(0, 100),
+      profession: String(owner.profession || owner.category || '').slice(0, 100),
+      category: String(body.category || owner.category || owner.profession || 'خدمة').slice(0, 80),
+      wilaya: String(body.wilaya || owner.wilaya || owner.city || '').slice(0, 80),
+      photo,
+      oldPrice,
+      newPrice,
+      description: String(body.description || '').slice(0, 400),
+      endsAt: endDate.toISOString(),
+      createdAt: new Date().toISOString(),
+    };
+    await saveSharedOffer(offer);
+    return json(201, { ok: true, offer: publicOffer(offer) });
+  }
+
+  const offerDeleteMatch = normalizedPath.match(/^\/api\/offers\/([^/]+)$/);
+  if (offerDeleteMatch && method === 'DELETE') {
+    const id = decodeURIComponent(offerDeleteMatch[1]);
+    const document = await readSharedDocument(true);
+    const offer = (document.offers || []).find((item) => String(item.id) === id);
+    if (!offer) return json(404, { ok: false, error: 'offer_not_found' });
+    const owner = offerOwnerRecord(document, offer.ownerType, offer.ownerId);
+    const ownerKey = String(body.ownerKey || '').trim();
+    const shopToken = String(body.shopToken || shopTokenFrom(event) || '').trim();
+    const allowed = offer.ownerType === 'shop'
+      ? Boolean(shopToken && owner && owner.ownerTokenHash === simpleHash(shopToken))
+      : Boolean(ownerKey && String(offer.ownerKey || '') === ownerKey);
+    if (!allowed) return json(403, { ok: false, error: 'offer_owner_required' });
+    await deleteSharedOffer(id);
+    return json(200, { ok: true, deleted: id });
   }
 
   // Admin login is separate, rate-limited, and uses an HttpOnly session cookie.
@@ -1525,7 +1955,7 @@ export async function handler(event) {
       homeCountry: String(body.countryCode || 'DZ').toUpperCase(),
       createdAt: new Date().toISOString(),
     });
-    return json(201, {
+    const signupResponse = json(201, {
       ok: true,
       role,
       message: isAdmin ? 'Here is the admin, let him enter!' : 'Account created successfully',
@@ -1538,6 +1968,8 @@ export async function handler(event) {
         photoHidden,
       },
     });
+    signupResponse.headers['Set-Cookie'] = [userEmailCookie(email, event), userKeyCookie(email, event)];
+    return signupResponse;
   }
 
 
@@ -1599,7 +2031,24 @@ export async function handler(event) {
   if (shopOrdersMatch && method === 'GET') {
     const shop = ownedShop(event, decodeURIComponent(shopOrdersMatch[1]));
     if (!shop) return json(403, { ok: false, error: 'shop_owner_required' });
-    return json(200, { orders: shopOrders.filter((o) => o.shopId === shop.id).map(publicShopOrder) });
+    const document = await readSharedDocument(true);
+    const sharedOrders = (document.requests || [])
+      .filter((request) => request.kind === 'order' && request.order && String(request.order.id || request.id) && (request.matched || []).some((match) => match.type === 'shop' && String(match.id) === String(shop.id)))
+      .map((request) => ({
+        ...(request.order || {}),
+        id: String(request.order.id || request.id),
+        requestId: request.id,
+        status: normalizeRequestStatus(request.status),
+        customerName: request.customerName || '',
+        customerVisible: true,
+        paymentRequired: false,
+        paymentStatus: 'not_required',
+        createdAt: request.createdAt,
+        updatedAt: request.updatedAt,
+      }));
+    const seen = new Set(sharedOrders.map((order) => String(order.id)));
+    const merged = sharedOrders.concat(shopOrders.filter((order) => order.shopId === shop.id && !seen.has(String(order.id))));
+    return json(200, { orders: merged.map(publicShopOrder) });
   }
   if (shopOrdersMatch && method === 'POST') {
     const shop = shops.find((item) => item.id === decodeURIComponent(shopOrdersMatch[1]));
@@ -1627,11 +2076,42 @@ export async function handler(event) {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
+    const customerToken = randomBytes(18).toString('hex');
+    const orderRequest = {
+      id: `order-${Date.now()}-${randomBytes(4).toString('hex')}`,
+      kind: 'order',
+      profession: product.name,
+      wilaya: order.wilaya,
+      commune: '',
+      countryCode: String(shop.countryCode || 'DZ').toUpperCase(),
+      problem: order.note,
+      photo: '',
+      customerName: order.customerName,
+      phoneMasked: order.phone.replace(/\D/g, '').slice(-4),
+      order: {
+        id: order.id,
+        productId: product.id,
+        productName: product.name,
+        quantity: order.quantity,
+        note: order.note,
+        price: Number(product.price || 0),
+        wilaya: order.wilaya,
+      },
+      matched: [{ type: 'shop', id: String(shop.id), name: shop.name, category: shop.category || 'حانوت', city: shop.wilaya || '' }],
+      status: 'new',
+      customerTokenHash: simpleHash(customerToken),
+      customerUnread: false,
+      ownerUnread: true,
+      createdAt: order.createdAt,
+      updatedAt: order.updatedAt,
+    };
+    order.requestId = orderRequest.id;
     shopOrders.unshift(order);
     product.quantity = Math.max(0, Number(product.quantity || 0) - order.quantity);
     if (product.quantity < 1) product.soldOut = true;
     await saveSharedProduct(product);
-    return json(201, { ok: true, order: publicShopOrder(order), contactReleased: !paymentRequired, paymentRequired });
+    await saveSharedRequest(orderRequest);
+    return json(201, { ok: true, order: publicShopOrder(order), requestId: orderRequest.id, customerToken, contactReleased: !paymentRequired, paymentRequired });
   }
 
   const shopOrderDoneMatch = normalizedPath.match(/^\/api\/shops\/([^/]+)\/orders\/([^/]+)\/complete$/);
@@ -1646,6 +2126,12 @@ export async function handler(event) {
     order.updatedAt = order.completedAt;
     shop.completedCount = Math.max(0, Number(shop.completedCount || 0)) + 1;
     await saveSharedShop(shop);
+    await mutateSharedDocument((current) => ({
+      ...current,
+      requests: (current.requests || []).map((request) => String(request.id) === String(order.requestId)
+        ? { ...request, status: 'done', completedAt: order.completedAt, updatedAt: order.completedAt, customerUnread: true }
+        : request),
+    }));
     return json(200, { ok: true, order: publicShopOrder(order) });
   }
 
@@ -1765,7 +2251,7 @@ export async function handler(event) {
       return right - left;
     }).map((w) => ({
       ...publicWorkerProfile(w),
-      feePaid: true,
+      feePaid: Boolean(w.feePaid),
       whatsappPhone: '',
     }));
     return json(200, list);
@@ -1813,12 +2299,17 @@ export async function handler(event) {
     };
     workers = [next, ...workers];
     await saveSharedWorker(next);
-    return json(201, next);
+    return json(201, {
+      ...next,
+      visible: true,
+      aiEnabled: true,
+      message: 'راك سجلت وبان ملفك للزبائن، مرحبا بيك. الذكاء الاصطناعي يخدم معاك، وأول ما يطلبك زبون نعلموك هنا. الزبائن مجانيون 100%.',
+    });
   }
 
   if (normalizedPath === '/api/workers/photo' && method === 'POST') {
-    const email = String(body.email || '').trim().toLowerCase();
-    const ownerKey = String(body.ownerKey || '').trim();
+    const email = String(body.email || cookieValue(event, USER_EMAIL_COOKIE) || '').trim().toLowerCase();
+    const ownerKey = String(body.ownerKey || cookieValue(event, USER_KEY_COOKIE) || '').trim();
     const workerId = String(body.workerId || '').trim();
     const directory = await directoryWorkers();
     const worker = directory.find((item) => workerId && String(item.id) === workerId)
@@ -1827,7 +2318,7 @@ export async function handler(event) {
     if (!worker) return json(404, { ok: false, error: 'worker_not_found' });
     const emailMatches = Boolean(email && worker.ownerKey && simpleHash(email) === worker.ownerKey);
     const keyMatches = Boolean(ownerKey && worker.ownerKey && ownerKey === worker.ownerKey);
-    if (email ? !emailMatches : !keyMatches) return json(403, { ok: false, error: 'worker_owner_required' });
+    if (!emailMatches && !keyMatches) return json(403, { ok: false, error: 'worker_owner_required' });
     const profession = String(worker.profession || worker.category || 'مهنة').slice(0, 100);
     const requestedHidden = body.photoHidden === true || !String(body.photoUrl || '').trim();
     const updated = {
@@ -1860,8 +2351,8 @@ export async function handler(event) {
   }
 
   if (normalizedPath === '/api/workers/profile' && (method === 'POST' || method === 'PATCH')) {
-    const email = String(body.email || '').trim().toLowerCase();
-    const ownerKey = String(body.ownerKey || '').trim();
+    const email = String(body.email || cookieValue(event, USER_EMAIL_COOKIE) || '').trim().toLowerCase();
+    const ownerKey = String(body.ownerKey || cookieValue(event, USER_KEY_COOKIE) || '').trim();
     const workerId = String(body.workerId || '').trim();
     const directory = await directoryWorkers();
     const worker = directory.find((item) => workerId && String(item.id) === workerId)
@@ -1870,7 +2361,7 @@ export async function handler(event) {
     if (!worker) return json(404, { ok: false, error: 'worker_not_found' });
     const emailMatches = Boolean(email && worker.ownerKey && worker.ownerKey === simpleHash(email));
     const keyMatches = Boolean(ownerKey && worker.ownerKey && ownerKey === worker.ownerKey);
-    if (email ? !emailMatches : !keyMatches) return json(403, { ok: false, error: 'worker_owner_required' });
+    if (!emailMatches && !keyMatches) return json(403, { ok: false, error: 'worker_owner_required' });
     const updated = {
       ...worker,
       name: body.name !== undefined ? String(body.name || '').trim().slice(0, 100) : worker.name,
@@ -1895,8 +2386,8 @@ export async function handler(event) {
   }
 
   if (normalizedPath === '/api/workers/delete' && method === 'POST') {
-    const email = String(body.email || '').trim().toLowerCase();
-    const ownerKey = String(body.ownerKey || '').trim();
+    const email = String(body.email || cookieValue(event, USER_EMAIL_COOKIE) || '').trim().toLowerCase();
+    const ownerKey = String(body.ownerKey || cookieValue(event, USER_KEY_COOKIE) || '').trim();
     const workerId = String(body.workerId || '').trim();
     const directory = await directoryWorkers();
     const worker = directory.find((item) => workerId && String(item.id) === workerId)
@@ -1905,7 +2396,7 @@ export async function handler(event) {
     if (!worker) return json(404, { ok: false, error: 'worker_not_found' });
     const emailMatches = Boolean(email && worker.ownerKey && simpleHash(email) === worker.ownerKey);
     const keyMatches = Boolean(ownerKey && worker.ownerKey && ownerKey === worker.ownerKey);
-    if (email ? !emailMatches : !keyMatches) return json(403, { ok: false, error: 'worker_owner_required' });
+    if (!emailMatches && !keyMatches) return json(403, { ok: false, error: 'worker_owner_required' });
     workers = workers.filter((item) => String(item.id) !== String(worker.id));
     sharedStoreCache = {
       at: Date.now(),
@@ -2036,16 +2527,16 @@ export async function handler(event) {
     return json(200, {
       entryFree: true,
       registrationFree: true,
-      paymentOnlyWhenWorkFound: false,
+      paymentOnlyWhenWorkFound: platformFee.smallFeeEnabled,
       feeRequiredAtRegistration: false,
-      feeRequiredWhenWorkFound: false,
-      smallFeeEnabled: false,
-      smallFeeDzd: 0,
-      paymentMethod: '',
+      feeRequiredWhenWorkFound: platformFee.smallFeeEnabled,
+      smallFeeEnabled: platformFee.smallFeeEnabled,
+      smallFeeDzd: platformFee.smallFeeEnabled ? platformFee.smallFeeDzd : 0,
+      paymentMethod: platformFee.paymentMethod,
       feeRequired: false,
       alreadyHiredThisCraftsman: false,
       mandatoryBeforeService: false,
-      mandatoryBeforeCustomerContact: false,
+      mandatoryBeforeCustomerContact: platformFee.smallFeeEnabled,
       mandatoryAfterService: false,
       updatedAt: platformFee.updatedAt,
     });
@@ -2054,7 +2545,7 @@ export async function handler(event) {
   if (normalizedPath === '/api/growth/fee' && method === 'GET') {
     return json(200, {
       registrationFree: true,
-      paymentOnlyWhenWorkFound: true,
+      paymentOnlyWhenWorkFound: platformFee.smallFeeEnabled,
       smallFeeDzd: platformFee.smallFeeDzd,
       paymentMethod: platformFee.paymentMethod,
       smallFeeEnabled: platformFee.smallFeeEnabled,
@@ -2068,6 +2559,9 @@ export async function handler(event) {
       paymentMethod: String(body.paymentMethod || platformFee.paymentMethod || 'BaridiMob / CCP').slice(0, 160),
       updatedAt: new Date().toISOString(),
     };
+    if (!platformFee.smallFeeEnabled) {
+      releaseWorkerLeadsForAll('not_required');
+    }
     return json(200, {
       entryFree: true,
       registrationFree: true,
@@ -2108,6 +2602,31 @@ export async function handler(event) {
       createdAt: '2026-10-01T08:00:00.000Z',
     };
     return json(200, { users: [adminUser], totalCount: 1 });
+  }
+
+  if (normalizedPath === '/api/admin/moderation' && method === 'GET') {
+    const document = await readSharedDocument(true);
+    const requests = new Map((document.requests || []).map((request) => [String(request.id), request]));
+    const messages = (document.messages || []).slice(0, 120).map((message) => ({
+      id: message.id,
+      requestId: message.requestId,
+      senderType: message.senderType,
+      text: maskPhoneText(message.text),
+      hidden: Boolean(message.hidden),
+      createdAt: message.createdAt,
+      requestTitle: (requests.get(String(message.requestId)) || {}).profession || '',
+    }));
+    const reviews = (document.reviews || []).slice(0, 120).map((review) => ({
+      id: review.id,
+      targetType: review.targetType,
+      targetId: review.targetId,
+      rating: review.rating,
+      text: review.text,
+      customerName: review.customerName,
+      hidden: Boolean(review.hidden),
+      createdAt: review.createdAt,
+    }));
+    return json(200, { ok: true, messages, reviews });
   }
 
   if (normalizedPath === '/api/admin/overview' && method === 'GET') {
@@ -2453,9 +2972,13 @@ export async function handler(event) {
     }
     await saveSharedWorker(created);
     return json(201, {
-      ok: true, worker: created, feePaid: false,
-      visible: true, aiEnabled: true,
-      message: 'راك سجلت وبان ملفك للزبائن، مرحبا بيك. أول ما يطلبك زبون نعلموك هنا.',
+      ok: true, worker: created, feePaid: Boolean(created.feePaid),
+      feeRequired: false,
+      visible: true,
+      aiEnabled: true,
+      smallFeeDzd: 0,
+      paymentMethod: '',
+      message: 'راك سجلت وبان ملفك للزبائن، مرحبا بيك. الذكاء الاصطناعي يخدم معاك، وأول ما يطلبك زبون نعلموك هنا. الزبائن مجانيون 100%.',
     });
   }
 
@@ -2572,10 +3095,14 @@ export async function handler(event) {
       lead.paymentStatus = 'paid';
       lead.customerVisible = true;
       lead.confirmedAt = new Date().toISOString();
-      const paidWorker = workers.find((item) => String(item.id) === String(lead.workerId));
+      const directory = await directoryWorkers();
+      const paidWorker = directory.find((item) => String(item.id) === String(lead.workerId));
       if (paidWorker) {
         paidWorker.feePaid = true;
         paidWorker.feePaidAt = lead.confirmedAt;
+        const local = workers.find((item) => String(item.id) === String(lead.workerId));
+        if (local) { local.feePaid = true; local.feePaidAt = lead.confirmedAt; }
+        releaseWorkerLeads(paidWorker.id, 'paid');
         await saveSharedWorker(paidWorker);
       }
     } else {
@@ -2588,7 +3115,7 @@ export async function handler(event) {
 
   if (normalizedPath === '/api/admin/workers' && method === 'GET') {
     const directory = await directoryWorkers();
-    const list = directory.map((w) => ({ ...w, feePaid: true, blocked: blockedWorkerIds.has(Number(w.id)) }));
+    const list = directory.map((w) => ({ ...w, feePaid: Boolean(w.feePaid), feeRequired: workFeeRequired(w), blocked: blockedWorkerIds.has(Number(w.id)) }));
     return json(200, { workers: list, totalCount: list.length });
   }
 
@@ -2636,11 +3163,16 @@ export async function handler(event) {
   const workerFeeMatch = normalizedPath.match(/^\/api\/admin\/workers\/(\d+)\/fee$/);
   if (workerFeeMatch && method === 'POST') {
     const id = Number(workerFeeMatch[1]);
-    const worker = workers.find((item) => item.id === id);
+    const directory = await directoryWorkers();
+    const worker = directory.find((item) => Number(item.id) === id);
     if (!worker) return json(404, { error: 'not_found' });
     const paid = Boolean(body.paid);
     worker.feePaid = paid;
+    const local = workers.find((item) => Number(item.id) === id);
+    if (local) local.feePaid = paid;
     if (worker.ownerEmail) craftsmanFees.set(worker.ownerEmail, { paid, paidAt: paid ? new Date().toISOString() : null });
+    if (paid) releaseWorkerLeads(id, 'paid');
+    await saveSharedWorker(worker);
     return json(200, { ok: true, worker: { ...worker, feePaid: paid, blocked: blockedWorkerIds.has(id) } });
   }
 
@@ -2762,7 +3294,24 @@ export async function handler(event) {
   }
 
   if (normalizedPath === '/api/workers/my-activation' && method === 'GET') {
-    return json(200, { paid: true, required: false, hasCraftsmanProfile: true, blockedForUnpaidFee: false, unpaidVoiceMessageDarija: '' });
+    const email = String(query.email || cookieValue(event, USER_EMAIL_COOKIE) || '').trim().toLowerCase();
+    const ownerKey = String(query.ownerKey || cookieValue(event, USER_KEY_COOKIE) || '').trim();
+    const directory = await directoryWorkers();
+    const worker = directory.find((item) => email && String(item.ownerEmail || '').toLowerCase() === email)
+      || directory.find((item) => ownerKey && String(item.ownerKey || '') === ownerKey)
+      || null;
+    if (!worker) {
+      return json(200, { paid: true, required: false, hasCraftsmanProfile: false, blockedForUnpaidFee: false, unpaidVoiceMessageDarija: '' });
+    }
+    return json(200, {
+      paid: true,
+      required: false,
+      hasCraftsmanProfile: true,
+      blockedForUnpaidFee: false,
+      feeDzd: 0,
+      paymentMethod: '',
+      unpaidVoiceMessageDarija: '',
+    });
   }
 
   if (normalizedPath === '/api/workers/my-jobs' && method === 'GET') {
@@ -2799,7 +3348,29 @@ export async function handler(event) {
   }
 
   if (normalizedPath === '/api/workers/activate-payment' && method === 'POST') {
-    return json(200, { ok: true, paid: true });
+    const email = String(body.email || cookieValue(event, USER_EMAIL_COOKIE) || '').trim().toLowerCase();
+    const ownerKey = String(body.ownerKey || cookieValue(event, USER_KEY_COOKIE) || '').trim();
+    const paymentRef = String(body.paymentRef || '').trim();
+    const directory = await directoryWorkers();
+    const worker = directory.find((item) => email && String(item.ownerEmail || '').toLowerCase() === email)
+      || directory.find((item) => ownerKey && String(item.ownerKey || '') === ownerKey)
+      || null;
+    if (!worker) return json(404, { ok: false, error: 'worker_not_found' });
+    if (paymentRef.length < 3 && workFeeRequired(worker)) {
+      return json(400, { ok: false, error: 'payment_reference_required' });
+    }
+    const index = workers.findIndex((item) => String(item.id) === String(worker.id));
+    const paidWorker = { ...worker, feePaid: true, feePaidAt: new Date().toISOString() };
+    if (index >= 0) workers[index] = { ...workers[index], feePaid: true, feePaidAt: paidWorker.feePaidAt };
+    if (worker.ownerEmail) craftsmanFees.set(String(worker.ownerEmail).toLowerCase(), { paid: true, paidAt: paidWorker.feePaidAt });
+    releaseWorkerLeads(worker.id, 'paid');
+    await saveSharedWorker(paidWorker);
+    return json(200, {
+      ok: true,
+      paid: true,
+      worker: publicWorkerProfile(paidWorker),
+      voiceMessageDarija: 'تم تأكيد الدفع. معلومات الزبون ولّت ظاهرة ليك، والملف يبقى ظاهر للزبائن. مرحبا بيك.',
+    });
   }
 
   if (normalizedPath === '/api/ai-guard/warnings' && method === 'GET') {
@@ -2891,7 +3462,7 @@ const APP_HELP = {
     register: "To register as a craftsman: 1) Tap «حسابي» in the bottom bar. 2) If you do not have an account, tap «تسجيل الدخول» then «إنشاء حساب». 3) Choose «التسجيل كحرفي» / “Register as a craftsman”. 4) Enter your full name and phone number. 5) Choose your country, city and profession. 6) Finish registration. Customers are free. Registration is free and the profile appears immediately, welcome.",
     registerAgain: "Let us continue: open «حسابي» at the bottom, then «التسجيل كحرفي». Fill in your name, phone, country, city and profession. Which step is blocking you?",
     booking: "To book: open «الحرفيين», choose the service and city, tap «احجز الآن», enter your name, phone, address and date, then confirm. Booking is free for customers.",
-    payment: "Your profile is visible immediately, welcome.",
+    payment: "Registration and browsing are free. Craftsmen never pay to appear. A small amount is requested only after a matching customer request, before the customer name and number are revealed.",
     contact: "Contact the craftsman directly on WhatsApp from the service card. Agree the price and time before starting, and agree the details before the job starts.",
     time: "Open «نظم وقتك» from the bottom bar, add your times and turn on spoken reminders. You can edit or delete any time.",
     app: "Khadamati is an Algerian local-services app: find nearby craftsmen, check ratings and book easily. Customers are free, registration is free, and the profile appears immediately.",
@@ -2953,11 +3524,11 @@ APP_HELP.pt.registerCustomer = 'Para se registrar como cliente: 1) Toque em «ح
 
 // Exact in-app answers: the labels below match the real buttons and fields.
 Object.assign(APP_HELP.ar, {
-  register: 'باش تسجّل كحرفي: ١) اضغط «حسابي» في الشريط السفلي، ولا زر «سجّل كمهني» في الرئيسية أو صفحة الخدمات. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب»، واكتب اسمك الكامل، بريدك الإلكتروني، وكلمة مرور. ٣) بعد الدخول اختار «حساب حرفي» أو «التسجيل كحرفي»، وانزل لقسم «ملفي المهني». ٤) اكتب الاسم الكامل ورقم الهاتف، واختار الدولة (الجزائر أو غيرها) والمدينة/المنطقة (أدرار داخل الجزائر فقط). ٥) اختار المهنة/الخدمة (سبّاك، كهربائي، تكييف، حلاق...)، واكتب السعر الابتدائي بالدينار ورقم واتساب. ٦) اكتب تعريفاً قصيراً، وزيد صورة إذا كان زر الصورة متاح (اختياري). ٧) وافق على الشروط واضغط «تسجيل خدمتي». راك سجلت وبان ملفك للزبائن، مرحبا بيك. أول ما يطلبك زبون نعلموك هنا.',
+  register: 'باش تسجّل كحرفي: ١) اضغط «حسابي» في الشريط السفلي، ولا زر «سجّل كمهني» في الرئيسية أو صفحة الخدمات. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب»، واكتب اسمك الكامل، بريدك الإلكتروني، وكلمة مرور. ٣) بعد الدخول اختار «حساب حرفي» أو «التسجيل كحرفي»، وانزل لقسم «ملفي المهني». ٤) اكتب الاسم الكامل ورقم الهاتف، واختار الدولة (الجزائر أو غيرها) والمدينة/المنطقة (أدرار داخل الجزائر فقط). ٥) اختار المهنة/الخدمة (سبّاك، كهربائي، تكييف، حلاق...)، واكتب السعر الابتدائي بالدينار ورقم واتساب. ٦) اكتب تعريفاً قصيراً، وزيد صورة إذا كان زر الصورة متاح (اختياري). ٧) وافق على الشروط واضغط «تسجيل خدمتي». ملفك يبان مباشرة للزبائن، والذكاء الاصطناعي يخدم معاك. ٨) أول ما يجيك طلب مطابق، نعلموك هنا؛ واسم الزبون ورقمه يبقاو مخفيين حتى تأكيد المسؤول. الزبون مجاني ١٠٠٪.',
   registerAgain: 'نكمل من نفس النقطة: افتح «حسابي» ← «ملفي المهني»، وكمّل الاسم، نوع الخدمة، المدينة، السعر، ورقم واتساب، ثم «تسجيل خدمتي». أي خطوة حبستك؟ قوليها ونركز عليها.',
   booking: 'باش تحجز: إذا ما كنتش مسجّل، اضغط «حسابي» ← «تسجيل الدخول» أو «إنشاء حساب» (مجاني للزبائن). من بعد افتح «الحرفيين» من الشريط السفلي، اختار الخدمة والمدينة، اضغط «احجز الآن» على بطاقة الحرفي، اكتب الاسم الكامل، رقم الهاتف، العنوان، التاريخ والوقت، وزيد ملاحظات إذا حبيت، ثم اضغط «تأكيد الحجز». الحجز مجاني للزبون 100%.',
   account: 'افتح «حسابي» من الشريط السفلي: فيه تسجيل الدخول، إنشاء حساب، ملفي المهني (للحرفي)، حجوزاتي، تغيير الخلفية، واللغة. أي واحد تحب نعاونك فيه؟',
-  payment: 'الزبائن مجانيون 100%. التسجيل مجاني وملف الحرفي يبان مباشرة. أول ما يطلبك زبون نعلموك هنا.',
+  payment: 'التسجيل والتصفح والحجز مجاني. الحرفي ما يدفعش باش يسجل أو يبان. فقط إذا لقيناله زبون مطابق لمهنته وولايته، نبعثوله رسالة خاصة فيها مبلغ صغير؛ واسم الزبون ورقمه يبقاو مخفيين حتى تأكيد الدفع أو المسؤول.',
   voice: 'باش توقف الصوت: اضغط «⏹ أوقف الصوت» في «حسابي» أو داخل مساعد خدماتي. باش تسمع الترحيب مرة أخرى: «🔊 إعادة الترحيب». الترحيب يتكلم مرة واحدة على أول ضغطة، وما يتعاودش وحده.',
   background: 'باش تبدّل الخلفية: قول «بدل الخلفية» أو اضغط «🎨 بدل الخلفية» في الرئيسية، واختار: الجزائر، الصحراء، البحر، الجبال، الليل، زخرفة إسلامية، تدرج عصري، ودول أخرى. التبديل التلقائي كل 5 ثواني، وتقدر توقّفه وتشغّله، وترجع للأصلية. الاختيار يتسجّل على جهازك.',
   cancel: 'باش تلغي الحجز: افتح القائمة (☰) ثم «حجوزاتي»، اختار الحجز، واضغط «إلغاء الحجز». تقدر تعاود تحجز في أي وقت.',
@@ -2968,7 +3539,7 @@ Object.assign(APP_HELP.fr, {
   registerAgain: "On continue : ouvrez «حسابي» ← «ملفي المهني», complétez le nom, le service, la ville, le prix et WhatsApp, puis «تسجيل خدمتي». Quelle étape vous bloque ?",
   booking: "Pour réserver : si vous n’êtes pas connecté, appuyez sur «حسابي» ← «تسجيل الدخول» ou «إنشاء حساب» (gratuit pour les clients). Ensuite ouvrez «الحرفيين» en bas, choisissez le service et la ville, appuyez sur «احجز الآن» sur la fiche de l’artisan, entrez votre nom, téléphone, adresse, date et heure, puis «تأكيد الحجز». La réservation est gratuite pour le client.",
   account: "Ouvrez «حسابي» en bas : connexion, création de compte, profil professionnel (artisan), réservations, changement de fond et langue. Lequel voulez-vous ?",
-  payment: "Votre profil est visible immédiatement, bienvenue.",
+  payment: "L’inscription et la recherche sont gratuites. L’artisan ne paie pas pour apparaître. Un petit montant n’est demandé qu’après une demande client correspondante, avant de révéler le nom et le numéro du client.",
   voice: "Pour arrêter la voix : appuyez sur «⏹ أوقف الصوت» dans «حسابي» ou dans l’assistant. Pour réécouter l’accueil : «🔊 إعادة الترحيب». L’accueil parle une seule fois au premier appui et ne se répète pas tout seul.",
   background: "Pour changer le fond : dites «بدل الخلفية» ou appuyez sur «🎨 بدل الخلفية» à l’accueil, puis choisissez : Algérie, désert, mer, montagnes, nuit, géométrie islamique, dégradé moderne, autres pays. Le changement automatique est toutes les 5 secondes ; vous pouvez l’arrêter, le relancer et revenir à l’original. Le choix est enregistré sur votre appareil.",
   cancel: "Pour annuler : ouvrez le menu (☰) puis «حجوزاتي», choisissez la réservation et appuyez sur «إلغاء الحجز». Vous pouvez réserver à nouveau à tout moment.",
@@ -2979,7 +3550,7 @@ Object.assign(APP_HELP.en, {
   registerAgain: "Let us continue: open «حسابي» ← «ملفي المهني», complete the name, service, city, price and WhatsApp, then «تسجيل خدمتي». Which step is blocking you?",
   booking: "To book: if you are not signed in, tap «حسابي» ← «تسجيل الدخول» or «إنشاء حساب» (free for customers). Then open «الحرفيين» in the bottom bar, choose the service and city, tap «احجز الآن» on the craftsman card, enter your full name, phone, address, date and time, then tap «تأكيد الحجز». Booking is free for the customer.",
   account: "Open «حسابي» in the bottom bar: sign in, create account, professional profile (craftsman), bookings, background and language. Which one do you want?",
-  payment: "Your profile is visible immediately, welcome.",
+  payment: "Registration and browsing are free. Craftsmen never pay to appear. A small amount is requested only after a matching customer request, before the customer name and number are revealed.",
   voice: "To stop the voice: tap «⏹ أوقف الصوت» in «حسابي» or inside the assistant. To hear the greeting again: «🔊 إعادة الترحيب». The greeting speaks once on the first tap and never repeats by itself.",
   background: "To change the background: say «بدل الخلفية» or tap «🎨 بدل الخلفية» on Home, then choose: Algeria, desert, sea, mountains, night, Islamic geometry, modern gradient, other countries. It changes automatically every 5 seconds; you can stop it, start it again, and restore the original. Your choice is saved on your device.",
   cancel: "To cancel: open the menu (☰) then «حجوزاتي», choose the booking and tap «إلغاء الحجز». You can book again any time.",
@@ -3544,7 +4115,7 @@ const EXACT_FOUND_WORK = {
 };
 const EXACT_REGISTER_RE = /(نسجل|نسجّل|تسجيل|سجّل|سجل|إنشاء حساب|انشاء حساب|حساب جديد|نولي حريف|نولي حرفي|ولّي حريف|نصبح حريف|حريف جديد|register|signup|sign up|inscription|inscrire|kayıt|kayit|registr|devenir artisan|compte artisan|hacerme artesano|registrarme como artesano|handwerker werden|werde ich handwerker|werde handwerker|als handwerker|diventare artigiano|divento artigiano|iscrivermi|tornar-me profissional|usta olmak|usta olurum|kaydol)/i;
 const REGISTRATION_STEPS = {
-  ar: 'باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة، وأدرار داخل الجزائر فقط. ٤) اختار مهنتك أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن». ملفك يبان مباشرة. إذا فعّل المسؤول مبلغ الدخول، تدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول، وما يتكررش؛ الزبون مجاني.',
+  ar: 'باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة، وأدرار داخل الجزائر فقط. ٤) اختار مهنتك أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن». ملفك يبان مباشرة للزبائن، والذكاء الاصطناعي يخدم معاك؛ الزبون مجاني. أول ما يجيك طلب مطابق نعلموك هنا.',
   fr: 'Inscription gratuite : appuyez sur «تسجيل كمهني» en haut de l’accueil. Écrivez votre nom et numéro de téléphone. Choisissez le pays et la ville. Choisissez votre métier ou écrivez-le dans «مهنة أخرى» (plombier, électricien, médecin, professeur, chauffeur, coiffeur, couturier, développeur, agriculteur…). Écrivez le prix et la description. Appuyez sur «سجّل الآن».',
   en: 'Free registration: tap «تسجيل كمهني» at the top of the home page. Enter your name and phone number. Choose your country and city. Choose your profession or type it in «مهنة أخرى» (plumber, electrician, doctor, teacher, driver, barber, tailor, developer, farmer…). Enter your price and description. Tap «سجّل الآن».',
   es: 'Registro gratis: toca «تسجيل كمهني» arriba en la página de inicio. Escribe tu nombre y teléfono. Elige el país y la ciudad. Elige tu profesión o escríbela en «مهنة أخرى» (fontanero, electricista, médico, profesor, conductor, barbero, sastre, programador, agricultor…). Escribe el precio y la descripción. Toca «سجّل الآن».',

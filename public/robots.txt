@@ -1,5 +1,10 @@
 User-agent: *
 Allow: /
+Allow: /services
+Allow: /shops
+Allow: /offers
+Allow: /worker/
+Allow: /shop/
 Disallow: /admin-k9r4m2x7/
 Disallow: /api/
 

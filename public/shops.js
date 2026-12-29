@@ -251,7 +251,28 @@
     api("/api/shops/" + encodeURIComponent(shopId) + "/products/" + encodeURIComponent(productId), { method: "DELETE", headers: { "X-Shop-Token": session.token } }).catch(function () {});
   }
   function syncOrder(order) {
-    api("/api/shops/" + encodeURIComponent(order.shopId) + "/orders", { method: "POST", body: order }).catch(function () {});
+    api("/api/shops/" + encodeURIComponent(order.shopId) + "/orders", { method: "POST", body: order }).then(function (data) {
+      if (!data || !data.order) return;
+      var current = getOrders();
+      var saved = Object.assign({}, order, data.order, { requestId: data.requestId || data.order.requestId || order.requestId || "", requestToken: data.customerToken || order.requestToken || "", status: data.order.status || order.status });
+      var found = false;
+      current = current.map(function (item) { if (String(item.id) === String(order.id)) { found = true; return Object.assign({}, item, saved); } return item; });
+      if (!found) current.unshift(saved);
+      saveOrders(current);
+    }).catch(function () {});
+  }
+  function orderStatusLabel(status) {
+    var key = String(status || "new");
+    if (key === "accepted") return "تقبل";
+    if (key === "on_the_way") return "راه جاي";
+    if (key === "done" || key === "completed") return "كمل";
+    if (key === "cancelled") return "تلغى";
+    return "جديد";
+  }
+  function openOrderChat(order) {
+    if (!window.KhChat || !window.KhChat.open || !order || !order.requestId) { toast("الدردشة تفتح بعد ما يتأكد الطلب.", "error"); return; }
+    var session = getSession();
+    window.KhChat.open({ requestId: order.requestId, token: order.requestToken || "", shopToken: session && session.shopId === order.shopId ? session.token : "", title: order.productName || "طلب من الحانوت" });
   }
   function hydrateRemote(force) {
     if (state.remoteLoading) return Promise.resolve();
@@ -504,8 +525,10 @@
         : '<div class="khs-home-empty"><div class="khs-home-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-1.5-5H4.5Z"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></svg></div><div class="khs-home-copy"><strong>كون أول حانوت</strong><p>افتح حانوتك، زيد سلعك بالصور، وخلي الزبائن يشوفوها.</p></div><a href="/my-shop" data-khs-link class="khs-btn khs-btn-primary">افتح حانوتك</a></div>') +
       '<div class="khs-home-actions"><a href="/shops" data-khs-link class="khs-btn khs-btn-primary">' + esc(c.browse) + '</a><a href="/my-shop" data-khs-link class="khs-btn khs-btn-ghost">' + esc(c.seller) + '</a></div>';
     if (!existing) {
-      const target = document.getElementById("khadamati-home-assistants");
-      if (target && target.parentElement === main) main.insertBefore(section, target.nextSibling);
+      const assistants = document.getElementById("khadamati-home-assistants");
+      const liveWorkers = document.getElementById("khadamati-live-workers");
+      const anchor = liveWorkers && liveWorkers.parentElement === main ? liveWorkers : assistants;
+      if (anchor && anchor.parentElement === main) main.insertBefore(section, anchor.nextSibling);
       else main.appendChild(section);
     }
   }
@@ -676,10 +699,12 @@
       '<div class="khs-share-grid">' +
         '<div>' +
           '<div class="khs-share-url"><div class="khs-share-url-text" dir="ltr" data-share-url-input data-share-display="' + esc(displayUrl) + '" aria-label="رابط مشاركة الحانوت">' + esc(displayUrl) + '</div><button type="button" data-share-copy>نسخ</button></div>' +
+          '<div class="khs-share-download"><button type="button" data-share-download>تحميل رمز QR</button></div>' +
           '<div class="khs-share-buttons">' +
             '<a class="is-wa" href="#" target="_blank" rel="noopener" data-share-platform="whatsapp">واتساب</a>' +
             '<a class="is-fb" href="#" target="_blank" rel="noopener" data-share-platform="facebook">فيسبوك</a>' +
             '<button type="button" data-share-native>مشاركة</button>' +
+            '<button type="button" data-kh-notify>🔔 تشغيل الإشعارات</button>' +
           '</div>' +
           '<p class="khs-share-status" data-share-status hidden></p>' +
         '</div>' +
@@ -852,7 +877,7 @@
     const cards = orders.map(function (order) {
       const shop = findShop(order.shopId);
       const product = findProduct(order.productId);
-      return '<article class="khs-order-card"><div class="khs-order-head"><strong>' + esc(order.productName || "طلب") + ' · ' + Number(order.quantity || 1) + ' قطعة</strong><span class="khs-tag ' + (order.status === "done" ? "green" : "orange") + '">' + (order.status === "done" ? "تم" : "جديد") + '</span></div><p>🏪 ' + esc(shop ? shop.name : "حانوت") + ' · ' + money(Number(order.quantity || 1) * Number(product ? product.price : 0)) + '<br>📅 ' + esc(String(order.createdAt || "").slice(0, 10)) + ' · 📍 ' + esc(order.wilaya || "") + '</p><div class="khs-row-actions" style="justify-content:flex-start;margin-top:6px">' + (shop ? '<a class="khs-btn khs-btn-soft" href="/shops/' + encodeURIComponent(shop.id) + '" data-khs-link>افتح الحانوت</a>' : '') + (product && !product.soldOut && Number(product.quantity) > 0 ? '<button type="button" class="khs-btn khs-btn-soft" data-khs-action="reorder" data-id="' + esc(product.id) + '">أعد الطلب</button>' : '') + '</div></article>';
+      return '<article class="khs-order-card"><div class="khs-order-head"><strong>' + esc(order.productName || "طلب") + ' · ' + Number(order.quantity || 1) + ' قطعة</strong><span class="khs-tag ' + (order.status === "done" ? "green" : "orange") + '">' + esc(orderStatusLabel(order.status)) + '</span></div><p>🏪 ' + esc(shop ? shop.name : "حانوت") + ' · ' + money(Number(order.quantity || 1) * Number(product ? product.price : 0)) + '<br>📅 ' + esc(String(order.createdAt || "").slice(0, 10)) + ' · 📍 ' + esc(order.wilaya || "") + '</p><div class="khs-row-actions" style="justify-content:flex-start;margin-top:6px">' + (order.requestId ? '<button type="button" class="khs-btn khs-btn-primary" data-khs-action="chat-order" data-id="' + esc(order.id) + '">دردشة الطلب</button>' : '') + (order.status === "done" && !order.reviewId ? '<button type="button" class="khs-btn khs-btn-green" data-khs-action="chat-order" data-id="' + esc(order.id) + '">قيّم بالنجوم</button>' : '') + (shop ? '<a class="khs-btn khs-btn-soft" href="/shops/' + encodeURIComponent(shop.id) + '" data-khs-link>افتح الحانوت</a>' : '') + (product && !product.soldOut && Number(product.quantity) > 0 ? '<button type="button" class="khs-btn khs-btn-soft" data-khs-action="reorder" data-id="' + esc(product.id) + '">أعد الطلب</button>' : '') + '</div></article>';
     }).join("");
     return '<div class="khs-wrap"><section class="khs-hero"><p class="khs-eyebrow">طلباتي · كل طلباتي</p><h1>طلباتي</h1><p>تابع طلباتك من الحوانيت، وحالة كل طلب. للاستفسار راسل التاجر مباشرة.</p></section><div class="khs-list">' + cards + '</div></div>';
   }
@@ -937,6 +962,7 @@
         '<div class="khs-seller-actions"><a class="khs-btn khs-btn-primary" href="/shops/' + encodeURIComponent(shop.id) + '" data-khs-link>عرض الحانوت</a><button type="button" class="khs-btn khs-btn-ghost" data-khs-action="edit-shop">تعديل الحانوت</button><button type="button" class="khs-btn khs-btn-danger" data-khs-action="logout">خروج</button></div>' +
         '<div class="khs-stats"><div class="khs-stat"><strong>' + products.length + '</strong><span>سلعة</span></div><div class="khs-stat"><strong>' + soldOut + '</strong><span>كملت</span></div><div class="khs-stat"><strong>' + orders.length + '</strong><span>طلب</span></div></div>' +
       '</section>' +
+      sharePanel(shop) +
       '<section class="khs-panel"><div class="khs-section-head" style="margin:0 0 4px"><h2>سلعي</h2><button type="button" class="khs-btn khs-btn-primary" data-khs-action="add-product">+ إضافة سلعة</button></div>' +
         (products.length ? '<div class="khs-list">' + products.map(function (p) { return productRow(p); }).join("") + '</div>' : '<div class="khs-empty"><strong>ما عندكش سلع</strong><p>زيد أول سلعة باش تبان في واجهة حانوتك.</p><button type="button" class="khs-btn khs-btn-primary" data-khs-action="add-product">إضافة سلعة</button></div>') +
       '</section>' +
@@ -954,8 +980,8 @@
     const pill = hidden ? (status === "pending" ? '<span class="khs-tag orange">إثبات بانتظار التأكيد</span>' : '<span class="khs-tag orange">الزبون مخفي</span>') : '';
     const contact = hidden
       ? '<p>👤 الزبون مخفي · 📞 الرقم مخفي<br>🔒 باش يظهر لك الزبون ورقمه، أرسل إثبات الدفع الصغير. إذا ما خلصتش، ما تنبعثش لك معلوماته.</p><div class="khs-row-actions" style="justify-content:flex-start;margin-top:6px">' + (status === "pending" ? '<span class="khs-tag orange">بانتظار تأكيد المسؤول</span>' : '<button type="button" class="khs-btn khs-btn-primary" data-khs-action="pay-order" data-id="' + esc(order.id) + '">أرسل إثبات الدفع</button>') + '</div>'
-      : '<p>👤 ' + esc(order.customerName) + ' · 📞 ' + esc(order.phone) + '<br>📍 ' + esc(order.wilaya) + (order.note ? '<br>📝 ' + esc(order.note) : '') + '</p><div class="khs-row-actions" style="justify-content:flex-start;margin-top:6px"><a class="khs-btn khs-btn-ghost" href="' + telHref(order.phone) + '">اتصال</a><a class="khs-btn khs-btn-green" href="' + waHref(order.phone, "سلام، بخصوص طلبك: " + (order.productName || "")) + '" target="_blank" rel="noopener">واتساب</a>' + (order.status === "done" ? '' : '<button type="button" class="khs-btn khs-btn-soft" data-khs-action="mark-order" data-id="' + esc(order.id) + '">تم</button>') + '</div>';
-    return '<article class="khs-order-card"><div class="khs-order-head"><strong>' + esc(order.productName || "طلب") + ' · ' + Number(order.quantity || 1) + ' قطعة</strong><span class="khs-tag ' + (order.status === "done" ? "green" : "orange") + '">' + (order.status === "done" ? "تم" : "جديد") + '</span>' + pill + '</div>' + contact + '</article>';
+      : '<p>👤 ' + esc(order.customerName) + '<br>📍 ' + esc(order.wilaya) + (order.note ? '<br>📝 ' + esc(order.note) : '') + '<br>🔒 التواصل داخل دردشة خدماتي بلا أرقام هاتف.</p><div class="khs-row-actions" style="justify-content:flex-start;margin-top:6px">' + (order.requestId ? '<button type="button" class="khs-btn khs-btn-primary" data-khs-action="chat-order" data-id="' + esc(order.id) + '">دردشة</button>' : '') + (order.status === "done" ? '' : '<button type="button" class="khs-btn khs-btn-soft" data-khs-action="mark-order" data-id="' + esc(order.id) + '">تم</button>') + '</div>';
+    return '<article class="khs-order-card"><div class="khs-order-head"><strong>' + esc(order.productName || "طلب") + ' · ' + Number(order.quantity || 1) + ' قطعة</strong><span class="khs-tag ' + (order.status === "done" ? "green" : "orange") + '">' + esc(orderStatusLabel(order.status)) + '</span>' + pill + '</div>' + contact + '</article>';
   }
 
   function onClick(event) {
@@ -1120,6 +1146,12 @@
       if (window.KhGrowth && window.KhGrowth.openPayment) {
         window.KhGrowth.openPayment({ shopId: shop.id, orderId: order.id, token: session.token, amount: order.feeDzd || feeStatus.smallFeeDzd, paymentMethod: order.paymentMethod || feeStatus.paymentMethod });
       } else { toast("تعذّر فتح صفحة الدفع. عاود تحميل الصفحة.", "error"); }
+      return;
+    }
+    if (action === "chat-order") {
+      event.preventDefault();
+      const order = getOrders().find(function (o) { return String(o.id) === String(id) || String(o.requestId) === String(id); });
+      if (order) openOrderChat(order);
       return;
     }
     if (action === "mark-order") {

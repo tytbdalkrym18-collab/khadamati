@@ -180,7 +180,7 @@
         '<button type="button" class="kh-f-btn kh-f-btn-primary kh-f-btn-block" data-khf-action="voice-fill" style="margin-top:9px">كمّل الطلب</button></div>';
     }
     if (v.matches && v.matches.length) {
-      body += '<div class="kh-f-panel"><h3>حرفيين مناسبين · راجع قبل الإرسال</h3><div class="kh-f-match-list">' + v.matches.map(matchMarkup).join("") + '</div><div class="kh-f-two"><label class="kh-f-field"><span>اسمك</span><input data-khf-input="voice-name" value="' + esc(v.customerName) + '" placeholder="اسمك الكامل" autocomplete="name"></label><label class="kh-f-field"><span>الهاتف للتواصل</span><input data-khf-input="voice-phone" value="' + esc(v.phone) + '" placeholder="05xxxxxxxx" inputmode="tel" autocomplete="tel"></label></div><div class="kh-f-note">' + copy("الطلب يوصل للمهني المناسب. ما كاين حتى دفع هنا.", "Votre demande part vers le pro adapté. Aucun paiement ici.", "Your request goes to the right pro. No payment here.") + '</div><button type="button" class="kh-f-btn kh-f-btn-dark kh-f-btn-block" data-khf-action="voice-confirm" style="margin-top:9px"' + (v.busy ? " disabled" : "") + '>' + copy("أرسل الطلب بعد التأكيد", "Envoyer après confirmation", "Send after confirmation") + '</button></div>';
+      body += '<div class="kh-f-panel"><h3>حرفيين مناسبين · راجع قبل الإرسال</h3><div class="kh-f-match-list">' + v.matches.map(matchMarkup).join("") + '</div><div class="kh-f-two"><label class="kh-f-field"><span>اسمك</span><input data-khf-input="voice-name" value="' + esc(v.customerName) + '" placeholder="اسمك الكامل" autocomplete="name"></label><label class="kh-f-field"><span>الهاتف للتواصل</span><input data-khf-input="voice-phone" value="' + esc(v.phone) + '" placeholder="05xxxxxxxx" inputmode="tel" autocomplete="tel"></label></div><div class="kh-f-note">' + copy("الطلب يوصل للمهني المناسب. تواصل مباشر بعد التأكيد.", "Votre demande part vers le pro adapté. Contact direct après confirmation.", "Your request goes to the right pro. Direct contact after confirmation.") + '</div><button type="button" class="kh-f-btn kh-f-btn-dark kh-f-btn-block" data-khf-action="voice-confirm" style="margin-top:9px"' + (v.busy ? " disabled" : "") + '>' + copy("أرسل الطلب بعد التأكيد", "Envoyer après confirmation", "Send after confirmation") + '</button></div>';
     }
     if (v.request) {
       body += '<div class="kh-f-success"><strong>وصل طلبك ✓</strong><p>' + copy("رقم الطلب: ", "Demande : ", "Request: ") + '<b dir="ltr">' + esc(v.request.id) + '</b><br>' + copy("المهني راح يتواصل معاك لتأكيد التفاصيل. تقدر تتبع الطلب وتقيّم الخدمة من حسابي بعد ما تكتمل.", "Le pro vous contactera. Suivez et évaluez depuis Mon compte après la fin.", "The pro will contact you. Track and review from My account after completion.") + '</p><button type="button" class="kh-f-btn kh-f-btn-ghost" data-khf-action="close">إغلاق</button></div>';
@@ -411,6 +411,20 @@
       }).catch(function () {});
     }).catch(function () {});
   }
+  function requestStatusLabel(status) {
+    var key = String(status || "new");
+    if (key === "accepted") return "تقبل";
+    if (key === "on_the_way") return "راه جاي";
+    if (key === "done" || key === "completed") return "كمل";
+    if (key === "cancelled") return "تلغى";
+    return "جديد";
+  }
+  function ownerShareMarkup(worker) {
+    if (!worker || !worker.id) return "";
+    var url = window.KhShare && window.KhShare.urlFor ? window.KhShare.urlFor("worker", worker.id, worker) : location.origin + "/worker/" + encodeURIComponent(worker.id);
+    var display = (window.KhShare && window.KhShare.siteBase ? window.KhShare.siteBase() : location.origin) + "/worker/" + encodeURIComponent(worker.id);
+    return '<div class="kh-f-owner-share" data-share-root data-share-url="' + esc(url) + '" data-share-title="' + esc((worker.name || "حرفي") + " · خدماتي") + '" data-share-text="' + esc((worker.name || "حرفي") + " — " + (worker.profession || worker.category || "خدمة") + " في " + (worker.city || "الجزائر")) + '"><h3>رابطك الشخصي ورمز QR</h3><p>شاركه على واتساب، تيك توك أو فيسبوك. الزبون يوصل مباشرة لملفك.</p><div class="kh-f-share-row"><div class="kh-f-share-url" dir="ltr">' + esc(display) + '</div><button type="button" data-share-copy>نسخ</button></div><div class="kh-f-share-buttons"><a href="#" data-share-platform="whatsapp" target="_blank" rel="noopener">واتساب</a><a href="#" data-share-platform="facebook" target="_blank" rel="noopener">فيسبوك</a><button type="button" data-share-native>مشاركة</button><button type="button" data-share-download>تحميل QR</button><button type="button" data-kh-notify>🔔 تشغيل الإشعارات</button></div><div class="kh-f-share-qr" data-share-qr></div><p class="kh-f-status" data-share-status hidden></p></div>';
+  }
   function ownerMarkup() {
     var w = state.owner.worker || {};
     var r = state.owner.reviews || { average: 0, count: 0, reviews: [] };
@@ -425,7 +439,8 @@
       '<div class="kh-f-upload-col"><strong>بعد العمل</strong><div class="kh-f-upload-thumbs">' + state.owner.after.map(function (photo, index) { return '<div class="kh-f-upload-thumb"><img src="' + esc(photo) + '" alt=""><button type="button" data-khf-owner-remove="after" data-index="' + index + '">×</button></div>'; }).join("") + '</div><label for="khf-owner-after">+ زيد صورة</label><input class="kh-f-file" id="khf-owner-after" type="file" accept="image/*" data-khf-owner-file="after"></div></div>' +
       '<div class="kh-f-row" style="margin-top:9px"><button type="button" class="kh-f-btn kh-f-btn-primary kh-f-grow" data-khf-owner-action="save">حفظ الإعدادات</button><button type="button" class="kh-f-btn kh-f-btn-ghost" data-khf-owner-action="locate">' + icon("pin") + ' موقعي</button></div>' +
       '<p class="kh-f-status" data-khf-owner-status>' + copy("التقييم: ", "Note : ", "Rating: ") + '★ ' + Number(r.average || w.rating || 0).toFixed(1) + ' · ' + Number(r.count || w.reviewCount || 0) + ' تقييم' + (w.hoursNote ? ' · ' + esc(w.hoursNote) : '') + '</p>' +
-      (state.owner.requests.length ? '<div class="kh-f-requests"><strong style="font-size:12px;color:#0f172a">طلبات صوتية وصلت لك</strong>' + state.owner.requests.map(function (request) { return '<div class="kh-f-request-row"><strong>' + esc(request.customerName || "زبون") + '</strong> · ' + esc(request.profession || "خدمة") + '<br>' + esc(request.problem || "") + '<br><span class="kh-f-muted">' + esc(request.wilaya || "") + ' · ' + (request.status === "completed" ? "مكتمل" : "جديد") + '</span>' + (request.status === "completed" ? '' : '<div class="kh-f-row" style="margin-top:5px"><button type="button" class="kh-f-btn kh-f-btn-soft" style="min-height:30px;padding:3px 9px;font-size:10px" data-khf-owner-action="complete-request" data-id="' + esc(request.id) + '">تمت الخدمة</button></div>') + '</div>'; }).join("") + '</div>' : '') +
+      ownerShareMarkup(w) +
+      (state.owner.requests.length ? '<div class="kh-f-requests"><strong style="font-size:12px;color:#0f172a">طلبات وصلت لك · تابع الحالة والدردشة</strong>' + state.owner.requests.map(function (request) { var status = request.status === "completed" ? "done" : request.status; return '<div class="kh-f-request-row"><strong>' + esc(request.customerName || "زبون") + '</strong> · ' + esc(request.profession || "خدمة") + '<br>' + esc(request.problem || "") + '<br><span class="kh-f-muted">' + esc(request.wilaya || "") + ' · ' + esc(requestStatusLabel(status)) + '</span><div class="kh-f-row" style="margin-top:5px;gap:5px;flex-wrap:wrap"><button type="button" class="kh-f-btn kh-f-btn-soft" style="min-height:30px;padding:3px 9px;font-size:10px" data-khf-chat data-id="' + esc(request.id) + '" data-owner-key="' + esc(state.owner.ownerKey) + '">دردشة</button>' + (status === "new" ? '<button type="button" class="kh-f-btn kh-f-btn-primary" style="min-height:30px;padding:3px 9px;font-size:10px" data-khf-owner-action="status-request" data-status="accepted" data-id="' + esc(request.id) + '">تقبل</button>' : '') + (status === "accepted" ? '<button type="button" class="kh-f-btn kh-f-btn-primary" style="min-height:30px;padding:3px 9px;font-size:10px" data-khf-owner-action="status-request" data-status="on_the_way" data-id="' + esc(request.id) + '">راه جاي</button>' : '') + (status !== "done" && status !== "cancelled" ? '<button type="button" class="kh-f-btn kh-f-btn-dark" style="min-height:30px;padding:3px 9px;font-size:10px" data-khf-owner-action="status-request" data-status="done" data-id="' + esc(request.id) + '">كمل</button>' : '') + '</div></div>'; }).join("") + '</div>' : '') +
       '</div>';
   }
   function refreshMyRequests() {
@@ -453,9 +468,11 @@
     });
   }
   function requestRow(request) {
-    var completed = request.status === "completed";
+    var status = String(request.status || "new");
+    var completed = status === "completed" || status === "done";
     var reviewed = Boolean(request.reviewId);
-    return '<div class="kh-f-request-row" data-request-row="' + esc(request.id) + '"><strong>' + esc(request.profession || "طلب خدمة") + '</strong> · ' + esc(request.wilaya || "") + '<br><span class="kh-f-muted">' + esc(request.problem || "") + '</span><div class="kh-f-badges"><span class="kh-f-badge ' + (completed ? "open" : "closed") + '">' + (completed ? "مكتمل" : "في انتظار المهني") + '</span>' + (reviewed ? '<span class="kh-f-badge trusted">تم التقييم ✓</span>' : '') + '</div>' +
+    return '<div class="kh-f-request-row" data-request-row="' + esc(request.id) + '"><strong>' + esc(request.profession || "طلب خدمة") + '</strong> · ' + esc(request.wilaya || "") + '<br><span class="kh-f-muted">' + esc(request.problem || "") + '</span><div class="kh-f-badges"><span class="kh-f-badge ' + (completed ? "open" : "closed") + '">' + esc(requestStatusLabel(status)) + '</span>' + (reviewed ? '<span class="kh-f-badge trusted">تم التقييم ✓</span>' : '') + '</div>' +
+      '<button type="button" class="kh-f-btn kh-f-btn-soft" style="min-height:30px;padding:3px 9px;font-size:10px;margin:5px 0" data-khf-chat data-id="' + esc(request.id) + '" data-token="' + esc(request.token || "") + '">دردشة مع المهني</button>' +
       (completed && !reviewed ? '<div class="kh-f-review-card" data-review-request="' + esc(request.id) + '"><strong>قيّم الخدمة</strong><div class="kh-f-stars" data-stars>' + [1,2,3,4,5].map(function (n) { return '<button type="button" class="kh-f-star' + (n <= 5 ? " on" : "") + '" data-khf-star="' + n + '">★</button>'; }).join("") + '</div><label class="kh-f-field"><span>كلمة قصيرة</span><input data-khf-review-text placeholder="خدمة ممتازة..."></label><button type="button" class="kh-f-btn kh-f-btn-primary" data-khf-owner-action="submit-review" data-id="' + esc(request.id) + '" data-target="' + esc((request.matched && request.matched[0] && request.matched[0].id) || "") + '">أرسل التقييم</button></div>' : '') +
       '</div>';
   }
@@ -474,6 +491,11 @@
       .then(function (data) {
         state.owner.worker = data.worker || w; if (status) status.textContent = "تحفظت الإعدادات ✓"; toast("تحفظت مواعيدك وصورك.", "ok"); state.directoryAt = 0; var panel = document.getElementById("kh-f-owner"); if (panel) panel.innerHTML = ownerMarkup();
       }).catch(function () { if (status) status.textContent = "تعذر الحفظ. عاود."; toast("تعذر حفظ الإعدادات.", "error"); });
+  }
+  function setOwnerRequestStatus(id, status) {
+    api("/api/requests/" + encodeURIComponent(id) + "/status", { method: "POST", body: { ownerKey: state.owner.ownerKey || "", status: status } })
+      .then(function () { toast("تحدّثت حالة الطلب: " + requestStatusLabel(status), "ok"); refreshOwnerData(); })
+      .catch(function () { toast("تعذر تحديث حالة الطلب.", "error"); });
   }
   function completeOwnerRequest(id) {
     api("/api/requests/" + encodeURIComponent(id) + "/complete", { method: "POST", body: { ownerKey: state.owner.ownerKey || "" } })
@@ -559,7 +581,14 @@
           if (navigator.geolocation) navigator.geolocation.getCurrentPosition(function (pos) { state.owner.lat = pos.coords.latitude; state.owner.lng = pos.coords.longitude; var status = document.querySelector("[data-khf-owner-status]"); if (status) status.textContent = "📍 تحدد موقعك، اضغط حفظ الإعدادات."; }, function () { toast("ما قدرناش ناخدو موقعك. تقدر تحفظ بلا موقع.", "error"); });
         }
         if (action === "complete-request") completeOwnerRequest(ownerAction.getAttribute("data-id"));
+        if (action === "status-request") setOwnerRequestStatus(ownerAction.getAttribute("data-id"), ownerAction.getAttribute("data-status"));
         if (action === "submit-review") submitReview(ownerAction.getAttribute("data-id"), ownerAction.getAttribute("data-target"));
+      }
+      var chatButton = event.target.closest("[data-khf-chat]");
+      if (chatButton && window.KhChat && window.KhChat.open) {
+        var chatId = chatButton.getAttribute("data-id");
+        var chatTitle = (chatButton.closest(".kh-f-request-row") || {}).innerText || "دردشة الطلب";
+        window.KhChat.open({ requestId: chatId, token: chatButton.getAttribute("data-token") || "", ownerKey: chatButton.getAttribute("data-owner-key") || "", title: chatTitle.split("\n")[0] || "دردشة الطلب" });
       }
       var remove = event.target.closest("[data-khf-owner-remove]");
       if (remove) {
@@ -586,6 +615,7 @@
     try { new MutationObserver(function () { injectHome(); decorateCards(); }).observe(document.body, { childList: true, subtree: true }); } catch (_error) { /* ignore */ }
     setInterval(function () {
       injectHome(); injectOwner(); refreshMyRequests(); decorateCards();
+      if (window.KhShare) document.querySelectorAll("[data-share-root]").forEach(function (root) { window.KhShare.setup(root); });
     }, 1600);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });

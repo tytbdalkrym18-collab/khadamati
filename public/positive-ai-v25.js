@@ -156,11 +156,16 @@
       if (silentTimer) clearTimeout(silentTimer);
       done();
     };
-    const retryDefault = () => {
+    const retryDefault = (force = false) => {
       if (finished || started || retried || token !== speechToken) return;
+      try { if (synth.speaking || synth.pending) return; } catch (_error) { /* ignore */ }
+      const recentSamePart = window.__khadamatiLastPart === part && Date.now() - Number(window.__khadamatiLastPartAt || 0) < 1800;
+      if (!force && recentSamePart) { finish(); return; }
       retried = true;
       try { synth.cancel(); } catch (_error) { /* ignore */ }
       try {
+        window.__khadamatiLastPart = part;
+        window.__khadamatiLastPartAt = Date.now();
         const fallback = new SpeechSynthesisUtterance(part);
         fallback.lang = (voice && voice.lang) || navigator.language || lang;
         fallback.pitch = 0.86;
@@ -190,7 +195,7 @@
     utterance.onstart = markStart;
     utterance.onend = finish;
     utterance.onerror = () => {
-      if (!started) retryDefault();
+      if (!started) retryDefault(true);
       else finish();
     };
     firstTimer = setTimeout(() => {
@@ -204,9 +209,11 @@
     try {
       synth.resume?.();
       const native = window.__khNativeSpeak || synth.speak.bind(synth);
+      window.__khadamatiLastPart = part;
+      window.__khadamatiLastPartAt = Date.now();
       native(utterance);
     } catch (_error) {
-      retryDefault();
+      retryDefault(true);
     }
   }
 
@@ -461,7 +468,10 @@
     let index = 0;
     const fallbackDevice = () => {
       if (token !== speechToken) return;
-      const ok = speakMale(clean, language);
+      // Continue from the part that failed; replaying the whole answer would
+      // repeat the words the user already heard.
+      const remaining = parts.slice(Math.max(0, index - 1)).join(" ");
+      const ok = speakMale(remaining, language);
       if (!ok) emitSpeechEvent("khadamati:voicesilent", { reason: "all-failed" });
     };
     const next = () => {
@@ -814,7 +824,7 @@
   function localGuide(question) {
     const q = String(question || "");
     if (/(نسجل|تسجيل|سجل|حساب جديد|نولي).*(حرفي|مهني|worker|craftsman|artisan)/.test(q) || /(حرفي|مهني).*(نسجل|تسجيل)/.test(q)) {
-      return "باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة (أدرار داخل الجزائر فقط). ٤) اختار مهنتك أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن». الدفع مرة واحدة فقط عند أول تسجيل، مبلغ صغير، وبعدها ما تدفعش كل مرة. راك سجلت وبان ملفك للزبائن، مرحبا بيك. أول ما يطلبك زبون نعلموك هنا.";
+      return "باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «حسابي» في الشريط السفلي. ٢) اضغط «إنشاء حساب»، وعمّر الاسم الكامل، البريد الإلكتروني، وكلمة المرور. ٣) بعد الدخول افتح «حسابي» ← «ملفي المهني». ٤) اختار «التسجيل كحرفي» أو «حساب حرفي». ٥) عمّر رقم الهاتف، الدولة، الولاية/المدينة، المهنة، السعر، واتساب، والوصف، وزيد صورة إذا حبيت. ٦) وافق على الشروط واضغط «تسجيل خدمتي». ٧) ملفك يبان مباشرة للزبائن، والذكاء الاصطناعي يخدم معاك. ٨) أول ما يجيك طلب مطابق لمهنتك وولايتك، نعلموك هنا، واسم الزبون ورقمه يبقاو خاصين حتى تأكيد المسؤول. الزبون مجاني ١٠٠٪.";
     }
     if (/(كيفاش|كيف|واش).*(نحجز|حجز|موعد|book)/.test(q)) {
       return "باش تحجز: ١) اختار الحرفي من الرئيسية أو من «الحرفيين» أو استعمل البحث. ٢) اضغط «احجز الآن». ٣) عمّر الاسم، الهاتف، العنوان، التاريخ، والوقت. ٤) اضغط «تأكيد الحجز». ٥) يوصلك رقم متابعة.";

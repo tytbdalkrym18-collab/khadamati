@@ -121,3 +121,13 @@ body.khp-page {
 .khp-review strong { display: block; font-size: 12px; color: #0f172a; }
 .khp-review p { margin: 3px 0 0; font-size: 12px; line-height: 1.7; color: #475569; }
 @media (max-width: 460px) { .khp-evidence-grid { grid-template-columns: 1fr; } }
+.khp-products{margin:18px 0;padding:16px;border-radius:20px;background:rgba(255,255,255,.94);box-shadow:0 10px 30px rgba(15,23,42,.08)}
+.khp-products h2{margin:0 0 10px;font-size:17px;color:#0f172a}
+.khp-product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.khp-product{display:flex;flex-direction:column;min-width:0;padding:8px;border:1px solid #eef2f7;border-radius:14px;background:#fff}
+.khp-product-media{width:100%;aspect-ratio:1.35;display:grid;place-items:center;overflow:hidden;border-radius:10px;background:#f8fafc;font-size:30px}
+.khp-product-media img{width:100%;height:100%;object-fit:cover;display:block}
+.khp-product>strong{display:block;margin:7px 2px 0;font-size:12px;line-height:1.5;color:#0f172a;overflow-wrap:anywhere}
+.khp-product-price{display:block;margin:3px 2px 8px;font-size:13px;font-weight:900;color:#c2410c;overflow-wrap:anywhere}
+.khp-product .khp-btn{margin-top:auto;min-height:34px;padding:6px 8px;font-size:11px;line-height:1.35;text-align:center;white-space:normal}
+@media(max-width:360px){.khp-product-grid{grid-template-columns:1fr}}

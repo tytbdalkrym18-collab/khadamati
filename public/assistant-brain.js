@@ -75,7 +75,7 @@ const KB = {
       "٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة، وأدرار داخل الجزائر فقط.",
       "٤) اختار مهنتك أو اكتبها في «مهنة أخرى»، واكتب السعر والوصف.",
       "٥) اضغط «سجّل الآن». ملفك يبان مباشرة، والزبون مجاني 100%.",
-      "إذا فعّل المسؤول مبلغ الدخول، تدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول، وما يتكررش.",
+      "التسجيل مجاني وملفك يبان مباشرة. إذا لقينالك زبون مطابق، نبعثولك رسالة خاصة فيها مبلغ صغير، وبعد التأكيد توصلك معلومات الزبون.",
       "راك سجلت وبان ملفك للزبائن، مرحبا بيك. أول ما يطلبك زبون نعلموك هنا.",
     ],
     cancel: [
@@ -331,7 +331,7 @@ const KB = {
     register: [
       "To register as a craftsman: “My account” → “Create account” → name, email and password.",
       "Then “My account” → “Professional profile” → “Register as craftsman”: phone, wilaya, job, price and WhatsApp.",
-      "Customers are free. Registration is free and the profile appears immediately. The small fee is due only when a real job is found, before customer contact is released.",
+      "Customers are free. Craftsman registration is open. If the admin enables the small entry fee, pay it once at first entry so your profile becomes visible; otherwise it appears immediately. The fee never repeats.",
     ],
     cancel: [
       "To cancel or change your booking:",
@@ -503,7 +503,7 @@ function isPrice(text) {
 }
 
 function isRegister(text) {
-  return /(?:نسجل|تسجيل|سجل|نفتح|إنشاء|انشاء|حساب جديد|نولي|ولّي).*(?:حرفي|مهني|worker|craftsman|artisan)|(?:حرفي|مهني).*(?:نسجل|تسجيل|حساب)|register.*(?:craftsman|worker|artisan)|(?:devenir|inscrire).*(?:artisan)/.test(normalizeText(text));
+  return /(?:نسجل|تسجيل|سجل|نفتح|إنشاء|انشاء|حساب جديد|نولي|ولّي).*(?:حرفي|حريف|حارفي|مهني|worker|craftsman|artisan)|(?:حرفي|حريف|حارفي|مهني).*(?:نسجل|تسجيل|حساب)|register.*(?:craftsman|worker|artisan)|(?:devenir|inscrire).*(?:artisan)/.test(normalizeText(text));
 }
 function isBooking(text) {
   return /كيفاش نحجز|كيف نحجز|كيفاش نطلب|نحجز|نحجزو|حجز|احجز|reserver|réserver|reservation|booking|book now|comment réserver|how to book/.test(normalizeText(text));

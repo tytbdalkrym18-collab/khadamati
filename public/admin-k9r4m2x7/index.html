@@ -121,6 +121,7 @@
         <a href="#ai">الذكاء الاصطناعي</a>
         <a href="#security">نظام أمان</a>
         <a href="#reports">بلاغات المستخدمين</a>
+        <a href="#moderation">المحادثات والتقييمات</a>
         <a href="#work-payments">مدفوعات الخدمة</a>
         <a href="#payment">الدفع</a>
       </nav>
@@ -195,9 +196,18 @@
         <div id="user-reports-list" class="list"></div>
       </section>
 
+      <section class="card" id="moderation">
+        <h2>المحادثات والتقييمات</h2>
+        <p class="hint">راجع رسائل الدردشة بين الزبون والمهني أو الحانوت، وأخفي أي كلام مسيء. التقييمات الكاذبة أو المسيئة تنخفي أيضاً من هنا.</p>
+        <h3 style="font-size:14px;margin:10px 0 6px">آخر الرسائل</h3>
+        <div id="moderation-messages" class="list"></div>
+        <h3 style="font-size:14px;margin:14px 0 6px">آخر التقييمات</h3>
+        <div id="moderation-reviews" class="list"></div>
+      </section>
+
       <section class="card" id="work-payments">
         <h2>مدفوعات الخدمة</h2>
-        <p class="hint">التسجيل مجاني وملف المهني يبان مباشرة في البحث، والذكاء الاصطناعي يشتغل معاه. ما كاينش دفع عند التسجيل. الدفع الصغير فقط عند أول خدمة حقيقية، قبل ما تنبعث معلومات الزبون.</p>
+        <p class="hint">التسجيل مفتوح وملف المهني يبان مباشرة للزبائن، والذكاء الاصطناعي يشتغل معاه. مبلغ صغير فقط عند أول طلب زبون حقيقي، وقبل الدفع تبقى معلومات الزبون مخفية. الزبائن مجانيون ١٠٠٪.</p>
         <h3 style="font-size:14px;margin:10px 0 6px">خدمات الحرفيين والمهنيين</h3>
         <div id="work-payments-list" class="list"></div>
         <h3 style="font-size:14px;margin:14px 0 6px">طلبات الحوانيت</h3>
@@ -206,9 +216,9 @@
 
       <section class="card" id="payment">
         <h2>الدفع</h2>
-        <p class="hint">التسجيل مجاني. فعّل أو أوقف الدفع الصغير الذي يُطلب مرة واحدة عند أول خدمة حقيقية. المبلغ وطريقة الدفع يحددهما المسؤول.</p>
+        <p class="hint">فعّل أو أوقف المبلغ الصغير الذي يُطلب مرة واحدة فقط عند أول طلب زبون حقيقي. المبلغ وطريقة الدفع يحددهما المسؤول؛ الزبائن مجانيون.</p>
         <div class="switch">
-          <div><strong>دفع صغير عند أول خدمة</strong><small id="payment-state" style="display:block;color:var(--muted);font-size:11px">جاري التحميل…</small></div>
+          <div><strong>مبلغ صغير عند أول طلب زبون</strong><small id="payment-state" style="display:block;color:var(--muted);font-size:11px">جاري التحميل…</small></div>
           <input id="payment-toggle" type="checkbox" aria-label="تشغيل أو إيقاف الدفع عند أول خدمة" />
         </div>
         <label style="max-width:260px">مبلغ الدفع (دج)<input id="payment-amount" type="number" min="0" step="10" value="100" /></label>
@@ -225,7 +235,7 @@
       const SESSION_KEY = 'khadamati.adminPage.session';
       const $ = (id) => document.getElementById(id);
       const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-      let state = { overview:null, briefing:null, workers:[], customers:[], bookings:[], organizer:[], suspects:[], blocked:[], alerts:[], audit:[], fee:null, workPayments:[], shopPayments:[] };
+      let state = { overview:null, briefing:null, workers:[], customers:[], bookings:[], organizer:[], suspects:[], blocked:[], alerts:[], audit:[], fee:null, workPayments:[], shopPayments:[], moderation:{ messages:[], reviews:[] } };
 
       async function api(path, options = {}) {
         const current = session();
@@ -309,7 +319,7 @@
         const parts = [
           'مرحبا بك يا مسؤول خدماتي.',
           `عندك ${o.workerCount ?? state.workers.length} حرفيين، و${o.bookingCount ?? state.bookings.length} حجوزات، و${alerts} تنبيهات أمنية.`,
-          `التسجيل مجاني لكل المهنيين. ${state.workPayments.filter((lead) => lead.paymentStatus === 'pending').length} إثبات دفع بانتظار التأكيد.${updates}`,
+          `التسجيل مفتوح وملفك يبان للزبائن مباشرة. مبلغ صغير فقط عند أول طلب زبون حقيقي إذا فعّله المسؤول. ${state.workPayments.filter((lead) => lead.paymentStatus === 'pending').length} إثبات دفع بانتظار التأكيد.${updates}`,
           'كل الأقسام جاهزة في لوحة المسؤول: الحساب، نظم وقتي، الذكاء الاصطناعي، نظام الأمان، والدفع.',
         ];
         return parts.join(' ');
@@ -397,7 +407,7 @@
         $('payment-amount').value = state.fee?.smallFeeDzd || 100;
         $('payment-method').value = state.fee?.paymentMethod || 'BaridiMob / CCP';
         $('payment-state').textContent = enabled
-          ? 'مفعّل: الدفع الصغير يظهر مرة واحدة عند أول خدمة حقيقية، وبعد التأكيد تنبعث معلومات الزبون.'
+          ? 'مفعّل: مبلغ صغير يظهر فقط عند أول طلب زبون حقيقي؛ قبل الدفع تبقى معلومات الزبون مخفية.'
           : 'متوقف: لا يُطلب أي دفع، ومعلومات الزبون تظهر مباشرة.';
       }
 
@@ -446,6 +456,7 @@
           api('/api/admin/voice-briefing'),
           api('/api/admin/work-payments'),
           api('/api/admin/shop-payments'),
+          api('/api/admin/moderation'),
         ]);
         const value = (index, fallback) => results[index].status === 'fulfilled' ? results[index].value : fallback;
         state.overview = value(0, {});
@@ -460,8 +471,29 @@
         state.briefing = value(9, {});
         state.workPayments = value(10, {}).leads || [];
         state.shopPayments = value(11, {}).orders || [];
-        renderStats(); renderWorkers(); renderCustomers(); renderBookings(); renderOrganizer(); renderSecurity(); renderPayment(); renderWorkPayments(); renderShopPayments();
+        state.moderation = value(12, { messages: [], reviews: [] });
+        renderStats(); renderWorkers(); renderCustomers(); renderBookings(); renderOrganizer(); renderSecurity(); renderPayment(); renderWorkPayments(); renderShopPayments(); renderModeration();
         $('welcome-text').textContent = welcomeMessage();
+      }
+
+      function renderModeration() {
+        const messages = state.moderation?.messages || [];
+        const reviews = state.moderation?.reviews || [];
+        const messageBox = $('moderation-messages');
+        const reviewBox = $('moderation-reviews');
+        if (!messages.length) messageBox.innerHTML = '<div class="item"><small>ما كايناش رسائل دردشة بعد.</small></div>';
+        else messageBox.innerHTML = messages.slice(0, 40).map((message) => `<div class="item"><div class="row"><div><strong>${esc(message.requestTitle || 'دردشة طلب')}</strong><small>${esc(message.senderType === 'customer' ? 'الزبون' : message.senderType === 'admin' ? 'الإدارة' : 'المهني')} · ${esc(message.createdAt || '')}</small></div>${message.hidden ? '<span class="pill bad">مخفية</span>' : '<span class="pill ok">ظاهرة</span>'}</div><p style="margin:6px 0;font-size:12px;line-height:1.7">${esc(message.text || '')}</p><div class="actions">${message.hidden ? '' : `<button class="btn small danger" data-hide-message="${esc(message.id)}">إخفاء الرسالة</button>`}</div></div>`).join('');
+        if (!reviews.length) reviewBox.innerHTML = '<div class="item"><small>ما كايناش تقييمات بعد.</small></div>';
+        else reviewBox.innerHTML = reviews.slice(0, 40).map((review) => `<div class="item"><div class="row"><div><strong>${esc(review.targetType === 'shop' ? 'تقييم حانوت' : 'تقييم حرفي')} · ★ ${esc(review.rating)}</strong><small>${esc(review.customerName || 'زبون')} · ${esc(review.createdAt || '')}</small></div>${review.hidden ? '<span class="pill bad">مخفي</span>' : '<span class="pill ok">ظاهر</span>'}</div><p style="margin:6px 0;font-size:12px;line-height:1.7">${esc(review.text || '')}</p><div class="actions">${review.hidden ? '' : `<button class="btn small danger" data-hide-review="${esc(review.id)}">إخفاء التقييم</button>`}</div></div>`).join('');
+      }
+
+      async function hideMessage(id) {
+        await api(`/api/admin/messages/${encodeURIComponent(id)}/hide`, { method:'POST', body:'{}' });
+        await refreshAll();
+      }
+      async function hideReview(id) {
+        await api(`/api/reviews/${encodeURIComponent(id)}/hide`, { method:'POST', body:'{}' });
+        await refreshAll();
       }
 
       async function workerStatus(id, action) {
@@ -547,6 +579,8 @@
         if (target.dataset.workReject) workPaymentAction(target.dataset.workReject, 'reject').catch((err) => alert(err.message));
         if (target.dataset.shopConfirm) shopPaymentAction(target.dataset.shopConfirm, 'confirm').catch((err) => alert(err.message));
         if (target.dataset.shopReject) shopPaymentAction(target.dataset.shopReject, 'reject').catch((err) => alert(err.message));
+        if (target.dataset.hideMessage) hideMessage(target.dataset.hideMessage).catch((err) => alert(err.message));
+        if (target.dataset.hideReview) hideReview(target.dataset.hideReview).catch((err) => alert(err.message));
       });
 
       $('login-form').addEventListener('submit', login);

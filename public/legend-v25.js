@@ -20,19 +20,20 @@
      with the real AI. */
   const GUIDE = {
     ar: {
-      worker: "باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «حسابي» في الشريط السفلي. ٢) اضغط «إنشاء حساب»، وعمّر الاسم الكامل، البريد الإلكتروني، وكلمة المرور. ٣) بعد الدخول افتح «حسابي» ← «ملفي المهني». ٤) اختار «التسجيل كحرفي» أو «حساب حرفي». ٥) عمّر رقم الهاتف، الدولة، الولاية/المدينة، المهنة، السعر، واتساب، والوصف، وزيد صورة إذا حبيت. ٦) وافق على الشروط واضغط «تسجيل خدمتي». ٧) راك سجلت وبان ملفك للزبائن، مرحبا بيك. أول ما يطلبك زبون نعلموك هنا. إذا فعّل المسؤول مبلغ الدخول، تدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول، وما يتكررش؛ الزبون مجاني.",
+      worker: "باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «حسابي» في الشريط السفلي. ٢) اضغط «إنشاء حساب»، وعمّر الاسم الكامل، البريد الإلكتروني، وكلمة المرور. ٣) بعد الدخول افتح «حسابي» ← «ملفي المهني». ٤) اختار «التسجيل كحرفي» أو «حساب حرفي». ٥) عمّر رقم الهاتف، الدولة، الولاية/المدينة، المهنة، السعر، واتساب، والوصف، وزيد صورة إذا حبيت. ٦) وافق على الشروط واضغط «تسجيل خدمتي». ٧) ملفك يبان مباشرة للزبائن، والذكاء الاصطناعي يخدم معاك. ٨) أول ما يجيك طلب مطابق لمهنتك وولايتك، نعلموك هنا، واسم الزبون ورقمه يبقاو خاصين حتى تأكيد المسؤول. الزبون مجاني ١٠٠٪.",
       customer: "باش تسجّل كزبون: ١) اضغط «حسابي». ٢) «إنشاء حساب». ٣) اختار «زبون». ٤) اكتب الاسم ورقم الهاتف. ٥) أكّد، ومرحبا بيك.",
       booking: "باش تحجز: ١) اختار الحرفي من الرئيسية أو من «الحرفيين» أو استعمل البحث. ٢) اضغط «احجز الآن». ٣) عمّر الاسم، الهاتف، العنوان، التاريخ، والوقت. ٤) اضغط «تأكيد الحجز». ٥) يوصلك رقم متابعة.",
       price: "كل حرفي يكتب سعره في ملفه. الأمثلة في التطبيق تبدأ من حوالي 1800 دج، والسعر النهائي تتفق عليه مع الحرفي قبل الخدمة.",
       country: "خدماتي يدعم كل الدول والعملات، والجزائر أولاً. أدرار تظهر فقط داخل الجزائر. بدّل الدولة من زر الدولة في الأعلى، والعملة تتبدّل معاها. اللغة من إعدادات اللغة.",
       search: "باش تلقى حرفي: استعمل خانة البحث في الرئيسية، أو افتح «الحرفيين» واختار المهنة والمدينة. اضغط على الحرفي باش تشوف ملفه وتقييمه، وبعدها «احجز الآن».",
-      payment: "ملف الحرفي يبان للزبائن مباشرة، وأول ما يطلبك زبون نعلموك هنا.",
+      payment: "التسجيل والتصفح والحجز مجاني. الحرفي ما يدفعش باش يسجل ولا باش يبان ملفه. فقط إذا لقيناله زبون مطابق لمهنته وولايته، نبعثوله رسالة خاصة: «لقينا لك زبون، خلص مبلغ صغير باش نبعثولك اسمو ورقمو». اسم الزبون ورقمه يبقاو مخفيين حتى تأكيد الدفع أو المسؤول. الزبون ما يدفعش للتطبيق.",
       time: "من «نظم وقتي» اضغط «أضف وقتاً جديداً»، اختار الصلاة أو العمل أو الراحة، حدّد الوقت، والتطبيق يذكّرك بالصوت.",
       police: "من «نظام الحماية» تحقق من الحرفيين، اقرأ نصائح الأمان، وبلّغ على أي حساب مشبوه. النظام يرصد الحسابات المزيفة والمشابهة والدخول من مكان غريب.",
       language: "من إعدادات اللغة في الأعلى اختار لغتك. العربية هي الأولى، والتطبيق يدعم كل اللغات.",
       shops: "من الرئيسية اضغط «الحوانات» أو «تصفح الحوانات»، اختار الحانوت، وتواصل مباشرة وتفق معاه على التفاصيل.",
       app: "خدماتي تطبيق جزائري للخدمات: حرفيين، حجوزات، حوانات، نظم وقتي، ومساعد ذكي. التسجيل مفتوح، وملفك يبان للزبائن. أول ما يطلبك زبون نعلموك هنا.",
       support: "إذا عندك مشكل في التطبيق: افتح «مساعدة» أو «مساعد خدماتي» واكتب المشكل بالتفصيل، ولا تشارك كلمة مرور الإدارة.",
+      serviceProblem: "إذا عندك مشكل في السباكة ولا أي خدمة: ١) وضّح المشكل (تسريب، انسداد، كهرباء...) وحدّد المدينة. ٢) افتح «الحرفيين» أو البحث، اختار المهنة والمدينة. ٣) افتح ملف الحرفي واضغط «احجز الآن»، وعمّر الاسم والهاتف والعنوان والوقت. ٤) إذا كان المشكل مع حرفي، افتح «نظام الحماية / Police AI» وقدّم بلاغاً بالاسم والرقم والوصف. ما تشاركش كلمة مرور ولا معلومات خاصة.",
       admin: "لوحة الإدارة منفصلة وآمنة، وما نكشفش كلمة مرورها.",
       login: "باش تدخل لحسابك: «حسابي» ← «تسجيل الدخول»، واكتب البريد وكلمة المرور. إذا نسيت كلمة المرور، استعمل خيار الاسترجاع."
     },
@@ -50,6 +51,7 @@
       shops: "Depuis l’accueil, ouvrez «الحوانات» ou «تصفح الحوانات», choisissez la boutique et contactez-la directement. Paiement à la livraison si disponible.",
       app: "Khadamati est une application algérienne de services : artisans, réservations, boutiques, organisation du temps et assistant intelligent. Le client est gratuit ; l’artisan s’inscrit gratuitement et paie seulement lorsqu’une vraie mission est trouvée.",
       support: "En cas de problème dans l’application : ouvrez «مساعدة» ou «مساعد خدماتي», décrivez le problème, et ne partagez jamais le mot de passe admin.",
+      serviceProblem: "Pour un problème de plomberie ou autre service : 1) Décrivez le problème (fuite, bouchon, électricité...) et la ville. 2) Ouvrez «الحرفيين» ou la recherche, choisissez le métier et la ville. 3) Ouvrez le profil et appuyez sur «احجز الآن», puis remplissez nom, téléphone, adresse et heure. 4) En cas de problème avec un artisan, ouvrez «نظام الحماية / Police AI» et signalez nom, numéro et description. Ne partagez jamais un mot de passe.",
       admin: "Le panneau d’administration est séparé et sécurisé ; son mot de passe n’est jamais révélé.",
       login: "Pour vous connecter : «حسابي» ← «تسجيل الدخول», puis e-mail et mot de passe. Utilisez la récupération si vous l’avez oublié."
     },
@@ -67,6 +69,7 @@
       shops: "From Home, open «الحوانات» or «تصفح الحوانات», choose a shop and contact it directly. Cash on delivery when available.",
       app: "Khadamati is an Algerian services app: craftsmen, bookings, shops, time organizer and a smart assistant. Your profile is visible to customers, welcome. When a customer requests you, we notify you here.",
       support: "If you have an app problem, open «مساعدة» or «مساعد خدماتي», describe it clearly, and never share the admin password.",
+      serviceProblem: "For a plumbing or service problem: 1) Describe the problem (leak, blockage, electricity...) and your city. 2) Open «الحرفيين» or search, choose the trade and city. 3) Open the worker profile and tap «احجز الآن», then fill name, phone, address and time. 4) If the problem is with a worker, open «نظام الحماية / Police AI» and report name, phone and description. Never share a password.",
       admin: "The admin panel is separate and secure; its password is never revealed.",
       login: "To sign in: «حسابي» ← «تسجيل الدخول», then email and password. Use recovery if you forgot it."
     },
@@ -182,6 +185,9 @@
 
   function appGuideAnswer(text) {
     const q = String(text || "").toLowerCase();
+    const serviceProblem = /(مشكل|مشكلة|مشاكل|problem|bug|issue|problème|probleme|problema|sorun)/i.test(q)
+      && /(سباكة|سباك|كهرباء|كهربائي|تكييف|نجارة|نجار|صباغة|صباغ|ميكانيك|قفل|صيدلية|طبيب|خدمة|حرفي|حريف|plomb|électric|electric|clim|menuiser|peinture|mécanic|mechanic|service|craftsman|worker)/i.test(q);
+    if (serviceProblem) return (GUIDE[guideLang(text)] || GUIDE.en).serviceProblem || GUIDE.en.serviceProblem;
     const isApp = /(خدماتي|تطبيق|حسابي|حريف|حرفي|حرفيين|حارفي|زبون|حجز|احجز|سعر|أسعار|بقداش|شحال|ثمن|دولة|دول|بلاد|عملة|أدرار|ادرار|ولاية|دفع|ندفع|تسجيل|نسجل|إنشاء حساب|انشاء حساب|لوحة|إدارة|الحوانات|حانوت|نظم وقتي|نظام الحماية|لغة|لغات|police|language|langue|idioma|lingua|sprache|country|price|booking|register|account|payment|craftsman|artisan|shop|adrar|currency|contact|تواصل|اتصال|handwerker|buchung|registrieren|registrierung|anmelden|preis|land|rezervasyon|kayıt|kayit|fiyat|ülke|ulke|artesão|artesao|preço|preco|reserva|reservar|registro|precio|país|pais|artesano|lección|leccion|lezione|lektion|ders|profissional|artigiano|hizmet|servicio|serviço|servico|prenotazione|reservierung|randevu|buchen|suchen|buscar|cerca|trova|procurar)/i.test(q);
     if (!isApp) return "";
     const langCode = guideLang(text);
@@ -261,7 +267,7 @@
       localBgStop: "تم إيقاف التبديل التلقائي ✅ تقدر تشغّله من جديد من «حسابي» ← «تغيير الخلفية»، أو تختار خلفية ثابتة.",
       localBgStopAgain: "التبديل التلقائي متوقف أصلاً ✅ تقدر تشغّله من «حسابي» ← «تغيير الخلفية»، أو تختار خلفية ثابتة.",
       localFallback: "أنا مساعد خدماتي. اسألني عن التسجيل، الحجز، الأسعار، الدول، أو أي مشكل إيجابي، ونعاونك خطوة بخطوة.",
-      localRegisterSteps: "باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «حسابي» في الشريط السفلي، ولا «سجّل كمهني» في الرئيسية/الخدمات. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب»، واكتب اسمك الكامل، بريدك، وكلمة مرور. ٣) بعد الدخول اختار «حساب حرفي» أو «التسجيل كحرفي». ٤) في «ملفي المهني» اكتب الاسم الكامل ورقم الهاتف. ٥) اختار الدولة (الجزائر أو غيرها) والمدينة/المنطقة (أدرار داخل الجزائر فقط). ٦) اختار المهنة/الخدمة (سبّاك، كهربائي، تكييف...) واكتب السعر الابتدائي بالدينار ورقم واتساب. ٧) اكتب تعريفاً قصيراً، وزيد صورة إذا كان زر الصورة متاح (اختياري). ٨) وافق على الشروط واضغط «تسجيل خدمتي». راك سجلت وبان ملفك للزبائن، مرحبا بيك. أول ما يطلبك زبون نعلموك هنا. إذا فعّل المسؤول مبلغ الدخول، تدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول، وما يتكررش؛ الزبون مجاني.",
+      localRegisterSteps: "باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «حسابي» في الشريط السفلي، ولا «سجّل كمهني» في الرئيسية/الخدمات. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب»، واكتب اسمك الكامل، بريدك، وكلمة مرور. ٣) بعد الدخول اختار «حساب حرفي» أو «التسجيل كحرفي». ٤) في «ملفي المهني» اكتب الاسم الكامل ورقم الهاتف. ٥) اختار الدولة (الجزائر أو غيرها) والمدينة/المنطقة (أدرار داخل الجزائر فقط). ٦) اختار المهنة/الخدمة (سبّاك، كهربائي، تكييف...) واكتب السعر الابتدائي بالدينار ورقم واتساب. ٧) اكتب تعريفاً قصيراً، وزيد صورة إذا كان زر الصورة متاح (اختياري). ٨) وافق على الشروط واضغط «تسجيل خدمتي». ٩) ملفك يبان مباشرة للزبائن، والذكاء الاصطناعي يخدم معاك؛ والزبون مجاني ١٠٠٪. أول ما يجيك طلب مطابق، نعلموك هنا.",
       localRegisterAgain: "نكمل من نفس النقطة: افتح «حسابي» ← «ملفي المهني»، وكمّل الاسم، الهاتف، الدولة، المدينة، المهنة، السعر، وواتساب، ثم «تسجيل خدمتي». أي خطوة حبستك؟ قوليها ونركز عليها.",
       localCustomerSteps: "باش تسجّل كزبون: ١) اضغط «حسابي» في الشريط السفلي. ٢) اضغط «تسجيل الدخول» ثم «إنشاء حساب». ٣) اكتب اسمك الكامل، بريدك الإلكتروني، وكلمة مرور. ٤) أكّد الحساب، وولّي تقدر تحجز. مرحبا بيك.",
       localCustomerAgain: "التسجيل كزبون مجاني: «حسابي» ← «إنشاء حساب» ← الاسم والبريد وكلمة المرور. واش تحب نعاونك في أي خانة؟",
@@ -1020,7 +1026,7 @@
     const bubble = document.createElement("div");
     bubble.className = "kh-msg-bubble";
     bubble.textContent = value;
-    if (role === "bot" && options.animate && value.length > 18) {
+    if (role === "bot" && options.animate && value.length > 18 && value.length <= 280) {
       bubble.textContent = "";
       let index = 0;
       const speed = Math.max(6, Math.min(16, Math.floor(900 / value.length)));

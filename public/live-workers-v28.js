@@ -92,7 +92,7 @@
     var city = String(worker.city || "").trim();
     var country = String(worker.countryCode || "").toUpperCase();
     var meta = [profession || copy.empty, city, country].filter(Boolean).join(" · ");
-    var link = "/services?q=" + encodeURIComponent(name);
+    var link = "/worker/" + encodeURIComponent(worker.id);
     return '<article class="kh-live-card" data-kh-live-id="' + safe(worker.id) + '">' +
       '<img class="kh-live-avatar" src="' + safe(avatarFor(worker)) + '" alt="" loading="lazy" decoding="async">' +
       '<div class="kh-live-copy"><strong dir="auto">' + safe(name || copy.empty) + '</strong><small dir="auto">' + safe(meta) + '</small></div>' +

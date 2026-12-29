@@ -71,6 +71,7 @@ export function encodeProfilePayload(type, data) {
         i: /^\/(?!\/)/.test(String(data.logo || data.photoUrl || "")) ? String(data.logo || data.photoUrl).slice(0, 180) : "",
         bp: (Array.isArray(data.beforePhotos) ? data.beforePhotos : []).filter((src) => /^\/(?!\/)/.test(String(src || ""))).slice(0, 4).map((src) => String(src).slice(0, 180)),
         ap: (Array.isArray(data.afterPhotos) ? data.afterPhotos : []).filter((src) => /^\/(?!\/)/.test(String(src || ""))).slice(0, 4).map((src) => String(src).slice(0, 180)),
+        pr: (Array.isArray(data.products) ? data.products : []).slice(0, 8).map((product) => ({ i: String(product.id || ""), n: shortText(product.name || "", 40), p: Number(product.price || 0), m: /^\/(?!\/)/.test(String(product.image || "")) ? String(product.image).slice(0, 160) : "" })),
         rv: (Array.isArray(data.reviews) ? data.reviews : []).slice(0, 4).map((r) => ({ n: shortText(r.customerName || "زبون", 40), s: Number(r.rating || 5), t: shortText(r.text || "", 120) })),
       };
   try {
@@ -114,6 +115,7 @@ export function decodeProfilePayload(type, raw) {
       productCount: compact.pc,
       description: compact.x,
       logo: compact.i,
+      products: Array.isArray(compact.pr) ? compact.pr.map((product) => ({ id: product.i, name: product.n, price: product.p, image: product.m })) : [],
       beforePhotos: Array.isArray(compact.bp) ? compact.bp : [],
       afterPhotos: Array.isArray(compact.ap) ? compact.ap : [],
       reviews: Array.isArray(compact.rv) ? compact.rv.map((r) => ({ customerName: r.n, rating: r.s, text: r.t })) : [],
@@ -176,6 +178,7 @@ function sharePanel({ shareUrl, displayUrl, shareTitle, shareText }) {
           <div class="khp-url-text" dir="ltr" data-share-url-input data-share-display="${escapeHtml(displayUrl)}" aria-label="رابط مشاركة الملف">${escapeHtml(displayUrl)}</div>
           <button type="button" data-share-copy>نسخ</button>
         </div>
+        <div class="khp-qr-actions"><button type="button" data-share-download>تحميل رمز QR</button></div>
         <div class="khp-share-buttons">
           <a class="is-wa" href="${escapeHtml(wa)}" target="_blank" rel="noopener" data-share-platform="whatsapp">واتساب</a>
           <a class="is-fb" href="${escapeHtml(fb)}" target="_blank" rel="noopener" data-share-platform="facebook">فيسبوك</a>
@@ -313,6 +316,7 @@ export function renderProfilePage({ type, data, siteUrl, version, fromPayload = 
     <div class="khp-facts">${facts}</div>
     ${fullDescription ? `<p class="khp-bio">${escapeHtml(fullDescription)}</p>` : ""}
     <div class="khp-actions">${actions}</div>
+    ${!isWorker && Array.isArray(data.products) && data.products.length ? `<section class="khp-products"><h2>منتجات الحانوت</h2><div class="khp-product-grid">${data.products.slice(0, 12).map((product) => `<article class="khp-product"><div class="khp-product-media">${product.image ? `<img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" loading="lazy">` : `<span aria-hidden="true">🛍️</span>`}</div><strong>${escapeHtml(product.name || "سلعة")}</strong><span class="khp-product-price">${escapeHtml(priceLabel({ priceDzd: product.price }))}</span><a class="khp-btn khp-btn-ghost" href="/shops/${encodeURIComponent(id)}">اطلب الآن ←</a></article>`).join("")}</div></section>` : ""}
     ${(Array.isArray(data.beforePhotos) && data.beforePhotos.length) || (Array.isArray(data.afterPhotos) && data.afterPhotos.length) ? `<section class="khp-evidence"><h2>قبل وبعد العمل</h2><div class="khp-evidence-grid"><div><strong>قبل</strong><div class="khp-evidence-row">${(data.beforePhotos || []).slice(0, 6).map((src) => `<img src="${escapeHtml(src)}" alt="قبل العمل" loading="lazy">`).join("") || '<span>ما كاينش صور</span>'}</div></div><div><strong>بعد</strong><div class="khp-evidence-row">${(data.afterPhotos || []).slice(0, 6).map((src) => `<img src="${escapeHtml(src)}" alt="بعد العمل" loading="lazy">`).join("") || '<span>ما كاينش صور</span>'}</div></div></div></section>` : ""}
     ${Array.isArray(data.reviews) && data.reviews.length ? `<section class="khp-reviews"><h2>تقييمات الزبائن</h2>${data.reviews.slice(0, 8).map((review) => `<article class="khp-review"><strong>${escapeHtml(review.customerName || "زبون")} · ${"★★★★★".slice(0, Number(review.rating || 5))}</strong><p>${escapeHtml(review.text || "")}</p></article>`).join("")}</section>` : ""}
     ${sharePanel({ shareUrl, displayUrl: cleanUrl, shareTitle, shareText })}
