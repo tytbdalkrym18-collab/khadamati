@@ -2260,7 +2260,7 @@ export async function handler(event) {
       return right - left;
     }).map((w) => {
       const profile = publicWorkerProfile(w);
-      return profile ? { ...profile, feePaid: Boolean(w.feePaid), whatsappPhone: '' } : null;
+      return profile ? { ...profile, feePaid: Boolean(w.feePaid) } : null;
     }).filter(Boolean);
     return json(200, list);
   }

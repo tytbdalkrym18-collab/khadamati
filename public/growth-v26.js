@@ -7,9 +7,7 @@
   const FOUND_MESSAGE = "لقينا لك زبون، خلص مبلغ صغير باش نبعثولك اسمو ورقمو.";
   const REGISTERED_AI_MESSAGE = "راك سجلت وبان ملفك للزبائن، مرحبا بيك. أول ما يطلبك زبون نعلموك هنا.";
   function entryMessage() {
-    const fee = state.fee || {};
-    if (fee.smallFeeEnabled) return "سجّل ملفك مجاناً. بعد التسجيل تدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول؛ قبل الدفع يبقى ملفك مخفياً والذكاء الاصطناعي متوقف. الزبائن مجانيون ١٠٠٪.";
-    return "التسجيل مجاني وملفك يبان مباشرة للزبائن، والذكاء الاصطناعي يخدم معاك. الزبائن مجانيون ١٠٠٪.";
+    return "التسجيل مجاني وملفك يبان مباشرة للزبائن. رقم هاتفك ما يبانش للناس، وتقدر تكمل ملفك من بعد. الزبائن مجانيون ١٠٠٪.";
   }
   const PRO_KEY = "khadamati.proWorker.v1";
   const PRO_EMAIL_KEY = "khadamati.proEmail.v1";
@@ -223,55 +221,334 @@
   }
   function clearError(form) { const node = form.querySelector("[data-kh-error]"); if (node) node.remove(); }
 
+  const WILAYAS = ["أدرار","الشلف","الأغواط","أم البواقي","باتنة","بجاية","بسكرة","بشار","البليدة","البويرة","تمنراست","تبسة","تلمسان","تيارت","تيزي وزو","الجزائر","الجلفة","جيجل","سطيف","سعيدة","سكيكدة","سيدي بلعباس","عنابة","قالمة","قسنطينة","المدية","مستغانم","المسيلة","معسكر","ورقلة","وهران","البيض","إليزي","برج بوعريريج","بومرداس","الطارف","تندوف","تيسمسيلت","الوادي","خنشلة","سوق أهراس","تيبازة","ميلة","عين الدفلى","النعامة","عين تموشنت","غرداية","غليزان","تيميمون","برج باجي مختار","أولاد جلال","بني عباس","عين صالح","عين قزام","تقرت","جانت","المغير","المنيعة"];
+  const SHOP_TYPES = ["مواد غذائية","ملابس","أحذية","هواتف وإكسسوارات","إلكترونيات","أدوات منزلية","أثاث","مطبخ","سيارات","جمال وعناية","حلويات","خضر وفواكه","أخرى"];
+  const WIZARD = { kind: "pro", step: 1, draft: {}, photo: "", photoHidden: true, busy: false };
+
   function openPro() {
     ensureMeta().then(function () {
       const saved = readSavedWorker();
-      if (saved && (saved.feePaid !== false || !(state.fee && state.fee.smallFeeEnabled))) {
+      if (saved) {
         state.worker = saved;
         showProDashboard(saved, false);
         return;
       }
-      if (saved) {
-        state.worker = saved;
-        showProPayment({ worker: saved, feeRequired: true, feePaid: false, smallFeeDzd: state.fee && state.fee.smallFeeDzd, paymentMethod: state.fee && state.fee.paymentMethod });
+      openRegisterWizard("pro");
+    }).catch(function (error) { toast(error.message || "تعذّر فتح التسجيل."); });
+  }
+  function openSeller() { openRegisterWizard("seller"); }
+  function openCustomer() { openRegisterWizard("customer"); }
+
+  function openRegisterWizard(kind) {
+    WIZARD.kind = kind || "pro";
+    WIZARD.step = 1;
+    WIZARD.draft = {};
+    WIZARD.photo = "";
+    WIZARD.photoHidden = true;
+    WIZARD.busy = false;
+    renderWizard();
+  }
+  function wizardCopy() {
+    return {
+      pro: { title: "تسجيل كمهني", step1: "اسمك، مهنتك، ولايتك، ورقمك", step2: "صورة اختيارية", name: "الاسم", namePh: "مثال: محمد", trade: "المهنة", tradePh: "اكتب مهنتك، أي مهنة", success: "راك سجلت وبان ملفك 🎉" },
+      seller: { title: "تسجيل حانوت", step1: "اسم الحانوت، نوعه، ولايتك، ورقمك", step2: "صورة اختيارية", name: "اسم الحانوت", namePh: "مثال: حانوت النور", trade: "نوع الحانوت", tradePh: "اكتب نوع الحانوت", success: "راك سجلت وبان حانوتك 🎉" },
+      customer: { title: "أنا زبون", step1: "اسمك، رقمك، وولايتك", step2: "صورة اختيارية", name: "الاسم", namePh: "مثال: أمين", trade: "واش تحوس؟", tradePh: "اختياري: سباك، حانوت، خدمة...", success: "راك سجلت 🎉" }
+    }[WIZARD.kind] || {};
+  }
+  function wizardProgress(step) {
+    return '<div class="kh-wiz-progress"><div class="kh-wiz-progress-top"><span>خطوة ' + step + ' من 2</span><b>' + (step === 1 ? 'المعلومات الأساسية' : 'الصورة') + '</b></div><div class="kh-wiz-bar"><i style="width:' + (step === 1 ? 50 : 100) + '%"></i></div></div>';
+  }
+  function wilayaControl(value) {
+    const country = currentCountry();
+    if (country === "DZ") {
+      return '<select name="city" autocomplete="address-level1"><option value="">اختار الولاية</option>' + WILAYAS.map(function (w) { return '<option value="' + esc(w) + '"' + (w === value ? ' selected' : '') + '>' + esc(w) + '</option>'; }).join('') + '</select>';
+    }
+    return '<input name="city" autocomplete="address-level1" value="' + esc(value || '') + '" placeholder="المدينة / المنطقة">';
+  }
+  function wizardStep1() {
+    const copy = wizardCopy();
+    const country = currentCountry();
+    const tradeLabel = WIZARD.kind === "seller" ? copy.trade : WIZARD.kind === "customer" ? copy.trade : "المهنة";
+    const tradeHint = WIZARD.kind === "pro" ? "أي مهنة مسموحة. إذا ما لقيتها في اللائحة، اكتبها بيدك." : WIZARD.kind === "seller" ? "أي نوع حانوت مسموح. اكتبه بيدك إذا ما لقيتوش." : "اختياري، تقدر تخليه فارغ.";
+    return wizardProgress(1) +
+      '<form id="kh-wiz-form" class="kh-wiz-form" novalidate>' +
+      '<label class="kh-wiz-field"><span>' + esc(copy.name) + ' <b>*</b></span><input name="name" autocomplete="name" placeholder="' + esc(copy.namePh) + '"></label>' +
+      (WIZARD.kind === "customer" ? '' : '<label class="kh-wiz-field"><span>' + esc(tradeLabel) + ' <b>*</b></span><input name="trade" list="kh-wiz-trade-list" placeholder="' + esc(copy.tradePh) + '"><small class="kh-wiz-hint">' + esc(tradeHint) + '</small><datalist id="kh-wiz-trade-list">' + (WIZARD.kind === "seller" ? SHOP_TYPES : PROS).filter(function (x) { return x.indexOf("أخرى") !== 0; }).map(function (x) { return '<option value="' + esc(x) + '"></option>'; }).join('') + '</datalist></label>') +
+      '<label class="kh-wiz-field"><span>' + (country === "DZ" ? "الولاية" : "المدينة / المنطقة") + ' <b>*</b></span>' + wilayaControl("") + '</label>' +
+      '<label class="kh-wiz-field"><span>رقم الهاتف <b>*</b></span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx"><small class="kh-wiz-privacy">🔒 رقمك ما يبانش للناس.</small></label>' +
+      (WIZARD.kind === "customer" ? '<label class="kh-wiz-field"><span>البريد الإلكتروني <small>(اختياري)</small></span><input name="email" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com"></label>' : '') +
+      '<div data-kh-wizard-error class="kh-wiz-general" hidden></div>' +
+      '<button type="button" class="kh-wiz-primary" id="kh-wiz-next">التالي ←</button>' +
+      '<button type="button" class="kh-wiz-link" data-kh-close>إلغاء</button>' +
+      '</form>';
+  }
+  function wizardStep2() {
+    const copy = wizardCopy();
+    const profession = WIZARD.draft.trade || (WIZARD.kind === "seller" ? "حانوت" : WIZARD.kind === "customer" ? "زبون" : "مهنة");
+    const preview = WIZARD.photo || avatarFor(profession);
+    return wizardProgress(2) +
+      '<form id="kh-wiz-form" class="kh-wiz-form" novalidate>' +
+      '<div class="kh-wiz-photo"><img id="kh-wiz-photo-preview" src="' + esc(preview) + '" alt=""><div><b>اختار صورة ولا خليها مخفية</b><small>صورة اختيارية. إذا خبيتها، نعرضو أيقونة جميلة خاصة بمهنتك.</small></div></div>' +
+      '<input type="file" id="kh-wiz-photo-input" accept="image/*" hidden>' +
+      '<button type="button" class="kh-wiz-soft" id="kh-wiz-photo-btn">📷 اختار صورة من الهاتف</button>' +
+      '<div data-kh-wizard-error class="kh-wiz-general" hidden></div>' +
+      '<button type="submit" class="kh-wiz-primary" id="kh-wiz-submit">سجلني ✅</button>' +
+      '<button type="button" class="kh-wiz-skip" id="kh-wiz-skip">تخطى الصورة</button>' +
+      '<button type="button" class="kh-wiz-link" id="kh-wiz-back">→ رجوع</button>' +
+      '<p class="kh-wiz-privacy-line">🔒 رقمك ما يبانش للناس. تقدر تكمل الوصف والسعر من بعد.</p>' +
+      '</form>';
+  }
+  function renderWizard() {
+    const copy = wizardCopy();
+    shell(copy.title, WIZARD.step === 1 ? copy.step1 : copy.step2, WIZARD.step === 1 ? wizardStep1() : wizardStep2());
+    const form = document.getElementById("kh-wiz-form");
+    if (!form) return;
+    if (WIZARD.step === 1) {
+      const next = document.getElementById("kh-wiz-next");
+      if (next) next.addEventListener("click", validateWizardStep1);
+      const trade = form.querySelector('input[name="trade"]');
+      if (trade) trade.addEventListener("input", function () {
+        const preview = document.getElementById("kh-wiz-photo-preview");
+        if (preview && WIZARD.kind !== "customer") preview.src = avatarFor(trade.value || "مهنة");
+      });
+      const first = form.querySelector('input[name="name"]');
+      if (first) setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (_e) {} }, 80);
+      return;
+    }
+    const back = document.getElementById("kh-wiz-back");
+    if (back) back.addEventListener("click", function () { WIZARD.step = 1; renderWizard(); });
+    const photoBtn = document.getElementById("kh-wiz-photo-btn");
+    const photoInput = document.getElementById("kh-wiz-photo-input");
+    if (photoBtn && photoInput) photoBtn.addEventListener("click", function () { photoInput.click(); });
+    if (photoInput) photoInput.addEventListener("change", function () {
+      const file = photoInput.files && photoInput.files[0];
+      if (!file) return;
+      readFile(file).then(function (dataUrl) {
+        WIZARD.photo = dataUrl;
+        WIZARD.photoHidden = false;
+        const preview = document.getElementById("kh-wiz-photo-preview");
+        if (preview) preview.src = dataUrl;
+        toast("الصورة واجدة. اضغط سجلني.");
+      }).catch(function (error) { toast(error.message || "ما قدرناش نقراو الصورة."); });
+    });
+    const skip = document.getElementById("kh-wiz-skip");
+    if (skip) skip.addEventListener("click", function () { submitWizard(true); });
+    form.addEventListener("submit", function (event) { event.preventDefault(); submitWizard(false); });
+  }
+  function clearWizardErrors(form) {
+    if (!form) return;
+    form.querySelectorAll(".kh-wiz-error").forEach(function (node) { node.remove(); });
+    form.querySelectorAll('[aria-invalid="true"]').forEach(function (node) { node.removeAttribute("aria-invalid"); });
+    const general = form.querySelector("[data-kh-wizard-error]");
+    if (general) { general.hidden = true; general.textContent = ""; }
+  }
+  function fieldError(input, message) {
+    if (!input) return;
+    const field = input.closest(".kh-wiz-field") || input.parentElement;
+    let node = field && field.querySelector(".kh-wiz-error");
+    if (!node) {
+      node = document.createElement("small");
+      node.className = "kh-wiz-error";
+      field.appendChild(node);
+    }
+    node.textContent = message;
+    input.setAttribute("aria-invalid", "true");
+    try { input.focus({ preventScroll: false }); } catch (_e) { input.focus(); }
+  }
+  function wizardGeneralError(form, message) {
+    const node = form && form.querySelector("[data-kh-wizard-error]");
+    if (!node) { toast(message); return; }
+    node.hidden = false;
+    node.textContent = message;
+  }
+  function validateWizardStep1() {
+    const form = document.getElementById("kh-wiz-form");
+    if (!form) return;
+    clearWizardErrors(form);
+    const data = new FormData(form);
+    const name = String(data.get("name") || "").trim();
+    const trade = String(data.get("trade") || "").trim();
+    const city = String(data.get("city") || "").trim();
+    const phone = String(data.get("phone") || "").trim();
+    const email = String(data.get("email") || "").trim();
+    const country = currentCountry();
+    if (name.length < 2) return fieldError(form.querySelector('input[name="name"]'), "اكتب اسمك هنا، حرفين على الأقل.");
+    if (WIZARD.kind !== "customer" && trade.length < 2) return fieldError(form.querySelector('input[name="trade"]'), WIZARD.kind === "seller" ? "اكتب نوع الحانوت، أي نوع تقدر." : "اكتب مهنتك، أي مهنة تقدر.");
+    if (!city) return fieldError(form.querySelector('[name="city"]'), country === "DZ" ? "اختار ولايتك من اللائحة." : "اكتب مدينتك أو منطقتك.");
+    if (country !== "DZ" && city === "أدرار") return fieldError(form.querySelector('[name="city"]'), "أدرار تظهر فقط داخل الجزائر.");
+    if (String(phone).replace(/\D/g, "").length < 8) return fieldError(form.querySelector('input[name="phone"]'), "اكتب رقم هاتف صحيح، 8 أرقام على الأقل.");
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fieldError(form.querySelector('input[name="email"]'), "اكتب بريد إلكتروني صحيح، ولا خليه فارغ.");
+    WIZARD.draft = { name: name, trade: trade, city: city, phone: phone, email: email, countryCode: country };
+    WIZARD.step = 2;
+    renderWizard();
+  }
+  async function submitWizard(skipPhoto) {
+    if (WIZARD.busy) return;
+    const form = document.getElementById("kh-wiz-form");
+    const button = document.getElementById("kh-wiz-submit");
+    const draft = WIZARD.draft || {};
+    const photoHidden = skipPhoto || !WIZARD.photo;
+    const photo = photoHidden ? avatarFor(draft.trade || "مهنة") : WIZARD.photo;
+    WIZARD.busy = true;
+    if (button) { button.disabled = true; button.textContent = "جاري التسجيل..."; }
+    try {
+      if (WIZARD.kind === "pro") {
+        const email = (window.Khadamati && window.Khadamati.state && window.Khadamati.state.user && window.Khadamati.state.user.email) || savedEmail() || ("pro-" + Date.now() + "@khadamati.local");
+        const result = await api("/api/growth/register", {
+          method: "POST",
+          body: {
+            email: email, name: draft.name, phone: draft.phone, city: draft.city, countryCode: draft.countryCode,
+            profession: draft.trade, category: draft.trade, priceDzd: 0, description: "",
+            photoUrl: photo, photoHidden: photoHidden
+          }
+        });
+        if (result.blocked) { showProBlocked(result); return; }
+        localStorage.setItem(PRO_EMAIL_KEY, email);
+        localStorage.setItem(PRO_KEY, JSON.stringify(result.worker));
+        state.worker = result.worker;
+        state.jobs = [];
+        if (window.Khadamati && window.Khadamati.setCountry) await window.Khadamati.setCountry(draft.countryCode);
+        persistReactWorker(result.worker, draft.countryCode, draft.trade, email);
+        if (window.Khadamati && window.Khadamati.refreshWorkers) await window.Khadamati.refreshWorkers();
+        try { window.dispatchEvent(new CustomEvent("khadamati:workers-updated", { detail: { worker: result.worker } })); } catch (_e) {}
+        if (result.feeRequired) { showWizardFee(result.worker, email, result); return; }
+        showRegistrationSuccess("pro", result.worker);
         return;
       }
-      const country = currentCountry();
-      shell("تسجيل كمهني", "أي مهنة، أي مدينة، وأي دولة — ملفك يبان بعد استكمال الدخول", '' +
-        '<div class="kh-growth-note">' + esc(entryMessage()) + '</div>' +
-        '<form class="kh-growth-form" id="kh-pro-form" style="margin-top:12px">' +
-        '<div class="kh-growth-grid">' +
-        '<label class="kh-growth-field"><span>الاسم الكامل *</span><input name="name" required autocomplete="name" placeholder="مثال: محمد بن علي"></label>' +
-        '<label class="kh-growth-field"><span>رقم الهاتف / واتساب *</span><input name="phone" required inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx"></label>' +
-        '<label class="kh-growth-field"><span>الدولة *</span><select name="countryCode" required>' + countryOptions(country) + '</select></label>' +
-        '<label class="kh-growth-field"><span>المدينة / المنطقة *</span><input name="city" required placeholder="أدرار، الجزائر، وهران..."></label>' +
-        '<label class="kh-growth-field"><span>المهنة *</span><select name="profession" required>' + professionOptions("") + '</select></label>' +
-        '<label class="kh-growth-field"><span>اكتب مهنتك إذا اخترت «أخرى»</span><input name="otherProfession" placeholder="مثال: صانع حلويات، مصلح هواتف..."></label>' +
-        '<label class="kh-growth-field"><span>أجرة خدمتك (دج) — اختياري</span><input name="priceDzd" type="number" min="0" step="10" inputmode="numeric" placeholder="1500"></label>' +
-        '<fieldset class="kh-growth-photo" style="grid-column:1/-1">' +
-        '<legend>الصورة الشخصية (اختياري)</legend>' +
-        '<div class="kh-growth-photo-row">' +
-        '<img class="kh-growth-photo-preview" data-kh-photo-preview src="' + esc(avatarFor("سباك")) + '" alt="" width="64" height="64">' +
-        '<div class="kh-growth-photo-options">' +
-        '<label class="kh-growth-radio"><input type="radio" name="photoMode" value="hidden" checked><span>أخفي صورتي واستعمل أيقونة مهنتي</span></label>' +
-        '<label class="kh-growth-radio"><input type="radio" name="photoMode" value="upload"><span>أرفع صورتي الشخصية</span></label>' +
-        '</div>' +
-        '</div>' +
-        '<div class="kh-growth-photo-upload" data-kh-photo-upload hidden>' +
-        '<input name="photo" type="file" accept="image/*">' +
-        '<small>اختياري. إذا ما رفعتش صورة، نستعمل أيقونة مهنتك تلقائياً.</small>' +
-        '</div>' +
-        '</fieldset>' +
-        '</div>' +
-        '<label class="kh-growth-field"><span>وصف قصير لخدمتك</span><textarea name="description" maxlength="1200" placeholder="واش تخدم بالضبط؟ خبرتك، أوقات العمل..."></textarea></label>' +
-        '<label class="kh-growth-check"><input type="checkbox" name="terms" required><span>نوافق على الشروط: معلومات صحيحة، خدمات قانونية وإيجابية فقط، وما نستعملش صور أو أسماء ناس آخرين.</span></label>' +
-        '<button class="kh-growth-btn green block" type="submit">سجّل وافتح ملفي</button>' +
-        '<p style="margin:0;font-size:11px">راك سجلت وبان ملفك للزبائن، مرحبا بيك. أول ما يطلبك زبون نعلموك هنا. الزبائن مجانيون 100%.</p>' +
-        '</form>');
-      const form = document.getElementById("kh-pro-form");
-      bindPhotoChoice(form);
-      form.addEventListener("submit", submitPro);
-    }).catch(function (error) { toast(error.message || "تعذّر فتح التسجيل."); });
+      if (WIZARD.kind === "seller") {
+        const token = newShopToken();
+        const result = await api("/api/shops", {
+          method: "POST",
+          body: {
+            sellerToken: token, name: draft.name, category: draft.trade, wilaya: draft.city,
+            commune: "", phone: draft.phone, whatsapp: draft.phone, description: "",
+            photo: photoHidden ? "" : photo, logo: photoHidden ? "" : photo, openNow: true
+          }
+        });
+        const shop = Object.assign({}, result.shop || {}, {
+          name: draft.name, category: draft.trade, wilaya: draft.city, phone: draft.phone,
+          whatsapp: draft.phone, photo: photoHidden ? "" : photo, logo: photoHidden ? "" : photo,
+          ownerTokenHash: shopHash(token), createdAt: new Date().toISOString()
+        });
+        saveShopLocally(shop, token);
+        try { window.dispatchEvent(new CustomEvent("khadamati:shops-updated", { detail: { shop: shop } })); } catch (_e) {}
+        showRegistrationSuccess("seller", shop);
+        return;
+      }
+      const user = {
+        role: "customer", fullName: draft.name, name: draft.name, phone: draft.phone,
+        city: draft.city, countryCode: draft.countryCode, email: draft.email || "",
+        photoUrl: photo, photoHidden: photoHidden
+      };
+      if (window.Khadamati && window.Khadamati.setUser) window.Khadamati.setUser(user);
+      try { localStorage.setItem("khadamati.user", JSON.stringify(user)); } catch (_e) {}
+      showRegistrationSuccess("customer", user);
+    } catch (error) {
+      WIZARD.busy = false;
+      if (button) { button.disabled = false; button.textContent = "سجلني ✅"; }
+      wizardGeneralError(form, error.message || "تعذّر التسجيل. عاود المحاولة.");
+    }
+  }
+  function showWizardFee(worker, email, result) {
+    const amount = Number(result.smallFeeDzd || 0);
+    const method = String(result.paymentMethod || "BaridiMob / CCP");
+    shell("ملفك محفوظ", "خطوة صغيرة باش يبان ملفك", '' +
+      '<div class="kh-wiz-fee">' +
+      '<div class="kh-wiz-fee-icon">🔒</div>' +
+      '<b>ملفك مخفي حتى تدفع المبلغ الصغير مرة واحدة فقط عند أول دخول.</b>' +
+      '<p>المبلغ: <strong>' + esc(String(amount)) + ' دج</strong> · طريقة الدفع: ' + esc(method) + '</p>' +
+      '<p>بعد الدفع يبان ملفك للزبائن ويشتغل الذكاء الاصطناعي معاك. ما يتكررش.</p>' +
+      '<button type="button" class="kh-wiz-primary" id="kh-wiz-pay">خلّصت، فعّل ملفي</button>' +
+      '<button type="button" class="kh-wiz-soft" data-kh-close>ندفع من بعد</button>' +
+      '</div>');
+    const pay = document.getElementById("kh-wiz-pay");
+    if (!pay) return;
+    pay.addEventListener("click", function () {
+      pay.disabled = true; pay.textContent = "جاري التأكيد...";
+      api("/api/craftsman/pay", { method: "POST", body: { email: email } }).then(function () {
+        const updated = Object.assign({}, worker, { feePaid: true });
+        try { localStorage.setItem(PRO_KEY, JSON.stringify(updated)); } catch (_e) {}
+        state.worker = updated;
+        try { window.dispatchEvent(new CustomEvent("khadamati:workers-updated", { detail: { worker: updated } })); } catch (_e) {}
+        showRegistrationSuccess("pro", updated);
+      }).catch(function (error) {
+        pay.disabled = false; pay.textContent = "خلّصت، فعّل ملفي";
+        toast(error.message || "ما قدرناش نأكدو الدفع. عاود المحاولة.");
+      });
+    });
+  }
+  function newShopToken() {
+    try {
+      const bytes = new Uint8Array(24);
+      crypto.getRandomValues(bytes);
+      return Array.from(bytes, function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+    } catch (_e) { return "shop-" + Date.now() + "-" + Math.random().toString(36).slice(2); }
+  }
+  function shopHash(token) {
+    let h = 2166136261;
+    for (let i = 0; i < token.length; i += 1) { h ^= token.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return "h" + (h >>> 0).toString(16);
+  }
+  function saveShopLocally(shop, token) {
+    try {
+      const key = "khadamati.shops.v1";
+      const current = JSON.parse(localStorage.getItem(key) || "[]");
+      const list = Array.isArray(current) ? current.filter(function (item) { return String(item.id) !== String(shop.id); }) : [];
+      localStorage.setItem(key, JSON.stringify([shop].concat(list)));
+      localStorage.setItem("khadamati.shop-session.v1", JSON.stringify({ shopId: shop.id, token: token }));
+    } catch (_e) { /* storage may be full */ }
+  }
+  function publicCardMarkup(kind, item) {
+    const name = String(item.name || item.fullName || "").trim();
+    const meta = kind === "seller"
+      ? [item.category, item.wilaya].filter(Boolean).join(" · ")
+      : [item.profession || item.category, item.city, item.countryCode].filter(Boolean).join(" · ");
+    const photo = kind === "seller"
+      ? (item.photo || item.logo || "/backgrounds/shops.jpg")
+      : (item.photoUrl || avatarFor(item.profession || item.category || "مهنة"));
+    const link = kind === "pro" ? "/worker/" + encodeURIComponent(item.id) : kind === "seller" ? "/shops/" + encodeURIComponent(item.id) : "/services";
+    return '<article class="kh-live-card kh-wiz-public-card"><img class="kh-live-avatar" src="' + esc(photo) + '" alt=""><div class="kh-live-copy"><strong dir="auto">' + esc(name || "ملف") + '</strong><small dir="auto">' + esc(meta || "") + '</small></div><a class="kh-live-link" href="' + link + '">عرض الملف</a></article>';
+  }
+  function showRegistrationSuccess(kind, item) {
+    const isPro = kind === "pro";
+    const isSeller = kind === "seller";
+    const title = isPro ? "راك سجلت وبان ملفك 🎉" : isSeller ? "راك سجلت وبان حانوتك 🎉" : "راك سجلت 🎉";
+    const link = isPro ? "/worker/" + encodeURIComponent(item.id) : isSeller ? "/shops/" + encodeURIComponent(item.id) : "/services";
+    shell(title, isPro ? "هكذا يبان ملفك للزوار في الرئيسية" : isSeller ? "هكذا يبان حانوتك للزوار" : "حسابك جاهز، مرحبا بيك", '' +
+      '<div class="kh-wiz-success">' +
+      '<div class="kh-wiz-success-head"><span>🎉</span><div><b>' + esc(item.name || item.fullName || "") + '</b><small>' + (isPro ? "ملفك ظاهر للزوار. رقمك ما يبانش." : isSeller ? "حانوتك ظاهر للزوار. رقمك ما يبانش." : "تقدر تتصفح وتطلب من درك.") + '</small></div></div>' +
+      '<p class="kh-wiz-success-label">' + (isPro ? "هكذا يبان ملفك تحت في الرئيسية:" : isSeller ? "هكذا يبان حانوتك:" : "حسابك:") + '</p>' +
+      publicCardMarkup(kind, item) +
+      '<div class="kh-wiz-success-actions">' +
+      '<a class="kh-wiz-primary" href="' + link + '" data-kh-success-view>' + (isPro ? "شوف ملفي" : isSeller ? "شوف حانوتي" : "تصفح الحرفيين") + '</a>' +
+      '<button type="button" class="kh-wiz-soft" data-kh-success-share>شارك رابطي</button>' +
+      (isPro ? '<button type="button" class="kh-wiz-link" data-kh-success-later>كمل ملفي من بعد</button>' : isSeller ? '<a class="kh-wiz-link" href="/my-shop">كمل ملفي من بعد</a>' : '<a class="kh-wiz-link" href="/shops">تصفح الحوانيت</a>') +
+      '</div>' +
+      '<p class="kh-wiz-privacy-line">🔒 رقمك ما يبانش للناس. تقدر تكمل ملفك من بعد.</p>' +
+      '</div>');
+    const share = document.querySelector("[data-kh-success-share]");
+    if (share) share.addEventListener("click", function () {
+      const url = location.origin + link;
+      if (navigator.share) {
+        navigator.share({ title: item.name || "خدماتي", text: "شوف ملفي في خدماتي", url: url }).catch(function () {});
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () { toast("تنسخ رابطك. شاركوه مع الناس."); }).catch(function () { toast(url); });
+      } else { toast(url); }
+    });
+    const laterBtn = document.querySelector("[data-kh-success-later]");
+    if (laterBtn) laterBtn.addEventListener("click", function () {
+      close();
+      toast("تقدر تكمل ملفك من «حسابي» وقت ما تحب.");
+    });
+  }
+  function profileCompletion(worker) {
+    let score = 20;
+    if (!worker.photoHidden) score += 20;
+    if (String(worker.description || "").trim()) score += 20;
+    if (Number(worker.priceDzd || 0) > 0) score += 20;
+    if (String(worker.hoursNote || "").trim() || worker.openFrom || worker.openTo) score += 10;
+    if (String(worker.whatsappPhone || worker.phone || "").trim()) score += 10;
+    return Math.max(0, Math.min(100, score));
   }
   function readSavedWorker() {
     try { return JSON.parse(localStorage.getItem(PRO_KEY) || "null"); } catch (_error) { return null; }
@@ -283,131 +560,23 @@
     const saved = readSavedWorker();
     return String((saved && saved.ownerKey) || (state.worker && state.worker.ownerKey) || "");
   }
-  async function submitPro(event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    clearError(form);
-    const data = new FormData(form);
-    const name = String(data.get("name") || "").trim();
-    const phone = String(data.get("phone") || "").trim();
-    const city = String(data.get("city") || "").trim();
-    const countryCode = String(data.get("countryCode") || "DZ").toUpperCase();
-    const profession = String(data.get("profession") || "").trim();
-    const other = String(data.get("otherProfession") || "").trim();
-    const professionFinal = profession === "أخرى / مهنة أخرى" ? other : profession;
-    const price = Number(data.get("priceDzd") || 0);
-    const description = String(data.get("description") || "").trim();
-    if (!name) return showError(form, "اكتب اسمك الكامل.");
-    if (String(phone).replace(/\D/g, "").length < 8) return showError(form, "اكتب رقم هاتف صحيح.");
-    if (!city) return showError(form, "اكتب المدينة أو المنطقة.");
-    if (countryCode !== "DZ" && city === "أدرار") return showError(form, "أدرار تظهر فقط داخل الجزائر.");
-    if (!profession) return showError(form, "اختار مهنتك.");
-    if (profession === "أخرى / مهنة أخرى" && !other) return showError(form, "اكتب اسم مهنتك في خانة «مهنة أخرى».");
-    if (!(price >= 0)) return showError(form, "اكتب سعراً صحيحاً.");
-    if (!data.get("terms")) return showError(form, "وافق على الشروط باش نكملو.");
-    const button = form.querySelector('button[type="submit"]');
-    if (button) { button.disabled = true; button.textContent = "جاري التسجيل..."; }
-    try {
-      const photoMode = String(data.get("photoMode") || "hidden");
-      let photo = avatarFor(professionFinal);
-      let photoHidden = true;
-      if (photoMode === "upload") {
-        try {
-          const uploaded = await readFile(data.get("photo"));
-          if (uploaded) { photo = uploaded; photoHidden = false; }
-        } catch (error) {
-          toast(error.message || "ما قدرناش نقراو الصورة، راح نستعملو أيقونة مهنتك.");
-        }
-      }
-      const email = (window.Khadamati && window.Khadamati.state && window.Khadamati.state.user && window.Khadamati.state.user.email) || savedEmail() || ("pro-" + Date.now() + "@khadamati.local");
-      const result = await api("/api/growth/register", {
-        method: "POST",
-        body: {
-          email: email, name: name, phone: phone, city: city, countryCode: countryCode,
-          profession: professionFinal,
-          category: professionFinal,
-          priceDzd: price, description: description, photoUrl: photo, photoHidden: photoHidden
-        }
-      });
-      localStorage.setItem(PRO_EMAIL_KEY, email);
-      if (result.blocked) {
-        showProBlocked(result);
-        return;
-      }
-      localStorage.setItem(PRO_KEY, JSON.stringify(result.worker));
-      state.worker = result.worker;
-      state.jobs = [];
-      if (window.Khadamati && window.Khadamati.setCountry) await window.Khadamati.setCountry(countryCode);
-      if (!result.feeRequired || result.feePaid) {
-        persistReactWorker(result.worker, countryCode, profession === "أخرى / مهنة أخرى" ? other : profession, email);
-        if (window.Khadamati && window.Khadamati.refreshWorkers) await window.Khadamati.refreshWorkers();
-      }
-      try { window.dispatchEvent(new CustomEvent("khadamati:workers-updated", { detail: { worker: result.worker } })); } catch (_error) { /* older browsers */ }
-      try { window.dispatchEvent(new Event("focus")); } catch (_error) { /* focus refresh is optional */ }
-      if (result.feeRequired && !result.feePaid) {
-        showProPayment(result);
-        return;
-      }
-      showProDashboard(result.worker, true);
-      window.setTimeout(function () {
-        try {
-          if (window.Khadamati && typeof window.Khadamati.speak === "function") window.Khadamati.speak(REGISTERED_AI_MESSAGE, "ar", true);
-        } catch (_error) { /* speech is optional */ }
-      }, 250);
-    } catch (error) {
-      if (button) { button.disabled = false; button.textContent = "سجّل وافتح ملفي"; }
-      showError(form, error.message || "تعذّر التسجيل. عاود المحاولة.");
-    }
-  }
   function showProBlocked(result) {
     shell("تحقق أمني", "الملف موقوف مؤقتاً", '' +
       '<div class="kh-growth-warn">' + esc(result.message || "هذا الملف مشابه لملف آخر. ما نقدرش ننشره حتى يتحقق المسؤول.") + '</div>' +
       '<p style="margin-top:10px">إذا كنت صاحب الملف، تواصل مع مسؤول خدماتي من صفحة «حسابي» ولا من «نظام الحماية». ما تشاركش كلمة المرور مع أي شخص.</p>' +
       '<button type="button" class="kh-growth-btn soft block" data-kh-close>حسناً</button>');
   }
-  function showProPayment(result) {
-    const worker = result.worker || {};
-    const amount = Number(result.smallFeeDzd || (state.fee && state.fee.smallFeeDzd) || 100);
-    const method = String(result.paymentMethod || (state.fee && state.fee.paymentMethod) || "BaridiMob / CCP");
-    shell("مبلغ صغير عند أول دخول", "ملفك محفوظ، ويبان بعد تأكيد الدفع", '' +
-      '<div class="kh-growth-warn">' + esc(result.message || "ملفك مخفي حتى تدفع المبلغ الصغير مرة واحدة.") + '</div>' +
-      '<div class="kh-growth-grid" style="margin-top:10px"><label class="kh-growth-field"><span>المبلغ</span><input value="' + esc(amount) + ' دج" readonly></label><label class="kh-growth-field"><span>طريقة الدفع</span><input value="' + esc(method) + '" readonly></label></div>' +
-      '<label class="kh-growth-field" style="margin-top:8px"><span>رقم / مرجع الدفع *</span><input id="kh-worker-pay-ref" maxlength="120" placeholder="اكتب رقم العملية أو مرجع الدفع"></label>' +
-      '<button type="button" class="kh-growth-btn green block" id="kh-worker-pay">أكدت الدفع وافتح ملفي</button>' +
-      '<p style="margin-top:8px">هذا المبلغ مرة واحدة فقط عند أول دخول. الزبائن مجانيون ١٠٠٪.</p>');
-    const button = document.getElementById("kh-worker-pay");
-    const input = document.getElementById("kh-worker-pay-ref");
-    if (!button || !input) return;
-    button.addEventListener("click", async function () {
-      const paymentRef = String(input.value || "").trim();
-      if (paymentRef.length < 3) { toast("اكتب رقم أو مرجع الدفع."); input.focus(); return; }
-      button.disabled = true; button.textContent = "جاري التأكيد...";
-      try {
-        const paid = await api("/api/workers/activate-payment", { method: "POST", body: { email: savedEmail(), ownerKey: worker.ownerKey || "", paymentRef: paymentRef } });
-        const paidWorker = paid.worker || Object.assign({}, worker, { feePaid: true });
-        localStorage.setItem(PRO_KEY, JSON.stringify(paidWorker));
-        state.worker = paidWorker;
-        persistReactWorker(paidWorker, paidWorker.countryCode || "DZ", paidWorker.profession || paidWorker.category || "مهنة", savedEmail());
-        if (window.Khadamati && window.Khadamati.refreshWorkers) await window.Khadamati.refreshWorkers();
-        try { window.dispatchEvent(new CustomEvent("khadamati:workers-updated", { detail: { worker: paidWorker } })); } catch (_error) { /* older browsers */ }
-        showProDashboard(paidWorker, true);
-        try { if (window.Khadamati && typeof window.Khadamati.speak === "function") window.Khadamati.speak("تم تأكيد الدفع. ملفك ولّى ظاهر للزبائن، والذكاء الاصطناعي يخدم معاك.", "ar", true); } catch (_error) { /* speech optional */ }
-      } catch (error) {
-        button.disabled = false; button.textContent = "أكدت الدفع وافتح ملفي";
-        toast(error.message || "تعذّر تأكيد الدفع. عاود المحاولة.");
-      }
-    });
-  }
-
   function showProDashboard(worker, justRegistered) {
     const title = justRegistered ? "راك سجلت بنجاح ✅" : "ملفي المهني";
     const photo = String(worker.photoUrl || "").trim();
     const usablePhoto = /^data:image\//i.test(photo) || /^https?:\/\//i.test(photo) || photo.startsWith("/");
     const photoSrc = usablePhoto ? photo : avatarFor(worker.profession || worker.category || "مهنة");
     const avatar = '<img src="' + esc(photoSrc) + '" alt="' + esc(worker.name || "مهني") + '" style="width:58px;height:58px;border-radius:16px;object-fit:cover;flex:0 0 58px;border:2px solid #fff;box-shadow:0 4px 12px rgba(15,23,42,.14)">';
+    const completion = profileCompletion(worker);
     const body = '' +
       (justRegistered ? '<div class="kh-growth-success" style="display:flex;gap:12px;align-items:flex-start"><span>✅</span><div><strong>ملفك جاهز وبان مباشرة</strong><p style="margin-top:4px">' + esc(REGISTERED_AI_MESSAGE) + '</p></div></div>' : '') +
       (justRegistered ? '' : '<div class="kh-growth-note" style="margin-top:10px">' + esc(entryMessage()) + '</div>') +
+      (justRegistered ? '' : '<div class="kh-wiz-completion"><div><b>ملفك كامل بنسبة ' + completion + '%</b><small>زيد صورة، وصف، وسعر وقت ما تحب. هاد الشي ما يمنعكش تخدم.</small></div><div class="kh-wiz-completion-bar"><i style="width:' + completion + '%"></i></div><a href="/profile">كمل ملفي</a></div>') +
       '<div class="kh-growth-profile" style="margin-top:10px;display:flex;gap:12px;align-items:center;text-align:start">' + avatar + '<div style="min-width:0;display:flex;flex-direction:column;gap:3px"><b>' + esc(worker.name || "مهني") + '</b><small>' + esc(worker.profession || worker.category || "مهنة") + ' · ' + esc(worker.city || "") + ' · ' + esc(countryLabel(worker.countryCode)) + '</small><small>هاتف: ' + esc(worker.whatsappPhone || worker.phone || "") + ' · السعر: ' + esc(worker.priceDzd || 0) + ' دج</small><small>' + esc(worker.description || "ما كاينش وصف إضافي.") + '</small></div></div>' +
       '<div class="kh-growth-photo-edit">' +
       '<input type="file" accept="image/*" data-kh-new-photo hidden>' +
@@ -548,79 +717,6 @@
     }).join("");
   }
 
-  function openCustomer() {
-    ensureMeta().then(function () {
-      shell("تسجيل كزبون", "التسجيل مفتوح — تصفح، اطلب، واتصل", '' +
-        '<div class="kh-growth-note">التسجيل كزبون مفتوح. تصفح، اطلب، واتصل — والتفاصيل بالاتفاق مع الحرفي أو التاجر.</div>' +
-        '<form class="kh-growth-form" id="kh-customer-form" style="margin-top:12px">' +
-        '<div class="kh-growth-grid">' +
-        '<label class="kh-growth-field"><span>الاسم الكامل *</span><input name="fullName" required autocomplete="name" placeholder="اسمك الكامل"></label>' +
-        '<label class="kh-growth-field"><span>رقم الهاتف *</span><input name="phone" required inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx"></label>' +
-        '<label class="kh-growth-field"><span>البريد الإلكتروني *</span><input name="email" type="email" required autocomplete="email" placeholder="name@example.com"></label>' +
-        '<label class="kh-growth-field"><span>كلمة المرور *</span><input name="password" type="password" minlength="4" required autocomplete="new-password" placeholder="4 أحرف على الأقل"></label>' +
-        '<label class="kh-growth-field"><span>الدولة *</span><select name="countryCode" required>' + countryOptions(currentCountry()) + '</select></label>' +
-        '</div>' +
-        '<fieldset class="kh-growth-photo" style="margin-top:12px">' +
-        '<legend>الصورة الشخصية (اختياري)</legend>' +
-        '<div class="kh-growth-photo-row">' +
-        '<img class="kh-growth-photo-preview" data-kh-photo-preview src="' + esc(avatarFor("زبون")) + '" alt="" width="64" height="64">' +
-        '<div class="kh-growth-photo-options">' +
-        '<label class="kh-growth-radio"><input type="radio" name="photoMode" value="hidden" checked><span>أخفي صورتي واستعمل أيقونة حسابي</span></label>' +
-        '<label class="kh-growth-radio"><input type="radio" name="photoMode" value="upload"><span>أرفع صورتي الشخصية</span></label>' +
-        '</div>' +
-        '</div>' +
-        '<div class="kh-growth-photo-upload" data-kh-photo-upload hidden>' +
-        '<input name="photo" type="file" accept="image/*">' +
-        '<small>اختياري. إذا ما رفعتش صورة، نستعمل أيقونة جميلة تلقائياً.</small>' +
-        '</div>' +
-        '</fieldset>' +
-        '<button class="kh-growth-btn green block" type="submit">سجّل كزبون</button>' +
-        '</form>');
-      bindPhotoChoice(document.getElementById("kh-customer-form"));
-      document.getElementById("kh-customer-form").addEventListener("submit", submitCustomer);
-    });
-  }
-  async function submitCustomer(event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    clearError(form);
-    const data = new FormData(form);
-    const fullName = String(data.get("fullName") || "").trim();
-    const phone = String(data.get("phone") || "").trim();
-    const email = String(data.get("email") || "").trim().toLowerCase();
-    const password = String(data.get("password") || "");
-    const countryCode = String(data.get("countryCode") || "DZ").toUpperCase();
-    if (!fullName) return showError(form, "اكتب اسمك الكامل.");
-    if (String(phone).replace(/\D/g, "").length < 8) return showError(form, "اكتب رقم هاتف صحيح.");
-    if (!email.includes("@")) return showError(form, "اكتب بريداً إلكترونياً صحيحاً.");
-    if (password.length < 4) return showError(form, "كلمة المرور 4 أحرف على الأقل.");
-    const button = form.querySelector('button[type="submit"]');
-    if (button) { button.disabled = true; button.textContent = "جاري التسجيل..."; }
-    try {
-      const photoMode = String(data.get("photoMode") || "hidden");
-      let photoUrl = avatarFor("زبون");
-      let photoHidden = true;
-      if (photoMode === "upload") {
-        try {
-          const uploaded = await readFile(data.get("photo"));
-          if (uploaded) { photoUrl = uploaded; photoHidden = false; }
-        } catch (error) {
-          toast(error.message || "ما قدرناش نقراو الصورة، راح نستعملو أيقونة جميلة.");
-        }
-      }
-      const result = await api("/api/auth/signup", { method: "POST", body: { fullName: fullName, email: email, password: password, phone: phone, countryCode: countryCode, photoUrl: photoUrl, photoHidden: photoHidden } });
-      const user = Object.assign({}, result.user || {}, { role: "customer", fullName: fullName, phone: phone, countryCode: countryCode, photoUrl: photoUrl, photoHidden: photoHidden });
-      if (window.Khadamati && window.Khadamati.setUser) window.Khadamati.setUser(user);
-      try { localStorage.setItem("khadamati.user", JSON.stringify(user)); } catch (_error) { /* storage unavailable */ }
-      shell("تم تسجيلك كزبون ✅", "حسابك جاهز، مرحبا بيك", '' +
-        '<div class="kh-growth-success"><span>✅</span><div><strong>مرحبا ' + esc(fullName) + '</strong><p>حسابك جاهز. تصفح الحرفيين، الحوانيت، أو اطلب خدمة.</p></div></div>' +
-        '<div class="kh-growth-actions"><a class="kh-growth-btn green" href="#/services" data-kh-close>تصفح الحرفيين</a><a class="kh-growth-btn soft" href="/shops" data-kh-close>تصفح الحوانيت</a><button type="button" class="kh-growth-btn soft" data-kh-growth="emergency">الإسعاف والطوارئ</button></div>');
-    } catch (error) {
-      if (button) { button.disabled = false; button.textContent = "سجّل كزبون"; }
-      showError(form, error.message || "تعذّر التسجيل. جرّب بريداً آخر.");
-    }
-  }
-
   function openEmergency() {
     ensureMeta().then(function () {
       state.emergencyCountry = state.emergencyCountry || currentCountry();
@@ -705,10 +801,10 @@
   function stripCopy() {
     const code = String(document.documentElement.lang || "ar").slice(0, 2);
     return {
-      ar: { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مفتوح • الزبائن مجانيون • مبلغ صغير مرة واحدة عند أول دخول إذا فعّله المسؤول", proSub: "أي مهنة، أي مدينة", sellerSub: "حانوت وسلع", customerSub: "تسوّق واطلب", emergencySub: "اتصال مباشر" },
-      fr: { pro: "Inscription pro", seller: "Inscription commerçant", customer: "Inscription client", emergency: "Urgences", note: "Inscription ouverte • clients gratuits • petit paiement unique à la première entrée si activé", proSub: "Tout métier", sellerSub: "Boutique", customerSub: "Acheter", emergencySub: "Appel direct" },
-      en: { pro: "Register as a pro", seller: "Register as a seller", customer: "Register as a customer", emergency: "Emergency", note: "Registration open • customers free • one small fee at first entry if enabled", proSub: "Any profession", sellerSub: "Shop", customerSub: "Shop & order", emergencySub: "Tap to call" }
-    }[code] || { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مفتوح • الزبائن مجانيون • أول ما يطلبك زبون نعلموك", proSub: "أي مهنة، أي مدينة", sellerSub: "حانوت وسلع", customerSub: "تسوّق واطلب", emergencySub: "اتصال مباشر" };
+      ar: { pro: "تسجيل كمهني", seller: "تسجيل حانوت", customer: "أنا زبون", emergency: "الإسعاف والطوارئ", note: "أقل من دقيقة • رقمك ما يبانش للناس • كمل ملفك من بعد", proSub: "أي مهنة", sellerSub: "أي نوع حانوت", customerSub: "تصفح واطلب", emergencySub: "اتصال مباشر" },
+      fr: { pro: "Inscription pro", seller: "Inscription boutique", customer: "Je suis client", emergency: "Urgences", note: "Inscription en moins d’une minute • votre numéro reste privé", proSub: "Tout métier", sellerSub: "Toute boutique", customerSub: "Parcourir", emergencySub: "Appel direct" },
+      en: { pro: "Register as a pro", seller: "Register a shop", customer: "I am a customer", emergency: "Emergency", note: "Register in under a minute • your phone stays private", proSub: "Any profession", sellerSub: "Any shop", customerSub: "Browse & order", emergencySub: "Tap to call" }
+    }[code] || { pro: "تسجيل كمهني", seller: "تسجيل حانوت", customer: "أنا زبون", emergency: "الإسعاف والطوارئ", note: "سجّل في أقل من دقيقة • رقمك ما يبانش للناس", proSub: "أي مهنة", sellerSub: "أي نوع حانوت", customerSub: "تصفح واطلب", emergencySub: "اتصال مباشر" };
   }
   function injectProfileProCta() {
     if (location.pathname !== "/profile") return;
@@ -721,7 +817,7 @@
     button.textContent = "سجّل كمهني الآن";
     const help = document.createElement("p");
     help.className = "mt-2 text-xs text-[#64748B]";
-    help.textContent = "اكتب اسمك ومهنتك. إذا فعّل المسؤول مبلغ الدخول، ادفع مبلغاً صغيراً مرة واحدة عند أول دخول؛ قبل الدفع يبقى ملفك مخفياً. الزبائن مجانيون.";
+    help.textContent = "اكتب اسمك ومهنتك وولايتك ورقمك. التسجيل مجاني وملفك يبان مباشرة. رقمك ما يبانش للناس.";
     const actions = panel.querySelector(".mt-4");
     panel.insertBefore(help, actions || null);
     panel.insertBefore(button, help);
@@ -733,10 +829,12 @@
     if (!home) { if (old) old.remove(); return; }
     const main = document.querySelector("main");
     if (!main) return;
+    const ask = document.getElementById("khadamati-ask");
+    const host = ask && ask.parentElement === main ? ask : main;
     const code = String(document.documentElement.lang || "ar").slice(0, 2);
-    if (old && old.dataset.lang === code && old.parentElement === main) {
-      const shops = document.getElementById("khadamati-shops-home");
-      if (shops && shops.parentElement === main && shops.nextElementSibling !== old) main.insertBefore(old, shops.nextElementSibling);
+    if (old && old.dataset.lang === code) {
+      if (old.parentElement !== host) host.prepend(old);
+      else if (host.firstElementChild !== old) host.prepend(old);
       return;
     }
     if (old) old.remove();
@@ -746,16 +844,14 @@
     section.dataset.lang = code;
     section.className = "kh-reg-strip";
     section.setAttribute("aria-label", copy.pro);
-    section.innerHTML = '<div class="kh-reg-strip-head"><strong>' + esc(copy.pro) + ' · ' + esc(copy.seller) + ' · ' + esc(copy.customer) + '</strong><span>' + esc(copy.note) + '</span></div>' +
+    section.innerHTML = '<div class="kh-reg-strip-head"><strong>سجّل في أقل من دقيقة</strong><span>' + esc(copy.note) + '</span></div>' +
       '<div class="kh-reg-actions">' +
       '<button type="button" class="kh-reg-btn pro" data-kh-growth="pro"><span aria-hidden="true">🛠️</span><b>' + esc(copy.pro) + '</b><small>' + esc(copy.proSub) + '</small></button>' +
       '<button type="button" class="kh-reg-btn seller" data-kh-growth="seller"><span aria-hidden="true">🏪</span><b>' + esc(copy.seller) + '</b><small>' + esc(copy.sellerSub) + '</small></button>' +
       '<button type="button" class="kh-reg-btn customer" data-kh-growth="customer"><span aria-hidden="true">🛒</span><b>' + esc(copy.customer) + '</b><small>' + esc(copy.customerSub) + '</small></button>' +
-      '<button type="button" class="kh-reg-btn emergency" data-kh-growth="emergency"><span aria-hidden="true">🚨</span><b>' + esc(copy.emergency) + '</b><small>' + esc(copy.emergencySub) + '</small></button>' +
-      '</div>';
-    const shops = document.getElementById("khadamati-shops-home");
-    if (shops && shops.parentElement === main) main.insertBefore(section, shops.nextElementSibling);
-    else main.appendChild(section);
+      '</div>' +
+      '<button type="button" class="kh-reg-emergency" data-kh-growth="emergency"><span aria-hidden="true">🚨</span> ' + esc(copy.emergency) + '</button>';
+    host.prepend(section);
   }
 
   function openSavedWorkerCard() {
@@ -819,7 +915,7 @@
       const kind = trigger.getAttribute("data-kh-growth");
       if (kind === "pro") openPro();
       else if (kind === "customer") openCustomer();
-      else if (kind === "seller") { close(); location.assign("/my-shop"); }
+      else if (kind === "seller") openSeller();
       else if (kind === "emergency") openEmergency();
     }
   });
@@ -832,5 +928,5 @@
   setInterval(openSavedWorkerCard, 1200);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", injectRegistrationStrip);
 
-  window.KhGrowth = { open: function (kind) { if (kind === "pro") openPro(); else if (kind === "customer") openCustomer(); else if (kind === "seller") location.assign("/my-shop"); else if (kind === "emergency") openEmergency(); }, openPayment: openPayment, close: close, refreshFee: function () { state.fee = null; return ensureMeta(); } };
+  window.KhGrowth = { open: function (kind) { if (kind === "pro") openPro(); else if (kind === "customer") openCustomer(); else if (kind === "seller") openSeller(); else if (kind === "emergency") openEmergency(); }, openPayment: openPayment, close: close, refreshFee: function () { state.fee = null; return ensureMeta(); } };
 })();
