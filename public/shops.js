@@ -499,7 +499,7 @@
     section.innerHTML = '<div class="khs-home-head"><div><span>' + esc(c.eyebrow) + '</span><strong>' + esc(c.title) + '</strong><p>' + esc(c.sub) + '</p></div><a href="/shops" data-khs-link class="khs-home-all">كل الحوانيت ←</a></div>' +
       (shops.length
         ? '<div class="khs-home-grid">' + shops.map(function (shop) { return shopCard(shop); }).join("") + '</div>'
-        : '<div class="khs-home-empty"><div class="khs-home-icon" aria-hidden="true">🏪</div><div class="khs-home-copy"><strong>كون أول حانوت</strong><p>افتح حانوتك، زيد سلعك بالصور، وخلي الزبائن يشوفوها.</p></div><a href="/my-shop" data-khs-link class="khs-btn khs-btn-primary">افتح حانوتك</a></div>') +
+        : '<div class="khs-home-empty"><div class="khs-home-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-1.5-5H4.5Z"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></svg></div><div class="khs-home-copy"><strong>كون أول حانوت</strong><p>افتح حانوتك، زيد سلعك بالصور، وخلي الزبائن يشوفوها.</p></div><a href="/my-shop" data-khs-link class="khs-btn khs-btn-primary">افتح حانوتك</a></div>') +
       '<div class="khs-home-actions"><a href="/shops" data-khs-link class="khs-btn khs-btn-primary">' + esc(c.browse) + '</a><a href="/my-shop" data-khs-link class="khs-btn khs-btn-ghost">' + esc(c.seller) + '</a></div>';
     if (!existing) {
       const target = document.getElementById("khadamati-home-assistants");

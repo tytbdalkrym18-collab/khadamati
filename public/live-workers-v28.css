@@ -82,3 +82,9 @@ body.kh-shops-mode .khs-chips .khs-chip { flex: 0 0 auto; }
   body.kh-shops-mode .khs-hero-actions { display: none; }
   body.kh-shops-mode .khs-shop-cover { aspect-ratio: 16 / 5; }
 }
+
+/* Compact the empty home shop card so its button stays above the phone menu. */
+#khadamati-shops-home .khs-home-empty { margin-top: 6px; gap: 7px; }
+#khadamati-shops-home .khs-home-empty .khs-home-icon { width: 40px; height: 40px; border-radius: 12px; }
+#khadamati-shops-home .khs-home-empty .khs-home-copy p { font-size: 10.5px; line-height: 1.5; }
+#khadamati-shops-home .khs-home-empty .khs-btn { min-height: 34px; font-size: 11px; }
