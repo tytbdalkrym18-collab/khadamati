@@ -627,8 +627,6 @@ const reviewedProfiles = new Map();
 // Craftsman entry fee state: email -> { paid: bool, paidAt }.
 const craftsmanFees = new Map();
 
-// Registration never blocks visibility or AI. The small fee is due only when a
-// real customer request exists, just before customer contact is released.
 function workFeeRequired(worker) {
   if (!platformFee.smallFeeEnabled || !worker) return false;
   if (worker.feePaid === true) return false;
@@ -1019,7 +1017,7 @@ function json(statusCode, payload) {
 const ASSISTANT_COPY = {
   ar: {
     secret: 'سمحلي، ما نقدرش نعطيك كلمات السر ولا الرموز ولا أي بيانات خاصة، حتى إذا قلت راك مسؤول. هذي معلومات محمية. نعاونك في خدماتي، الحرفيين، الحجز، ولا مشكل إيجابي؟',
-    scopeService: 'أنا مساعد خدماتي، نعاونك غير في خدماتي، الحرفيين، الحجز، وطلب الخدمات، والمشاكل الإيجابية. قولي واش تحتاج في هالمجال ونعاونك بكل فرح.',
+    scopeService: 'منقدرش نساعدك في هدي. أنا مساعد خدماتي، نعاونك غير في خدماتي، الحرفيين، الحجز، طلب الخدمات، والمشاكل الإيجابية. قولي واش تحتاج في هالمجال.',
     scopeLessons: 'أنا مساعد الدروس، نعاونك غير في الدروس والتمارين والمشاكل الإيجابية. قولي واش الدرس ولا المشكل اللي تحب نحلوه.',
     scopePolice: 'أنا شرطة خدماتي للحماية والأمان. نعاونك في التحقق من الحرفيين، نصائح الأمان، والإبلاغ عن مشكل.',
     positive: 'فكرة إيجابية! حدد أهم هدف لليوم، نظّم وقتك بين العمل والراحة، وابدأ بخطوة صغيرة الآن. ربي يفتح عليك!',
@@ -2267,6 +2265,8 @@ export async function handler(event) {
     const allWorkers = await directoryWorkers();
     const list = allWorkers.filter((w) => {
       if (blockedWorkerIds.has(Number(w.id))) return false;
+      // Unpaid craftsmen stay hidden from customers while the admin fee is on.
+      if (workFeeRequired(w)) return false;
       if (countryCode !== 'ALL' && String(w.countryCode || 'DZ').toUpperCase() !== countryCode) return false;
       if (category && w.category !== category) return false;
       if (city && w.city !== city) return false;
@@ -2335,8 +2335,7 @@ export async function handler(event) {
       paymentMethod: nextFeeRequired ? platformFee.paymentMethod : '',
       message: nextFeeRequired
         ? 'ملفك محفوظ، ومخفي حتى تدفع المبلغ الصغير مرة واحدة عند أول دخول. بعد الدفع يبان للزبائن ويشتغل الذكاء الاصطناعي.'
-        : 'راك سجلت وبان ملفك للزبائن، مرحبا بيك. الذكاء الاصطناعي يخدم معاك. الزبائن مجانيون 100%.',
-      message: 'راك سجلت وبان ملفك للزبائن، مرحبا بيك. الذكاء الاصطناعي يخدم معاك، وأول ما يطلبك زبون نعلموك هنا. الزبائن مجانيون 100%.',
+        : 'راك سجلت وبان ملفك للزبائن، مرحبا بيك. الذكاء الاصطناعي يخدم معاك، وأول ما يطلبك زبون نعلموك هنا. الزبائن مجانيون 100%.',
     });
   }
 
@@ -3570,11 +3569,11 @@ APP_HELP.pt.registerCustomer = 'Para se registrar como cliente: 1) Toque em «ح
 
 // Exact in-app answers: the labels below match the real buttons and fields.
 Object.assign(APP_HELP.ar, {
-  register: 'باش تسجّل كحرفي: ١) اضغط «حسابي» في الشريط السفلي، ولا زر «سجّل كمهني» في الرئيسية أو صفحة الخدمات. ٢) إذا ما عندكش حساب، اضغط «تسجيل الدخول» ثم «إنشاء حساب»، واكتب اسمك الكامل، بريدك الإلكتروني، وكلمة مرور. ٣) بعد الدخول اختار «حساب حرفي» أو «التسجيل كحرفي»، وانزل لقسم «ملفي المهني». ٤) اكتب الاسم الكامل ورقم الهاتف، واختار الدولة (الجزائر أو غيرها) والمدينة/المنطقة (أدرار داخل الجزائر فقط). ٥) اختار المهنة/الخدمة (سبّاك، كهربائي، تكييف، حلاق...)، واكتب السعر الابتدائي بالدينار ورقم واتساب. ٦) اكتب تعريفاً قصيراً، وزيد صورة إذا كان زر الصورة متاح (اختياري). ٧) وافق على الشروط واضغط «تسجيل خدمتي». إذا فعّل المسؤول مبلغ الدخول، تدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول؛ قبل الدفع يبقى ملفك مخفياً والذكاء الاصطناعي متوقف. إذا المبلغ موقوف، ملفك يبان مباشرة. ٨) بعد الدفع يبان ملفك للزبائن، والذكاء الاصطناعي يخدم معاك. ٩) أول ما يجيك طلب مطابق، نعلموك هنا؛ واسم الزبون ورقمه يبقاو مخفيين حتى تأكيد المسؤول. الزبون مجاني ١٠٠٪.',
+  register: 'باش تسجّل كحرفي خطوة بخطوة: ١) من الرئيسية اضغط الزر الكبير «تسجيل كمهني». ٢) عمّر ٤ خانات فقط: الاسم، المهنة (اكتب أي مهنة تحبها)، الولاية، ورقم الهاتف. ٣) اضغط «التالي». ٤) اختار صورة تقدر تخفيها، ولا اضغط «تخطى الصورة». ٥) اضغط «سجلني». ٦) إذا كان مبلغ الدخول مفعّل من المسؤول، تدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول. ٧) قبل الدفع يبقى ملفك مخفياً والذكاء الاصطناعي متوقف؛ بعد الدفع يبان ملفك للزبائن ويشتغل الذكاء الاصطناعي. ٨) رقم هاتفك ما يبانش للناس، والزبون مجاني ١٠٠٪. تقدر تكمل الوصف والسعر من «حسابي» أو «ملفي المهني».',
   registerAgain: 'نكمل من نفس النقطة: افتح «حسابي» ← «ملفي المهني»، وكمّل الاسم، نوع الخدمة، المدينة، السعر، ورقم واتساب، ثم «تسجيل خدمتي». أي خطوة حبستك؟ قوليها ونركز عليها.',
-  booking: 'باش تحجز: إذا ما كنتش مسجّل، اضغط «حسابي» ← «تسجيل الدخول» أو «إنشاء حساب» (مجاني للزبائن). من بعد افتح «الحرفيين» من الشريط السفلي، اختار الخدمة والمدينة، اضغط «احجز الآن» على بطاقة الحرفي، اكتب الاسم الكامل، رقم الهاتف، العنوان، التاريخ والوقت، وزيد ملاحظات إذا حبيت، ثم اضغط «تأكيد الحجز». الحجز مجاني للزبون 100%.',
+  booking: 'باش تحجز: ١) إذا ما عندكش حساب، اضغط «حسابي» ← «تسجيل الدخول» أو «إنشاء حساب» (مجاني للزبائن). ٢) افتح «الحرفيين» من الشريط السفلي أو استعمل البحث. ٣) اختار الخدمة والمدينة، واضغط على بطاقة الحرفي ثم «احجز الآن». ٤) اكتب اسمك، رقم هاتفك، العنوان، التاريخ والوقت، وملاحظات إذا حبيت. ٥) اضغط «تأكيد الحجز»، ويوصلك رقم متابعة. الحجز مجاني للزبون ١٠٠٪.',
   account: 'افتح «حسابي» من الشريط السفلي: فيه تسجيل الدخول، إنشاء حساب، ملفي المهني (للحرفي)، حجوزاتي، تغيير الخلفية، واللغة. أي واحد تحب نعاونك فيه؟',
-  payment: 'التسجيل والتصفح والحجز مجاني. الحرفي ما يدفعش باش يسجل أو يبان. فقط إذا لقيناله زبون مطابق لمهنته وولايته، نبعثوله رسالة خاصة فيها مبلغ صغير؛ واسم الزبون ورقمه يبقاو مخفيين حتى تأكيد الدفع أو المسؤول.',
+  payment: 'التسجيل والتصفح والحجز مجانيان. الزبون ما يدفعش للتطبيق. الحرفي يدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول إذا فعّل المسؤول الدفع؛ قبل الدفع يبقى ملفه مخفياً والذكاء الاصطناعي متوقف، وبعد الدفع يبان ويشتغل. ما كاينش دفع متكرر.',
   voice: 'باش توقف الصوت: اضغط «⏹ أوقف الصوت» في «حسابي» أو داخل مساعد خدماتي. باش تسمع الترحيب مرة أخرى: «🔊 إعادة الترحيب». الترحيب يتكلم مرة واحدة على أول ضغطة، وما يتعاودش وحده.',
   background: 'باش تبدّل الخلفية: قول «بدل الخلفية» أو اضغط «🎨 بدل الخلفية» في الرئيسية، واختار: الجزائر، الصحراء، البحر، الجبال، الليل، زخرفة إسلامية، تدرج عصري، ودول أخرى. التبديل التلقائي كل 5 ثواني، وتقدر توقّفه وتشغّله، وترجع للأصلية. الاختيار يتسجّل على جهازك.',
   cancel: 'باش تلغي الحجز: افتح القائمة (☰) ثم «حجوزاتي»، اختار الحجز، واضغط «إلغاء الحجز». تقدر تعاود تحجز في أي وقت.',
@@ -3652,6 +3651,7 @@ Object.assign(APP_HELP.pt, {
   cancel: 'Para cancelar: abra o menu (☰) e «حجوزاتي», escolha a reserva e toque em «إلغاء الحجز». Pode reservar de novo quando quiser.',
   language: 'Mude o idioma no botão de país no topo: árabe, francês, inglês, espanhol, alemão, italiano, turco, português. O árabe é o primeiro.',
 });
+
 
 const REGISTER_RE = /(تسجيل|نسجل|نسجّل|سجّل|سجل|سجلني|إنشاء\s*حساب|انشاء\s*حساب|حساب\s*جديد|افتح\s*حساب|أفتح\s*حساب|نفتح\s*حساب|عمل\s*حساب|register|sign\s*up|signup|join|inscription|inscrire|s['’]?inscrire|registr|registro|registrar|registrarse|inscrição|inscricao|cadastr|anmeld|konto|iscriv|kayıt|kayit|kaydol|devenir|werden|werde|diventare|tornar|olmak|hacerse|ser\s+profesional|creer\s*un\s*compte|créer\s*un\s*compte|create\s*account|open\s*account|ouvrir\s*un\s*compte|abrir\s*conta|abrir\s*cuenta|hesap\s*aç|hesap\s*ac)/i;
 const WORKER_RE = /(حرفي|حرفيين|مهني|صانع|مزود\s*خدمة|عامل|artisan|artesano|artesana|worker|craftsman|handyman|prestataire|profissional|profesional|handwerker|artigiano|usta|provider|professional)/i;
@@ -3814,7 +3814,7 @@ const PERSONAL_HELP = {
     repeat: "Continuamos de onde parámos. Começa pela parte que pode mudar hoje.",
   },
 };
-const PERSONAL_APP_RE = /(خدماتي|تطبيق|حسابي|تسجيل|حجز|حرفي|حرفيين|حانوت|حوانيت|سلعة|منتج|درس|دروس|تمرين|معادلة|موقع|رابط|زر|صفحة|khadamati|app|account|register|booking|worker|shop|product|lesson|page|button)/i;
+const PERSONAL_APP_RE = /(خدماتي|تطبيق|حسابي|تسجيل|حجز|حرفي|حرفيين|مهني|مهنة|سباك|سباكة|كهرباء|كهربائي|تكييف|نجار|دهان|ميكانيك|حلاق|غسيل|تصليح|تسرب|عطل|خدمة|خدمات|حانوت|حوانيت|سلعة|منتج|درس|دروس|تمرين|معادلة|موقع|رابط|زر|صفحة|khadamati|app|account|register|booking|book|worker|shop|product|lesson|page|button|plombier|électricien|electricien|menuisier|peintre|mécanicien|mecanicien|coiffeur|climatisation|artisan|profissional|profesional|handwerker|artigiano|usta|fontanero|electricista|carpintero|encanador|eletricista|plumber|electrician|carpenter|painter|mechanic|barber|repair|leak|service|services)/i;
 const PERSONAL_RE = /(مشكل|مشكلة|حزين|قلق|ضغط|تعب|مانقدرش|ما نقدرش|محتار|خايف|وحيد|زعلان|نفسي|عمل|خدمة|فلوس|دراسة|عائلة|صحة|problem|sad|anxious|stress|tired|can't|confused|lonely|work|job|money|family|study|health)/i;
 function positiveProblemReply(question, lang, repeated) {
   const c = PERSONAL_HELP[normalizeLanguage(lang, 'ar')] || PERSONAL_HELP.en;
@@ -3948,57 +3948,57 @@ const SUPPORT_EXTRA = {
   ar: {
     country: `خدماتي يدعم ${COUNTRIES.length} دولة و${new Set(COUNTRIES.map((c) => c.currency)).size} عملة. اضغط زر الدولة فوق (علم الدولة / العملة) واختار دولتك، وتتبدّل العملة واللغة تلقائياً. تقدر تبدّل للعربية أو الفرنسية أو الإنجليزية من نفس القائمة.`,
     workerIntro: "هاذو الحرفيين المتوفرين حالياً:",
-    priceIntro: "الأسعار تبدأ من {min} دج، وتختلف حسب الخدمة والمدينة. الحجز مجاني للعميل، والسعر النهائي يتفق عليه مع الحرفي.",
-    problem: "نشكرك على ثقتك 🌟 كل مشكل له حل: ١) قسّم المشكل لأجزاء صغيرة. ٢) ابدأ بالجزء اللي تقدر عليه اليوم. ٣) اطلب المساعدة من شخص تثق فيه. ٤) خُد نفس وقدّم خطوة صغيرة كل يوم. انت أقوى مما تظن 👏",
+    priceIntro: "السعر يحدده كل حرفي في ملفه، ويختلف حسب الخدمة والمدينة. الحجز مجاني للزبون، والسعر النهائي تتفق عليه مع الحرفي قبل الخدمة.",
+    problem: "إذا عندك مشكل مع حرفي: ١) افتح ملف الحرفي وتواصل معه من التطبيق ووضّح المشكل. ٢) إذا ما وصلتش لحل، افتح «نظام الحماية / Police AI» وقدّم بلاغاً باسم الحرفي ووصف المشكل. ٣) ما تدفعش أي مبلغ خارج التطبيق، وما تشاركش كلمة المرور ولا رمز التحقق. ٤) فريق المسؤول يراجع البلاغ ويتخذ الإجراء.",
     lesson: "اكتب التمرين أو السؤال كامل بالأرقام، وأنا نحلّه معاك خطوة بخطوة هنا مباشرة: المعطيات، القاعدة، الحساب، والنتيجة النهائية. إذا كانت صورة، استعمل زر الكاميرا في صفحة الذكاء الاصطناعي.",
   },
   fr: {
     country: `Khadamati prend en charge ${COUNTRIES.length} pays et ${new Set(COUNTRIES.map((c) => c.currency)).size} devises. Appuyez sur le bouton pays en haut (drapeau / devise), choisissez votre pays : la devise et la langue se mettent à jour.`,
     workerIntro: "Voici les artisans disponibles :",
     priceIntro: "Les prix démarrent à {min} DA, selon le service et la ville. La réservation est gratuite pour le client ; vous payez l’artisan après accord.",
-    problem: "Merci pour votre confiance 🌟 chaque problème a une solution : 1) découpez-le en petites parties. 2) commencez par ce que vous pouvez faire aujourd’hui. 3) demandez de l’aide à une personne de confiance. 4) respirez et avancez d’un petit pas chaque jour.",
+    problem: "Si vous avez un problème avec un artisan : 1) ouvrez sa fiche et contactez-le dans l’app en expliquant le problème. 2) Sans solution, ouvrez «نظام الحماية / Police AI» et envoyez un signalement avec son nom et les détails. 3) Ne payez jamais hors de l’app et ne partagez ni mot de passe ni code de vérification. 4) L’équipe admin examine le signalement et agit.",
     lesson: "Les leçons, exercices et problèmes scolaires sont pour « l’assistant devoirs » 📚 : ouvrez sa carte sur l’accueil ou la page IA, écrivez l’exercice avec des chiffres et il le résout pas à pas.",
   },
   en: {
     country: `Khadamati supports ${COUNTRIES.length} countries and ${new Set(COUNTRIES.map((c) => c.currency)).size} currencies. Tap the country button at the top (flag / currency), choose your country, and the currency and language update automatically.`,
     workerIntro: "Here are the available craftsmen:",
     priceIntro: "Prices start from {min} DZD and vary by service and city. Booking is free for the customer; you pay the craftsman directly after you agree.",
-    problem: "Thank you for trusting me 🌟 every problem has a solution: 1) break it into small parts. 2) start with the part you can do today. 3) ask someone you trust for help. 4) breathe and take one small step every day.",
+    problem: "If you have a problem with a craftsman: 1) open the profile and contact him in the app, explaining the problem. 2) If that does not solve it, open «نظام الحماية / Police AI» and file a report with his name and details. 3) Never pay outside the app and never share a password or verification code. 4) The admin team reviews the report and acts.",
     lesson: "Lessons, exercises and school problems belong to the “Lessons assistant” 📚: open its card on home or the AI page, write the exercise with numbers, and it solves it step by step.",
   },
   es: {
     country: `Khadamati admite ${COUNTRIES.length} países y ${new Set(COUNTRIES.map((c) => c.currency)).size} monedas. Toca el botón de país arriba, elige tu país y se actualizan la moneda y el idioma.`,
     workerIntro: "Estos son los profesionales disponibles:",
     priceIntro: "Los precios empiezan en {min} DZD y varían según el servicio y la ciudad. La reserva es gratis para el cliente; el precio final se acuerda con el profesional.",
-    problem: "Gracias por confiar 🌟 todo problema tiene solución: 1) divídelo en partes pequeñas. 2) empieza por lo que puedes hoy. 3) pide ayuda a alguien de confianza. 4) respira y da un pequeño paso cada día.",
+    problem: "Si tienes un problema con un profesional: 1) abre su ficha y contáctalo en la app explicando el problema. 2) Si no se resuelve, abre «نظام الحماية / Police AI» y envía un reporte con su nombre y detalles. 3) No pagues fuera de la app ni compartas contraseña o código de verificación. 4) El equipo admin revisa el reporte y actúa.",
     lesson: "Las lecciones y ejercicios son para el «asistente de deberes» 📚: abre su tarjeta y escribe el ejercicio con números.",
   },
   de: {
     country: `Khadamati unterstützt ${COUNTRIES.length} Länder und ${new Set(COUNTRIES.map((c) => c.currency)).size} Währungen. Tippen Sie oben auf die Länder-Schaltfläche und wählen Sie Ihr Land; Währung und Sprache werden aktualisiert.`,
     workerIntro: "Diese Handwerker sind verfügbar:",
     priceIntro: "Die Preise beginnen bei {min} DZD und hängen von Service und Stadt ab. Die Buchung ist für Kunden kostenlos; Sie zahlen den Handwerker nach der Einigung.",
-    problem: "Danke für Ihr Vertrauen 🌟 jedes Problem hat eine Lösung: 1) teilen Sie es in kleine Teile. 2) beginnen Sie mit dem, was heute geht. 3) bitten Sie eine vertraute Person um Hilfe. 4) atmen Sie und machen Sie täglich einen kleinen Schritt.",
+    problem: "Wenn Sie ein Problem mit einem Handwerker haben: 1) Öffnen Sie sein Profil und kontaktieren Sie ihn in der App mit einer Erklärung. 2) Wenn das nicht hilft, öffnen Sie «نظام الحماية / Police AI» und senden Sie eine Meldung mit Name und Details. 3) Zahlen Sie nie außerhalb der App und teilen Sie nie Passwort oder Bestätigungscode. 4) Das Admin-Team prüft die Meldung und handelt.",
     lesson: "Lektionen und Übungen gehören zum «Hausaufgaben-Assistenten» 📚: Öffnen Sie seine Karte und schreiben Sie die Übung mit Zahlen.",
   },
   it: {
     country: `Khadamati supporta ${COUNTRIES.length} paesi e ${new Set(COUNTRIES.map((c) => c.currency)).size} valute. Tocca il pulsante paese in alto, scegli il paese e valuta e lingua si aggiornano.`,
     workerIntro: "Questi sono gli artigiani disponibili:",
     priceIntro: "I prezzi partono da {min} DZD e variano per servizio e città. La prenotazione è gratuita per il cliente; paghi l’artigiano dopo l’accordo.",
-    problem: "Grazie per la fiducia 🌟 ogni problema ha una soluzione: 1) dividilo in piccole parti. 2) inizia da ciò che puoi fare oggi. 3) chiedi aiuto a una persona fidata. 4) respira e fai un piccolo passo ogni giorno.",
+    problem: "Se hai un problema con un artigiano: 1) apri la sua scheda e contattalo nell’app spiegando il problema. 2) Se non si risolve, apri «نظام الحماية / Police AI» e invia una segnalazione con nome e dettagli. 3) Non pagare fuori dall’app e non condividere password o codice di verifica. 4) Il team admin esamina la segnalazione e agisce.",
     lesson: "Lezioni ed esercizi sono per l’«assistente compiti» 📚: apri la sua scheda e scrivi l’esercizio con i numeri.",
   },
   tr: {
     country: `Khadamati ${COUNTRIES.length} ülkeyi ve ${new Set(COUNTRIES.map((c) => c.currency)).size} para birimini destekler. Üstteki ülke düğmesine dokunun, ülkenizi seçin; para birimi ve dil güncellenir.`,
     workerIntro: "Şu anda uygun ustalar:",
     priceIntro: "Fiyatlar {min} DZD’den başlar; hizmete ve şehre göre değişir. Müşteri için rezervasyon ücretsizdir; ustaya anlaştıktan sonra ödersiniz.",
-    problem: "Güveniniz için teşekkürler 🌟 her problemin bir çözümü var: 1) küçük parçalara bölün. 2) bugün yapabileceğinizle başlayın. 3) güvendiğiniz birinden yardım isteyin. 4) nefes alın ve her gün küçük bir adım atın.",
+    problem: "Bir ustayla sorun yaşarsanız: 1) profilini açın ve sorunu açıklayarak uygulama içinden iletişime geçin. 2) Çözülmezse «نظام الحماية / Police AI» bölümünü açın ve adıyla ayrıntıları içeren bir bildirim gönderin. 3) Uygulama dışında asla ödeme yapmayın; şifre veya doğrulama kodu paylaşmayın. 4) Yönetici ekibi bildirimi inceler ve gerekeni yapar.",
     lesson: "Dersler ve alıştırmalar «ders asistanı» 📚 içindir: kartını açın ve alıştırmayı sayılarla yazın.",
   },
   pt: {
     country: `Khadamati suporta ${COUNTRIES.length} países e ${new Set(COUNTRIES.map((c) => c.currency)).size} moedas. Toque no botão de país no topo, escolha seu país e a moeda e o idioma são atualizados.`,
     workerIntro: "Estes são os profissionais disponíveis:",
     priceIntro: "Os preços começam em {min} DZD e variam por serviço e cidade. A reserva é grátis para o cliente; o preço final combina-se com o profissional.",
-    problem: "Obrigado pela confiança 🌟 todo problema tem solução: 1) divida em partes pequenas. 2) comece pelo que pode fazer hoje. 3) peça ajuda a alguém de confiança. 4) respire e dê um pequeno passo por dia.",
+    problem: "Se tiver um problema com um profissional: 1) abra a ficha e contacte-o no app explicando o problema. 2) Se não resolver, abra «نظام الحماية / Police AI» e envie um relatório com o nome e os detalhes. 3) Nunca pague fora do app nem partilhe palavra-passe ou código de verificação. 4) A equipa admin analisa o relatório e age.",
     lesson: "Lições e exercícios são do «assistente de estudos» 📚: abra o cartão e escreva o exercício com números.",
   },
 };
@@ -4149,32 +4149,75 @@ function supportPriceReply(question, lang) {
   }
   return lines.join(' ');
 }
-const EXACT_FREE_REGISTRATION = {
-  ar: "راك سجلت وبان ملفك للزبائن، مرحبا بيك. أول ما يطلبك زبون نعلموك هنا.",
-  fr: "Votre profil est visible pour les clients, bienvenue. Dès qu’un client vous demande, nous vous prévenons ici.",
-  en: "Your profile is visible to customers, welcome. When a customer requests you, we notify you here.",
-};
-const EXACT_FOUND_WORK = {
-  ar: "أول ما يطلبك زبون نعلموك هنا.",
-  fr: "Dès qu’un client vous demande, nous vous prévenons ici.",
-  en: "When a customer requests you, we notify you here.",
-};
 const EXACT_REGISTER_RE = /(نسجل|نسجّل|تسجيل|سجّل|سجل|إنشاء حساب|انشاء حساب|حساب جديد|نولي حريف|نولي حرفي|ولّي حريف|نصبح حريف|حريف جديد|register|signup|sign up|inscription|inscrire|kayıt|kayit|registr|devenir artisan|compte artisan|hacerme artesano|registrarme como artesano|handwerker werden|werde ich handwerker|werde handwerker|als handwerker|diventare artigiano|divento artigiano|iscrivermi|tornar-me profissional|usta olmak|usta olurum|kaydol)/i;
 const REGISTRATION_STEPS = {
-  ar: 'باش تسجّل كحرفي خطوة بخطوة: ١) اضغط «تسجيل كمهني» في أعلى الرئيسية. ٢) اكتب اسمك ورقم هاتفك. ٣) اختار الدولة والمدينة، وأدرار داخل الجزائر فقط. ٤) اختار مهنتك أو اكتبها في «مهنة أخرى» (سباك، كهربائي، طبيب، أستاذ، سائق، حلاق، خياط، مبرمج، فلاح...). ٥) اكتب السعر والوصف. ٦) اضغط «سجّل الآن». إذا فعّل المسؤول مبلغ الدخول، تدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول؛ قبل الدفع يبقى ملفك مخفياً والذكاء الاصطناعي متوقف. إذا المبلغ موقوف، ملفك يبان مباشرة. بعد الدفع يبان للزبائن، والذكاء الاصطناعي يخدم معاك؛ الزبون مجاني. أول ما يجيك طلب مطابق نعلموك هنا.',
-  fr: 'Inscription gratuite : appuyez sur «تسجيل كمهني» en haut de l’accueil. Écrivez votre nom et numéro de téléphone. Choisissez le pays et la ville. Choisissez votre métier ou écrivez-le dans «مهنة أخرى» (plombier, électricien, médecin, professeur, chauffeur, coiffeur, couturier, développeur, agriculteur…). Écrivez le prix et la description. Appuyez sur «سجّل الآن».',
-  en: 'Free registration: tap «تسجيل كمهني» at the top of the home page. Enter your name and phone number. Choose your country and city. Choose your profession or type it in «مهنة أخرى» (plumber, electrician, doctor, teacher, driver, barber, tailor, developer, farmer…). Enter your price and description. Tap «سجّل الآن».',
-  es: 'Registro gratis: toca «تسجيل كمهني» arriba en la página de inicio. Escribe tu nombre y teléfono. Elige el país y la ciudad. Elige tu profesión o escríbela en «مهنة أخرى» (fontanero, electricista, médico, profesor, conductor, barbero, sastre, programador, agricultor…). Escribe el precio y la descripción. Toca «سجّل الآن».',
-  de: 'Kostenlose Registrierung: Tippen Sie oben auf der Startseite auf «تسجيل كمهني». Geben Sie Name und Telefonnummer ein. Wählen Sie Land und Stadt. Wählen Sie Ihren Beruf oder schreiben Sie ihn unter «مهنة أخرى» (Klempner, Elektriker, Arzt, Lehrer, Fahrer, Friseur, Schneider, Programmierer, Landwirt…). Geben Sie Preis und Beschreibung ein. Tippen Sie auf «سجّل الآن».',
-  it: 'Registrazione gratuita: tocca «تسجيل كمهني» in alto nella home. Scrivi nome e telefono. Scegli paese e città. Scegli la professione o scrivila in «مهنة أخرى» (idraulico, elettricista, medico, insegnante, autista, barbiere, sarto, programmatore, agricoltore…). Scrivi prezzo e descrizione. Tocca «سجّل الآن».',
-  tr: 'Ücretsiz kayıt: ana sayfanın üstündeki «تسجيل كمهني» düğmesine dokunun. Adınızı ve telefon numaranızı yazın. Ülke ve şehri seçin. Mesleğinizi seçin veya «مهنة أخرى» alanına yazın (tesisatçı, elektrikçi, doktor, öğretmen, şoför, berber, terzi, yazılımcı, çiftçi…). Fiyat ve açıklamayı yazın. «سجّل الآن» düğmesine dokunun.',
-  pt: 'Registo grátis: toque em «تسجيل كمهني» no topo da página inicial. Escreva o seu nome e telefone. Escolha o país e a cidade. Escolha a profissão ou escreva-a em «مهنة أخرى» (canalizador, eletricista, médico, professor, motorista, barbeiro, costureiro, programador, agricultor…). Escreva o preço e a descrição. Toque em «سجّل الآن».'
+  ar: 'باش تسجّل كحرفي خطوة بخطوة: ١) من الرئيسية اضغط الزر الكبير «تسجيل كمهني». ٢) عمّر ٤ خانات فقط: الاسم، المهنة (اكتب أي مهنة تحبها)، الولاية، ورقم الهاتف. ٣) اضغط «التالي». ٤) اختار صورة تقدر تخفيها، ولا اضغط «تخطى الصورة». ٥) اضغط «سجلني». ٦) إذا كان مبلغ الدخول مفعّل من المسؤول، تدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول. ٧) قبل الدفع يبقى ملفك مخفياً والذكاء الاصطناعي متوقف؛ بعد الدفع يبان ملفك للزبائن ويشتغل الذكاء الاصطناعي. ٨) رقم هاتفك ما يبانش للناس، والزبون مجاني ١٠٠٪. تقدر تكمل الوصف والسعر من «حسابي» أو «ملفي المهني».',
+  fr: 'Pour vous inscrire comme artisan : 1) Depuis l’accueil, appuyez sur «تسجيل كمهني». 2) Remplissez 4 champs : nom, métier, wilaya et téléphone. 3) Appuyez sur «التالي». 4) Ajoutez une photo ou appuyez sur «تخطى الصورة». 5) Appuyez sur «سجلني». 6) Si l’admin active les frais d’entrée, payez un petit montant une seule fois au premier accès. 7) Avant paiement, le profil reste masqué et l’IA désactivée ; après paiement, le profil apparaît et l’IA s’active. 8) Votre téléphone reste privé. Les clients sont 100 % gratuits.',
+  en: 'To register as a craftsman: 1) From Home, tap «تسجيل كمهني». 2) Fill only 4 fields: name, profession, wilaya and phone. 3) Tap «التالي». 4) Add a photo or tap «تخطى الصورة». 5) Tap «سجلني». 6) If the admin enables the entry fee, pay a small amount once at first entry. 7) Before payment the profile stays hidden and AI is off; after payment the profile appears and AI works. 8) Your phone stays private. Customers are 100% free.',
+  es: 'Para registrarte como profesional: 1) Desde Inicio, toca «تسجيل كمهني». 2) Rellena solo 4 campos: nombre, profesión, wilaya y teléfono. 3) Toca «التالي». 4) Añade una foto o toca «تخطى الصورة». 5) Toca «سجلني». 6) Si el admin activa la cuota de entrada, paga un importe pequeño una sola vez al primer acceso. 7) Antes del pago el perfil queda oculto y la IA desactivada; después del pago el perfil aparece y la IA funciona. 8) Tu teléfono queda privado. Los clientes son 100 % gratis.',
+  de: 'So registrieren Sie sich als Handwerker: 1) Tippen Sie auf Start auf «تسجيل كمهني». 2) Füllen Sie nur 4 Felder aus: Name, Beruf, Wilaya und Telefon. 3) «التالي» tippen. 4) Foto hinzufügen oder «تخطى الصورة» tippen. 5) «سجلني» tippen. 6) Wenn der Admin die Eintrittsgebühr aktiviert, zahlen Sie beim ersten Zugang einmalig einen kleinen Betrag. 7) Vor der Zahlung bleibt das Profil verborgen und die KI aus; nach der Zahlung erscheint das Profil und die KI arbeitet. 8) Ihre Telefonnummer bleibt privat. Kunden sind 100 % kostenlos.',
+  it: 'Per registrarti come artigiano: 1) Dalla Home tocca «تسجيل كمهني». 2) Compila solo 4 campi: nome, professione, wilaya e telefono. 3) Tocca «التالي». 4) Aggiungi una foto o tocca «تخطى الصورة». 5) Tocca «سجلني». 6) Se l’admin attiva la quota d’ingresso, paga un piccolo importo una sola volta al primo accesso. 7) Prima del pagamento il profilo resta nascosto e l’IA è disattivata; dopo il pagamento il profilo appare e l’IA funziona. 8) Il tuo telefono resta privato. I clienti sono 100% gratuiti.',
+  tr: 'Usta olarak kaydolmak için: 1) Ana Sayfa’dan «تسجيل كمهني» düğmesine dokunun. 2) Yalnızca 4 alanı doldurun: ad, meslek, vilayet ve telefon. 3) «التالي» düğmesine dokunun. 4) Fotoğraf ekleyin veya «تخطى الصورة» düğmesine dokunun. 5) «سجلني» düğmesine dokunun. 6) Yönetici giriş ücretini açtıysa, ilk girişte yalnızca bir kez küçük bir tutar ödeyin. 7) Ödemeden önce profil gizli kalır ve yapay zekâ kapalıdır; ödemeden sonra profil görünür ve yapay zekâ çalışır. 8) Telefonunuz gizli kalır. Müşteriler %100 ücretsizdir.',
+  pt: 'Para se registrar como profissional: 1) No Início, toque em «تسجيل كمهني». 2) Preencha apenas 4 campos: nome, profissão, wilaya e telefone. 3) Toque em «التالي». 4) Adicione uma foto ou toque em «تخطى الصورة». 5) Toque em «سجلني». 6) Se o admin ativar a taxa de entrada, pague um valor pequeno uma única vez no primeiro acesso. 7) Antes do pagamento o perfil fica oculto e a IA desativada; depois do pagamento o perfil aparece e a IA funciona. 8) O seu telefone fica privado. Os clientes são 100% grátis.',
 };
+const EXACT_FREE_REGISTRATION = {
+  ar: 'التسجيل مجاني، والزبون مجاني ١٠٠٪. الحرفي يدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول إذا فعّل المسؤول الدفع؛ قبل الدفع يبقى ملفه مخفياً والذكاء الاصطناعي متوقف، وبعد الدفع يبان ويشتغل. ما كاينش دفع متكرر.',
+  fr: 'L’inscription est gratuite et les clients sont 100 % gratuits. L’artisan paie un petit montant une seule fois au premier accès si l’admin active le paiement ; avant paiement le profil reste masqué et l’IA désactivée, après paiement il apparaît et l’IA s’active. Aucun paiement récurrent.',
+  en: 'Registration is free and customers are 100% free. A craftsman pays a small amount once at first entry only if the admin enables payment; before payment the profile stays hidden and AI is off, after payment it appears and AI works. No recurring payment.',
+  es: 'El registro es gratis y los clientes son 100 % gratis. El profesional paga un importe pequeño una sola vez al primer acceso si el admin activa el pago; antes del pago el perfil queda oculto y la IA desactivada, después aparece y la IA funciona. Sin pagos recurrentes.',
+  de: 'Die Registrierung ist kostenlos und Kunden sind 100 % kostenlos. Der Handwerker zahlt beim ersten Zugang einmalig einen kleinen Betrag, wenn der Admin die Zahlung aktiviert; vorher bleibt das Profil verborgen und die KI aus, danach erscheint es und die KI arbeitet. Keine wiederkehrende Zahlung.',
+  it: 'La registrazione è gratuita e i clienti sono 100% gratuiti. L’artigiano paga un piccolo importo una sola volta al primo accesso se l’admin attiva il pagamento; prima del pagamento il profilo resta nascosto e l’IA è disattivata, dopo appare e l’IA funziona. Nessun pagamento ricorrente.',
+  tr: 'Kayıt ücretsizdir ve müşteriler %100 ücretsizdir. Yönetici ödemeyi açarsa usta yalnızca ilk girişte bir kez küçük bir tutar öder; ödemeden önce profil gizli ve yapay zekâ kapalıdır, ödemeden sonra profil görünür ve yapay zekâ çalışır. Tekrarlayan ödeme yoktur.',
+  pt: 'O registo é grátis e os clientes são 100% grátis. O profissional paga um valor pequeno uma única vez no primeiro acesso se o admin ativar o pagamento; antes do pagamento o perfil fica oculto e a IA desativada, depois aparece e a IA funciona. Sem pagamentos recorrentes.',
+};
+
+// Final copy: registration is free; a craftsman pays only a one-time entry fee when the admin enables it.
+Object.assign(APP_HELP.ar, {
+  register: REGISTRATION_STEPS.ar,
+  payment: EXACT_FREE_REGISTRATION.ar,
+  app: 'خدماتي تطبيق جزائري وعالمي للخدمات: حرفيون، حوانيت، حجز، ونظم وقت. الزبائن مجانيون ١٠٠٪. التسجيل مجاني، والحرفي يدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول إذا فعّل المسؤول الدفع؛ قبل الدفع يبقى ملفه مخفياً والذكاء الاصطناعي متوقف، وبعد الدفع يبان ويشتغل. ما كاينش دفع متكرر.',
+});
+Object.assign(APP_HELP.fr, {
+  register: REGISTRATION_STEPS.fr,
+  payment: EXACT_FREE_REGISTRATION.fr,
+  app: 'Khadamati est une application algérienne et mondiale de services : artisans, boutiques, réservation et organisation du temps. Les clients sont 100 % gratuits. L’inscription est gratuite ; l’artisan paie un petit montant une seule fois au premier accès si l’admin active le paiement. Avant paiement le profil reste masqué et l’IA désactivée ; après paiement il apparaît et l’IA s’active. Aucun paiement récurrent.',
+});
+Object.assign(APP_HELP.en, {
+  register: REGISTRATION_STEPS.en,
+  payment: EXACT_FREE_REGISTRATION.en,
+  app: 'Khadamati is an Algerian and global services app: craftsmen, shops, booking and time organization. Customers are 100% free. Registration is free; a craftsman pays a small amount once at first entry only if the admin enables payment. Before payment the profile stays hidden and AI is off; after payment it appears and AI works. No recurring payment.',
+});
+Object.assign(APP_HELP.es, {
+  register: REGISTRATION_STEPS.es,
+  payment: EXACT_FREE_REGISTRATION.es,
+  app: 'Khadamati es una app argelina y mundial de servicios: profesionales, tiendas, reservas y organización del tiempo. Los clientes son 100 % gratis. El registro es gratis; el profesional paga un importe pequeño una sola vez al primer acceso si el admin activa el pago. Antes del pago el perfil queda oculto y la IA desactivada; después aparece y la IA funciona. Sin pagos recurrentes.',
+});
+Object.assign(APP_HELP.de, {
+  register: REGISTRATION_STEPS.de,
+  payment: EXACT_FREE_REGISTRATION.de,
+  app: 'Khadamati ist eine algerische und globale Service-App: Handwerker, Läden, Buchung und Zeitplanung. Kunden sind 100 % kostenlos. Die Registrierung ist kostenlos; der Handwerker zahlt beim ersten Zugang einmalig einen kleinen Betrag, wenn der Admin die Zahlung aktiviert. Vorher bleibt das Profil verborgen und die KI aus; danach erscheint es und die KI arbeitet. Keine wiederkehrende Zahlung.',
+});
+Object.assign(APP_HELP.it, {
+  register: REGISTRATION_STEPS.it,
+  payment: EXACT_FREE_REGISTRATION.it,
+  app: 'Khadamati è un’app algerina e globale di servizi: artigiani, negozi, prenotazioni e organizzazione del tempo. I clienti sono 100% gratuiti. La registrazione è gratuita; l’artigiano paga un piccolo importo una sola volta al primo accesso se l’admin attiva il pagamento. Prima del pagamento il profilo resta nascosto e l’IA è disattivata; dopo appare e l’IA funziona. Nessun pagamento ricorrente.',
+});
+Object.assign(APP_HELP.tr, {
+  register: REGISTRATION_STEPS.tr,
+  payment: EXACT_FREE_REGISTRATION.tr,
+  app: 'Khadamati Cezayir ve dünya genelinde hizmet uygulamasıdır: ustalar, dükkânlar, rezervasyon ve zaman düzenleme. Müşteriler %100 ücretsizdir. Kayıt ücretsizdir; yönetici ödemeyi açarsa usta yalnızca ilk girişte bir kez küçük bir tutar öder. Ödemeden önce profil gizli ve yapay zekâ kapalıdır; ödemeden sonra profil görünür ve yapay zekâ çalışır. Tekrarlayan ödeme yoktur.',
+});
+Object.assign(APP_HELP.pt, {
+  register: REGISTRATION_STEPS.pt,
+  payment: EXACT_FREE_REGISTRATION.pt,
+  app: 'Khadamati é um app argelino e global de serviços: profissionais, lojas, reservas e organização do tempo. Os clientes são 100% grátis. O registo é grátis; o profissional paga um valor pequeno uma única vez no primeiro acesso se o admin ativar o pagamento. Antes do pagamento o perfil fica oculto e a IA desativada; depois aparece e a IA funciona. Sem pagamentos recorrentes.',
+});
+
+
 function exactRegisterAnswer(language) {
   const key = String(language || 'ar').slice(0, 2);
-  const free = EXACT_FREE_REGISTRATION[key] || EXACT_FREE_REGISTRATION.ar;
   const steps = REGISTRATION_STEPS[key] || REGISTRATION_STEPS.en;
-  return `${steps} ${free}`;
+  return steps;
 }
 function answerAppQuestion(question, lang) {
   if (EXACT_REGISTER_RE.test(String(question || ''))) return exactRegisterAnswer(lang);
@@ -4208,6 +4251,8 @@ function answerAppQuestion(question, lang) {
   if (CONTACT_RE.test(q)) return help.contact;
   if (TIME_RE.test(q)) return help.time;
   if (/(khadamati|خدماتي|تطبيق|app|application|what is khadamati|what does khadamati|واش هي خدماتي|ما هي خدماتي|شنو خدماتي)/i.test(q)) return help.app;
+  if (/(نزيد|أزيد|اضيف|أضيف|زيد|add|ajouter|añadir|anadir|hinzufügen|hinzufugen|aggiungere|ekle)/i.test(q)
+    && /(خدمة|خدمتي|ملف|بروفيل|service|profile|profil|perfil|dienst|servizio|hizmet)/i.test(q)) return help.register;
   if (SUPPORT_WORKER_RE.test(q)) return supportWorkerReply(q, lang);
   return null;
 }

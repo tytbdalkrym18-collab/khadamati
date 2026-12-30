@@ -699,3 +699,39 @@ html { scroll-padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
   #khadamati-bottom-nav a { font-size: 9.5px !important; }
   #khadamati-bottom-nav a[data-kh-nav="/ai-helper"] span { font-size: 9px !important; }
 }
+
+/* Readable intro cards when a photo background sits behind page headings. */
+@media (max-width: 767px) {
+  main.container.page-enter > div.mb-7:first-child,
+  main.container.page-enter > header.mb-7:first-child {
+    background: rgba(255, 255, 255, .94);
+    border: 1px solid rgba(226, 232, 240, .92);
+    border-radius: 18px;
+    padding: 14px 16px;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, .10);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+}
+
+/* The shop hero description must never be cut with an ellipsis. */
+body.kh-shops-mode .khs-hero p {
+  display: block !important;
+  -webkit-line-clamp: unset !important;
+  overflow: visible !important;
+}
+
+/* First screen: the service assistant must be visible before any registration strip. */
+@media (max-width: 767px) {
+  #khadamati-ask {
+    display: flex;
+    flex-direction: column;
+  }
+  #khadamati-ask > .kh-ask { order: 1; }
+  #khadamati-ask > .kh-welcome { order: 2; }
+  #khadamati-ask > .kh-ask-foot { order: 3; }
+  #khadamati-ask > .kh-reg-strip { order: 4; margin-top: 10px; }
+}
+
+/* Keep a clear gap between the service assistant card and its welcome bubble. */
+#khadamati-ask > .kh-welcome { margin-top: 5px !important; }

@@ -1,6 +1,5 @@
-/* No platform payment is shown before a real customer request exists. */
-[data-testid="panel-clients-fee-policy"],
+/* Customer bookings never show a platform fee. The craftsman entry fee is a separate first-entry step. */
 [data-testid="panel-booking-small-fee"],
-[data-testid="panel-craftsman-unpaid"] {
+[data-testid="panel-clients-fee-policy"] {
   display: none !important;
 }

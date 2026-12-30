@@ -7,7 +7,7 @@
   const FOUND_MESSAGE = "لقينا لك زبون، خلص مبلغ صغير باش نبعثولك اسمو ورقمو.";
   const REGISTERED_AI_MESSAGE = "راك سجلت وبان ملفك للزبائن، مرحبا بيك. أول ما يطلبك زبون نعلموك هنا.";
   function entryMessage() {
-    return "التسجيل مجاني وملفك يبان مباشرة للزبائن. رقم هاتفك ما يبانش للناس، وتقدر تكمل ملفك من بعد. الزبائن مجانيون ١٠٠٪.";
+    return "التسجيل مجاني، وملفك يبان بعد الدفع إذا فعّل المسؤول مبلغ الدخول للزبائن. رقم هاتفك ما يبانش للناس، وتقدر تكمل ملفك من بعد. الزبائن مجانيون ١٠٠٪.";
   }
   const PRO_KEY = "khadamati.proWorker.v1";
   const PRO_EMAIL_KEY = "khadamati.proEmail.v1";
@@ -817,7 +817,7 @@
     button.textContent = "سجّل كمهني الآن";
     const help = document.createElement("p");
     help.className = "mt-2 text-xs text-[#64748B]";
-    help.textContent = "اكتب اسمك ومهنتك وولايتك ورقمك. التسجيل مجاني وملفك يبان مباشرة. رقمك ما يبانش للناس.";
+    help.textContent = "اكتب اسمك ومهنتك وولايتك ورقمك. التسجيل مجاني، وملفك يبان بعد الدفع إذا فعّل المسؤول مبلغ الدخول. رقمك ما يبانش للناس.";
     const actions = panel.querySelector(".mt-4");
     panel.insertBefore(help, actions || null);
     panel.insertBefore(button, help);

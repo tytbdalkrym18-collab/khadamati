@@ -176,7 +176,7 @@ const I18N = {
     blockReason: "السبب: حساب مكرر / مزيّف",
     reviewed: "تمت المراجعة",
     feeTitle: "ملفك المهني",
-    feeDesc: "التسجيل مجاني وملفك يبان مباشرة في البحث، والذكاء الاصطناعي يشتغل معاك. أول ما يطلبك زبون حقيقي، نعلموك هنا.",
+    feeDesc: "التسجيل مجاني، وملفك يبان بعد الدفع إذا فعّل المسؤول مبلغ الدخول في البحث، والذكاء الاصطناعي يشتغل معاك. أول ما يطلبك زبون حقيقي، نعلموك هنا.",
     feeActive: "الرسوم مفعّلة",
     feeRemoved: "الرسوم مرفوعة (مجاني للجميع)",
     toggleFee: "تفعيل / رفع الرسوم",
@@ -352,7 +352,7 @@ const I18N = {
     blockReason: "Motif : compte dupliqué / faux",
     reviewed: "Examiné",
     feeTitle: "Profil professionnel",
-    feeDesc: "L’inscription est gratuite et votre profil apparaît immédiatement dans la recherche. Dès qu’un vrai client vous demande, vous êtes prévenu ici.",
+    feeDesc: "L’inscription est gratuite et votre le profil apparaît après paiement si l’admin active les frais d’entrée dans la recherche. Dès qu’un vrai client vous demande, vous êtes prévenu ici.",
     feeActive: "Frais activés",
     feeRemoved: "Frais retirés (gratuit pour tous)",
     toggleFee: "Activer / retirer les frais",
@@ -528,7 +528,7 @@ const I18N = {
     blockReason: "Reason: duplicate / fake account",
     reviewed: "Reviewed",
     feeTitle: "Professional profile",
-    feeDesc: "Registration is free and your profile appears immediately in search. As soon as a real customer requests you, you are notified here.",
+    feeDesc: "Registration is free and your profile appears after payment if the admin enables the entry fee in search. As soon as a real customer requests you, you are notified here.",
     feeActive: "Fee enabled",
     feeRemoved: "Fee removed (free for everyone)",
     toggleFee: "Enable / remove fee",
@@ -934,10 +934,10 @@ function favoritesSection() {
 /* ------------------------------------------------------------------ pages */
 function registrationStrip() {
   const copy = {
-    ar: { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مجاني • ملفك يبان مباشرة • الزبائن يتواصلوا معاك داخل خدماتي" },
+    ar: { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مجاني • ملفك يبان بعد الدفع إذا فعّل المسؤول مبلغ الدخول • الزبائن يتواصلوا معاك داخل خدماتي" },
     fr: { pro: "Inscription pro", seller: "Inscription commerçant", customer: "Inscription client", emergency: "Urgences", note: "Inscription gratuite • profil visible immédiatement • les clients vous contactent sur Khadamati" },
     en: { pro: "Register as a pro", seller: "Register as a seller", customer: "Register as a customer", emergency: "Emergency", note: "Free registration • profile visible immediately • customers contact you on Khadamati" },
-  }[state.lang] || { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مجاني • ملفك يبان مباشرة • الزبائن يتواصلوا معاك داخل خدماتي" };
+  }[state.lang] || { pro: "تسجيل كمهني", seller: "تسجيل كتاجر", customer: "تسجيل كزبون", emergency: "الإسعاف والطوارئ", note: "التسجيل مجاني • ملفك يبان بعد الدفع إذا فعّل المسؤول مبلغ الدخول • الزبائن يتواصلوا معاك داخل خدماتي" };
   return `
   <section class="kh-reg-strip" aria-label="${copy.pro}">
     <div class="kh-reg-strip-head">

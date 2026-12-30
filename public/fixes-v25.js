@@ -90,7 +90,7 @@
     LB: "islamic", JO: "desert", IQ: "desert", KW: "desert", OM: "desert",
     BH: "desert", YE: "desert", PS: "islamic", SY: "desert",
   };
-  const HOME_SCENES = ["craftsmen", "shops", "market", "city", "street", "home", "landmark", "world", "night", "sea", "mountains", "desert", "algeria", "islamic", "pastry", "plumber", "electrician", "carpenter", "painter", "mechanic", "study", "time", "protection", "gradient", "morocco", "tunisia", "egypt", "saudi", "turkey", "france", "usa", "qatar", "uae"];
+  const HOME_SCENES = ["algeria", "desert", "sea", "mountains", "night", "islamic", "gradient", "craftsmen", "shops", "market", "morocco", "tunisia", "egypt", "saudi", "turkey", "france", "usa", "qatar", "uae", "city", "street", "home", "landmark", "world", "pastry", "plumber", "electrician", "carpenter", "painter", "mechanic", "study", "time", "protection"];
   const GLOBAL_SCENES = HOME_SCENES.slice();
   const PAGE_BG = {
     "/": "craftsmen", "/services": "craftsmen", "/shops": "shops",
