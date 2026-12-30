@@ -1240,7 +1240,7 @@
   }
   function fixHomeSeo() {
     if (location.pathname !== "/") return;
-    const description = "خدماتي DZ: دليل حرفيين وحوانيت وزبائن في الجزائر والعالم. ابحث عن سباك، كهربائي، نجار أو أي مهنة في ولايتك، احجز، وتسوّق من الحوانات. الزبائن مجانيون.";
+    const description = "خدماتي DZ: لقا حرفي ولا حانوت قريب منك، اطلب بصوتك، شوف عروض اليوم، وسجل كمهني ولا حانوت بلاش في الجزائر والعالم";
     document.querySelectorAll('meta[name="description"]').forEach((node) => {
       if (!node.getAttribute("lang") && node.content !== description) node.content = description;
     });
@@ -1253,12 +1253,12 @@
     fixHomeSeo();
     const map = {
       "/": "خدماتي DZ | حرفيين وحوانيت وزبائن",
-      "/offers": "عروض اليوم · خدماتي",
-      "/sign-up": "إنشاء حساب · خدماتي",
-      "/sign-in": "تسجيل الدخول · خدماتي",
-      "/shops": "الحوانيت · خدماتي",
-      "/my-shop": "حانوتي · خدماتي",
-      "/support": "مساعد خدماتي · خدماتي",
+      "/offers": "عروض اليوم | خدماتي DZ | حرفيين وحوانيت وزبائن",
+      "/sign-up": "إنشاء حساب | خدماتي DZ | حرفيين وحوانيت وزبائن",
+      "/sign-in": "تسجيل الدخول | خدماتي DZ | حرفيين وحوانيت وزبائن",
+      "/shops": "الحوانيت | خدماتي DZ | حرفيين وحوانيت وزبائن",
+      "/my-shop": "حانوتي | خدماتي DZ | حرفيين وحوانيت وزبائن",
+      "/support": "مساعد خدماتي | خدماتي DZ | حرفيين وحوانيت وزبائن",
     };
     const nextTitle = map[location.pathname];
     if (nextTitle && document.title !== nextTitle) document.title = nextTitle;

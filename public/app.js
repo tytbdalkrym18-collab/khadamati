@@ -1575,7 +1575,7 @@ function assistantLauncher() {
 function render() {
   HTML.lang = state.lang;
   HTML.dir = I18N[state.lang].dir;
-  document.title = state.lang === "ar" ? "خدماتي · Khadamati — مهنيون من حومتك"
+  document.title = state.lang === "ar" ? "خدماتي DZ | حرفيين وحوانيت وزبائن"
     : state.lang === "fr" ? "Khadamati — des pros près de chez vous"
     : "Khadamati — local professionals near you";
 

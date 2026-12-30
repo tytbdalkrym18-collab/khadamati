@@ -12,6 +12,8 @@ import { WORLD_COUNTRIES } from '../../public/world-data.js';
 import { renderProfilePage, renderMissingProfile, decodeProfilePayload } from './profile-page.mjs';
 
 const SITE_URL = 'https://khadamati-one-pro.vercel.app';
+const SEO_WILAYAS = [["adrar", "أدرار"], ["chlef", "الشلف"], ["laghouat", "الأغواط"], ["oum-el-bouaghi", "أم البواقي"], ["batna", "باتنة"], ["bejaia", "بجاية"], ["biskra", "بسكرة"], ["bechar", "بشار"], ["blida", "البليدة"], ["bouira", "البويرة"], ["tamanrasset", "تمنراست"], ["tebessa", "تبسة"], ["tlemcen", "تلمسان"], ["tiaret", "تيارت"], ["tizi-ouzou", "تيزي وزو"], ["alger", "الجزائر"], ["djelfa", "الجلفة"], ["jijel", "جيجل"], ["setif", "سطيف"], ["saida", "سعيدة"], ["skikda", "سكيكدة"], ["sidi-bel-abbes", "سيدي بلعباس"], ["annaba", "عنابة"], ["guelma", "قالمة"], ["constantine", "قسنطينة"], ["medea", "المدية"], ["mostaganem", "مستغانم"], ["msila", "المسيلة"], ["mascara", "معسكر"], ["ouargla", "ورقلة"], ["oran", "وهران"], ["el-bayadh", "البيض"], ["illizi", "إليزي"], ["bordj-bou-arreridj", "برج بوعريريج"], ["boumerdes", "بومرداس"], ["el-tarf", "الطارف"], ["tindouf", "تندوف"], ["tissemsilt", "تيسمسيلت"], ["el-oued", "الوادي"], ["khenchela", "خنشلة"], ["souk-ahras", "سوق أهراس"], ["tipaza", "تيبازة"], ["mila", "ميلة"], ["ain-defla", "عين الدفلى"], ["naama", "النعامة"], ["ain-temouchent", "عين تموشنت"], ["ghardaia", "غرداية"], ["relizane", "غليزان"], ["timimoun", "تيميمون"], ["bordj-badji-mokhtar", "برج باجي مختار"], ["ouled-djellal", "أولاد جلال"], ["beni-abbes", "بني عباس"], ["in-salah", "عين صالح"], ["in-guezzam", "عين قزام"], ["touggourt", "تقرت"], ["djanet", "جانت"], ["el-mghair", "المغير"], ["el-meniaa", "المنيعة"]];
+const SEO_PROFESSIONS = [["sabbak", "سباك"], ["kahrabai", "كهربائي"], ["najjar", "نجار"], ["dahhan", "دهان"], ["mikaniki", "ميكانيكي"], ["takif", "تكييف"], ["banna", "بناء"], ["ballat", "بلاط"], ["haddad", "حداد"], ["hallaq", "حلاق"], ["khayyat", "خياط"], ["tabbakh", "طباخ"], ["mousawwir", "مصور"], ["mubarmij", "مبرمج"], ["fallah", "فلاح"], ["saiq", "سائق"], ["ustad", "أستاذ"], ["tabib", "طبيب"], ["muhami", "محامي"], ["tandif", "تنظيف"]];
 const ADMIN_EMAIL = 'khadamati.dz.admin@gmail.com';
 const ADMIN_TOKEN_SECRET = 'khadamati-admin-session-v1';
 const ADMIN_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
@@ -1349,6 +1351,11 @@ export async function handler(event) {
       ['/ai-helper', '0.7', 'weekly'],
       ['/time-organizer', '0.7', 'weekly'],
       ['/police-ai', '0.7', 'weekly'],
+      ['/professionals/', '0.9', 'weekly'],
+      ['/shops-guide/', '0.8', 'weekly'],
+      ['/offers-guide/', '0.8', 'weekly'],
+      ['/wilaya/', '0.8', 'weekly'],
+      ['/bookings', '0.6', 'weekly'],
     ];
     const urls = staticPages.map(([path, priority, changefreq]) => ({
       loc: `${SITE_URL}${path}`,
@@ -1356,6 +1363,17 @@ export async function handler(event) {
       changefreq,
       priority,
     }));
+    SEO_WILAYAS.forEach(([slug]) => {
+      urls.push({ loc: `${SITE_URL}/wilaya/${slug}/`, lastmod: today, changefreq: 'weekly', priority: '0.8' });
+    });
+    SEO_PROFESSIONS.forEach(([slug]) => {
+      urls.push({ loc: `${SITE_URL}/professionals/${slug}/`, lastmod: today, changefreq: 'weekly', priority: '0.8' });
+    });
+    SEO_WILAYAS.forEach(([wslug]) => {
+      SEO_PROFESSIONS.forEach(([pslug]) => {
+        urls.push({ loc: `${SITE_URL}/wilaya/${wslug}/${pslug}/`, lastmod: today, changefreq: 'monthly', priority: '0.7' });
+      });
+    });
     const directory = await directoryWorkers();
     directory.filter((worker) => !blockedWorkerIds.has(Number(worker.id))).forEach((worker) => {
       urls.push({
@@ -1375,7 +1393,7 @@ export async function handler(event) {
         priority: '0.6',
       });
     });
-    const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((url) => `  <url><loc>${escXml(url.loc)}</loc><lastmod>${escXml(url.lastmod)}</lastmod><changefreq>${url.changefreq}</changefreq><priority>${url.priority}</priority></url>`).join('\n')}\n</urlset>`;
+    const body = `<?xml version="1.0" encoding="UTF-8"?>\n<!-- خدماتي DZ | حرفيين وحوانيت وزبائن · Khadamati DZ -->\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((url) => `  <url><loc>${escXml(url.loc)}</loc><lastmod>${escXml(url.lastmod)}</lastmod><changefreq>${url.changefreq}</changefreq><priority>${url.priority}</priority></url>`).join('\n')}\n</urlset>`;
     return {
       statusCode: 200,
       headers: {

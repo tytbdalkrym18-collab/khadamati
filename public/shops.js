@@ -627,17 +627,17 @@
     if (page.dataset.key !== info.key || state.needsRender) render(info);
     if (info.view === "shops" || info.view === "shop" || info.view === "product") hydrateRemote(false);
     try {
-      if (info.view === "seller") document.title = "حانوتي · خدماتي";
-      else if (info.view === "cart") document.title = "سلة الطلبات · خدماتي";
-      else if (info.view === "orders") document.title = "طلباتي · خدماتي";
+      if (info.view === "seller") document.title = "حانوتي | خدماتي DZ | حرفيين وحوانيت وزبائن";
+      else if (info.view === "cart") document.title = "سلة الطلبات | خدماتي DZ | حرفيين وحوانيت وزبائن";
+      else if (info.view === "orders") document.title = "طلباتي | خدماتي DZ | حرفيين وحوانيت وزبائن";
       else if (info.view === "product") {
         const product = findProduct(info.productId);
-        document.title = (product ? product.name : "السلعة") + " · خدماتي";
+        document.title = (product ? product.name : "السلعة") + " | خدماتي DZ | حرفيين وحوانيت وزبائن";
       } else if (info.view === "shop") {
         const shop = findShop(info.shopId);
-        document.title = (shop ? shop.name : "الحانوت") + " · خدماتي";
+        document.title = (shop ? shop.name : "الحانوت") + " | خدماتي DZ | حرفيين وحوانيت وزبائن";
         updateShopMeta(shop);
-      } else document.title = "الحوانيت · خدماتي";
+      } else document.title = "الحوانيت | خدماتي DZ | حرفيين وحوانيت وزبائن";
     } catch (_e) {}
     ensureHomeCard();
   }
@@ -691,7 +691,7 @@
   function sharePanel(shop) {
     const url = shareUrlForShop(shop);
     const displayUrl = "https://khadamati-one-pro.vercel.app/shop/" + encodeURIComponent(shop.id);
-    const title = shop.name + " · خدماتي";
+    const title = shop.name + " | خدماتي DZ | حرفيين وحوانيت وزبائن";
     const text = (shop.description || (shop.name + " — حانوت على خدماتي"));
     return '<section class="khs-share-panel" data-share-root data-share-url="' + esc(url) + '" data-share-title="' + esc(title) + '" data-share-text="' + esc(text) + '">' +
       '<h2>شارك الحانوت ورمز QR</h2>' +
@@ -722,7 +722,7 @@
     const url = base + "/shop/" + encodeURIComponent(shop.id);
     const title = shop.name + " | خدماتي";
     const desc = (shop.description || (shop.name + " — حانوت على خدماتي في " + shop.wilaya)).slice(0, 155);
-    document.title = shop.name + " · خدماتي";
+    document.title = shop.name + " | خدماتي DZ | حرفيين وحوانيت وزبائن";
     const set = function (selector, value, attr) {
       let el = document.head.querySelector(selector);
       if (!el) { el = document.createElement("meta"); document.head.appendChild(el); }

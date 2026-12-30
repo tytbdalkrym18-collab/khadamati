@@ -112,7 +112,7 @@
       });
       star.classList.toggle("is-active", active);
       const shareButton = makeButton(icon("share"), "شارك الحرفي", () => {
-        share(name + " · خدماتي", name + " على خدماتي", location.origin + "/services?worker=" + encodeURIComponent(key));
+        share(name + " | خدماتي DZ | حرفيين وحوانيت وزبائن", name + " على خدماتي", location.origin + "/services?worker=" + encodeURIComponent(key));
       });
       tools.append(star, shareButton);
       const header = card.querySelector(".flex.items-start.gap-3");
@@ -209,7 +209,7 @@
       });
       star.classList.toggle("is-active", active);
       const shareButton = makeButton(icon("share"), "شارك الحانوت", () => {
-        share(name + " · خدماتي", name + " على خدماتي", location.origin + "/shops/" + encodeURIComponent(id));
+        share(name + " | خدماتي DZ | حرفيين وحوانيت وزبائن", name + " على خدماتي", location.origin + "/shops/" + encodeURIComponent(id));
       });
       tools.append(star, shareButton);
       const actions = card.querySelector(".khs-shop-actions");

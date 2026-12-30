@@ -1,8 +1,14 @@
+# خدماتي DZ | حرفيين وحوانيت وزبائن
+# Khadamati DZ
 User-agent: *
 Allow: /
 Allow: /services
 Allow: /shops
 Allow: /offers
+Allow: /professionals/
+Allow: /shops-guide/
+Allow: /offers-guide/
+Allow: /wilaya/
 Allow: /worker/
 Allow: /shop/
 Disallow: /admin-k9r4m2x7/
