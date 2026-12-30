@@ -207,7 +207,7 @@
 
       <section class="card" id="work-payments">
         <h2>مدفوعات الخدمة</h2>
-        <p class="hint">التسجيل مفتوح. إذا فعّل المسؤول مبلغ الدخول، يدفع الحرفي مبلغاً صغيراً مرة واحدة فقط عند أول دخول؛ قبل الدفع يبقى ملفه مخفياً ولا يشتغل الذكاء الاصطناعي. الزبائن مجانيون ١٠٠٪.</p>
+        <p class="hint">التسجيل والظهور مجانيان. الدفع الصغير يُطلب فقط عندما يوجد طلب زبون حقيقي مطابق؛ تبقى معلومات الزبون مخفية حتى تأكيد الدفع أو تأكيد المسؤول. الزبائن مجانيون ١٠٠٪.</p>
         <h3 style="font-size:14px;margin:10px 0 6px">خدمات الحرفيين والمهنيين</h3>
         <div id="work-payments-list" class="list"></div>
         <h3 style="font-size:14px;margin:14px 0 6px">طلبات الحوانيت</h3>
@@ -216,9 +216,9 @@
 
       <section class="card" id="payment">
         <h2>الدفع</h2>
-        <p class="hint">فعّل أو أوقف مبلغ الدخول الصغير الذي يُطلب مرة واحدة فقط عند أول دخول. المبلغ وطريقة الدفع يحددهما المسؤول؛ الزبائن مجانيون.</p>
+        <p class="hint">فعّل أو أوقف الدفع الصغير عند وجود طلب زبون حقيقي. إيقافه يزيل الدفع نهائياً ويظهر كل الطلبات. المبلغ وطريقة الدفع يحددهما المسؤول؛ الزبائن مجانيون.</p>
         <div class="switch">
-          <div><strong>مبلغ دخول صغير مرة واحدة</strong><small id="payment-state" style="display:block;color:var(--muted);font-size:11px">جاري التحميل…</small></div>
+          <div><strong>مبلغ صغير عند طلب زبون</strong><small id="payment-state" style="display:block;color:var(--muted);font-size:11px">جاري التحميل…</small></div>
           <input id="payment-toggle" type="checkbox" aria-label="تشغيل أو إيقاف الدفع عند أول خدمة" />
         </div>
         <label style="max-width:260px">مبلغ الدفع (دج)<input id="payment-amount" type="number" min="0" step="10" value="100" /></label>
@@ -319,7 +319,7 @@
         const parts = [
           'مرحبا بك يا مسؤول خدماتي.',
           `عندك ${o.workerCount ?? state.workers.length} حرفيين، و${o.bookingCount ?? state.bookings.length} حجوزات، و${alerts} تنبيهات أمنية.`,
-          `التسجيل مفتوح لكل المهنيين؛ مبلغ الدخول الصغير مرة واحدة فقط عند أول دخول إذا فعّله المسؤول. ${state.workPayments.filter((lead) => lead.paymentStatus === 'pending').length} إثبات دفع بانتظار التأكيد.${updates}`,
+          `التسجيل مفتوح لكل المهنيين، والظهور والذكاء الاصطناعي مجانيان. الدفع الصغير يُطلب فقط عند وجود طلب زبون حقيقي مطابق. ${state.workPayments.filter((lead) => lead.paymentStatus === 'pending').length} إثبات دفع بانتظار التأكيد.${updates}`,
           'كل الأقسام جاهزة في لوحة المسؤول: الحساب، نظم وقتي، الذكاء الاصطناعي، نظام الأمان، والدفع.',
         ];
         return parts.join(' ');
@@ -407,7 +407,7 @@
         $('payment-amount').value = state.fee?.smallFeeDzd || 100;
         $('payment-method').value = state.fee?.paymentMethod || 'BaridiMob / CCP';
         $('payment-state').textContent = enabled
-          ? 'مفعّل: مبلغ الدخول الصغير يظهر مرة واحدة فقط عند أول دخول؛ قبل الدفع يبقى الملف مخفياً.'
+          ? 'مفعّل: يُطلب فقط عند وجود طلب زبون مطابق؛ معلومات الزبون تبقى مخفية حتى التأكيد.'
           : 'متوقف: لا يُطلب أي دفع، ومعلومات الزبون تظهر مباشرة.';
       }
 

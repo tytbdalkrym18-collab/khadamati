@@ -7,7 +7,7 @@
   const FOUND_MESSAGE = "لقينا لك زبون، خلص مبلغ صغير باش نبعثولك اسمو ورقمو.";
   const REGISTERED_AI_MESSAGE = "راك سجلت وبان ملفك للزبائن، مرحبا بيك. أول ما يطلبك زبون نعلموك هنا.";
   function entryMessage() {
-    return "التسجيل مجاني، وملفك يبان بعد الدفع إذا فعّل المسؤول مبلغ الدخول للزبائن. رقم هاتفك ما يبانش للناس، وتقدر تكمل ملفك من بعد. الزبائن مجانيون ١٠٠٪.";
+    return "التسجيل مجاني ١٠٠٪، وملفك يبان للزبائن فوراً بعد التسجيل، والذكاء الاصطناعي يخدم معاك. رقم هاتفك ما يبانش للناس، وتقدر تكمل ملفك من بعد. الزبائن مجانيون ١٠٠٪.";
   }
   const PRO_KEY = "khadamati.proWorker.v1";
   const PRO_EMAIL_KEY = "khadamati.proEmail.v1";
@@ -411,7 +411,6 @@
         persistReactWorker(result.worker, draft.countryCode, draft.trade, email);
         if (window.Khadamati && window.Khadamati.refreshWorkers) await window.Khadamati.refreshWorkers();
         try { window.dispatchEvent(new CustomEvent("khadamati:workers-updated", { detail: { worker: result.worker } })); } catch (_e) {}
-        if (result.feeRequired) { showWizardFee(result.worker, email, result); return; }
         showRegistrationSuccess("pro", result.worker);
         return;
       }
@@ -448,34 +447,6 @@
       if (button) { button.disabled = false; button.textContent = "سجلني ✅"; }
       wizardGeneralError(form, error.message || "تعذّر التسجيل. عاود المحاولة.");
     }
-  }
-  function showWizardFee(worker, email, result) {
-    const amount = Number(result.smallFeeDzd || 0);
-    const method = String(result.paymentMethod || "BaridiMob / CCP");
-    shell("ملفك محفوظ", "خطوة صغيرة باش يبان ملفك", '' +
-      '<div class="kh-wiz-fee">' +
-      '<div class="kh-wiz-fee-icon">🔒</div>' +
-      '<b>ملفك مخفي حتى تدفع المبلغ الصغير مرة واحدة فقط عند أول دخول.</b>' +
-      '<p>المبلغ: <strong>' + esc(String(amount)) + ' دج</strong> · طريقة الدفع: ' + esc(method) + '</p>' +
-      '<p>بعد الدفع يبان ملفك للزبائن ويشتغل الذكاء الاصطناعي معاك. ما يتكررش.</p>' +
-      '<button type="button" class="kh-wiz-primary" id="kh-wiz-pay">خلّصت، فعّل ملفي</button>' +
-      '<button type="button" class="kh-wiz-soft" data-kh-close>ندفع من بعد</button>' +
-      '</div>');
-    const pay = document.getElementById("kh-wiz-pay");
-    if (!pay) return;
-    pay.addEventListener("click", function () {
-      pay.disabled = true; pay.textContent = "جاري التأكيد...";
-      api("/api/craftsman/pay", { method: "POST", body: { email: email } }).then(function () {
-        const updated = Object.assign({}, worker, { feePaid: true });
-        try { localStorage.setItem(PRO_KEY, JSON.stringify(updated)); } catch (_e) {}
-        state.worker = updated;
-        try { window.dispatchEvent(new CustomEvent("khadamati:workers-updated", { detail: { worker: updated } })); } catch (_e) {}
-        showRegistrationSuccess("pro", updated);
-      }).catch(function (error) {
-        pay.disabled = false; pay.textContent = "خلّصت، فعّل ملفي";
-        toast(error.message || "ما قدرناش نأكدو الدفع. عاود المحاولة.");
-      });
-    });
   }
   function newShopToken() {
     try {
@@ -750,12 +721,12 @@
     const opts = options || {};
     const amount = opts.amount || (state.fee && state.fee.smallFeeDzd) || 100;
     const method = opts.paymentMethod || (state.fee && state.fee.paymentMethod) || "BaridiMob / CCP";
-    shell("تفعيل الحساب", "مبلغ صغير واحد فقط عند أول دخول", '' +
+    shell("طلب زبون حقيقي", "خلص مبلغ صغير باش توصلك معلومات الزبون", '' +
       '<div class="kh-growth-warn">' + esc(FOUND_MESSAGE) + '</div>' +
       '<div class="kh-growth-grid" style="margin-top:10px"><label class="kh-growth-field"><span>المبلغ</span><input value="' + esc(amount) + ' دج" readonly></label><label class="kh-growth-field"><span>طريقة الدفع</span><input value="' + esc(method) + '" readonly></label></div>' +
       '<label class="kh-growth-field" style="margin-top:8px"><span>صورة إثبات الدفع *</span><input id="kh-shop-proof" type="file" accept="image/*"></label>' +
       '<button type="button" class="kh-growth-btn green block" id="kh-shop-pay">أرسل إثبات الدفع</button>' +
-      '<p style="margin-top:8px">هذا الدفع مرة واحدة فقط عند أول دخول، وما كاينش دفع آخر.</p>');
+      '<p style="margin-top:8px">هاد الدفع مرتبط بطلب الزبون هذا فقط. معلومات الزبون تبقى مخفية حتى تأكيد الدفع أو تأكيد المسؤول.</p>');
     const button = document.getElementById("kh-shop-pay");
     if (!button) return;
     button.addEventListener("click", function () {
@@ -817,7 +788,7 @@
     button.textContent = "سجّل كمهني الآن";
     const help = document.createElement("p");
     help.className = "mt-2 text-xs text-[#64748B]";
-    help.textContent = "اكتب اسمك ومهنتك وولايتك ورقمك. التسجيل مجاني، وملفك يبان بعد الدفع إذا فعّل المسؤول مبلغ الدخول. رقمك ما يبانش للناس.";
+    help.textContent = "اكتب اسمك ومهنتك وولايتك ورقمك. التسجيل مجاني، وملفك يبان للزبائن فوراً، والذكاء الاصطناعي يخدم معاك. رقمك ما يبانش للناس.";
     const actions = panel.querySelector(".mt-4");
     panel.insertBefore(help, actions || null);
     panel.insertBefore(button, help);

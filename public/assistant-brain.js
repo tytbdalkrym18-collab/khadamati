@@ -75,9 +75,9 @@ const KB = {
       "باش تسجّل كحرفي خطوة بخطوة: ١) من الرئيسية اضغط الزر الكبير «تسجيل كمهني».",
       "٢) عمّر ٤ خانات فقط: الاسم، المهنة (اكتب أي مهنة)، الولاية، ورقم الهاتف.",
       "٣) اضغط «التالي»، واختار صورة تقدر تخفيها، ولا «تخطى الصورة».",
-      "٤) اضغط «سجلني». إذا كان مبلغ الدخول موقوف من المسؤول، ملفك يبان للزوار فوراً، ورقمك ما يبانش.",
-      "٥) إذا فعّل المسؤول مبلغ الدخول، تدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول؛ قبل الدفع يبقى ملفك مخفياً والذكاء الاصطناعي متوقف، وبعد الدفع يبان ويشتغل. الزبائن مجانيون ١٠٠٪.",
-      "راك سجلت، مرحبا بيك. أول ما يطلبك زبون نعلموك هنا.",
+      "٤) اضغط «سجلني». ملفك يبان للزبائن فوراً، ورقمك ما يبانش.",
+      "٥) الذكاء الاصطناعي يخدم معاك من أول لحظة، والزبائن مجانيون ١٠٠٪. تقدر تكمل الوصف والسعر من «حسابي» أو «ملفي المهني».",
+      "راك سجلت، مرحبا بيك. أول ما يلقى لك زبون حقيقي مطابق نعلموك هنا.",
     ],
     cancel: [
       "باش تلغي ولا تبدّل حجزك:",
@@ -205,7 +205,7 @@ const KB = {
     register: [
       "Pour devenir artisan : « Mon compte » → « Créer un compte » → nom, e-mail et mot de passe.",
       "Puis « Mon compte » → « Mon profil pro » → « S'inscrire comme artisan » : téléphone, wilaya, métier, prix et WhatsApp.",
-      "Le client est gratuit. L’artisan s’inscrit gratuitement et son le profil apparaît après paiement si l’admin active les frais d’entrée. Le petit montant n’est demandé que lorsqu’une vraie mission est trouvée.",
+      "Le client est gratuit. L’artisan s’inscrit gratuitement, son profil apparaît immédiatement et l’IA fonctionne avec lui. Un petit montant n’est demandé qu’après une vraie demande client correspondante, avant de révéler le nom et le numéro du client.",
     ],
     cancel: [
       "Pour annuler ou modifier votre réservation :",
@@ -332,7 +332,7 @@ const KB = {
     register: [
       "To register as a craftsman: “My account” → “Create account” → name, email and password.",
       "Then “My account” → “Professional profile” → “Register as craftsman”: phone, wilaya, job, price and WhatsApp.",
-      "Customers are free. Craftsman registration is open. If the admin enables the small entry fee, pay it once at first entry so your profile becomes visible; otherwise it appears immediately. The fee never repeats.",
+      "Customers are free. Craftsman registration is open, the profile appears immediately, and AI works from the first moment. When a real matching customer request arrives, we notify you privately.",
     ],
     cancel: [
       "To cancel or change your booking:",

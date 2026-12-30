@@ -1,4 +1,4 @@
-/* Customer bookings never show a platform fee. The craftsman entry fee is a separate first-entry step. */
+/* Customer bookings never show a platform fee. A small fee is only attached to a real matched customer request. */
 [data-testid="panel-booking-small-fee"],
 [data-testid="panel-clients-fee-policy"] {
   display: none !important;

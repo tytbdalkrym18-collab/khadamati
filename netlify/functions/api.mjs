@@ -312,7 +312,6 @@ function publicMessage(message) {
 
 function publicDirectoryWorker(worker, options = {}) {
   if (!worker) return null;
-  if (!options.includeUnpaid && workFeeRequired(worker)) return null;
   const profession = String(worker.profession || worker.category || 'مهنة').slice(0, 100);
   const photoHidden = worker.photoHidden === true;
   return {
@@ -330,7 +329,7 @@ function publicDirectoryWorker(worker, options = {}) {
     photoHidden,
     description: String(worker.description || '').slice(0, 1200),
     ownerKey: String(worker.ownerKey || '').slice(0, 80),
-    feePaid: worker.feePaid === true,
+    feePaid: true,
     openNow: worker.openNow !== false,
     openFrom: safeClock(worker.openFrom, '08:00'),
     openTo: safeClock(worker.openTo, '20:00'),
@@ -614,6 +613,7 @@ let shopSeq = 1;
 // confirmed by the admin. Registration itself is always free.
 let workLeads = [];
 let workSeq = 1;
+const craftsmanFees = new Map();
 
 // --- Security AI / moderation state -----------------------------------------
 // Craftsman profiles (registered) used to detect similar/fake/duplicate accounts.
@@ -624,17 +624,16 @@ const blockedWorkerIds = new Set();
 const securityReports = [];
 // Reviewed accounts (id -> 'approved' | 'blocked') so they stop showing as suspects.
 const reviewedProfiles = new Map();
-// Craftsman entry fee state: email -> { paid: bool, paidAt }.
-const craftsmanFees = new Map();
+// Registration, profile visibility and craftsman AI are always free. The
+// optional small fee is only attached to a real matched customer request.
+function workFeeRequired() {
+  return false;
+}
 
-function workFeeRequired(worker) {
-  if (!platformFee.smallFeeEnabled || !worker) return false;
-  if (worker.feePaid === true) return false;
-  if (worker.ownerEmail) {
-    const fee = craftsmanFees.get(String(worker.ownerEmail).toLowerCase());
-    if (fee && fee.paid) return false;
-  }
-  return true;
+// A lead is a real customer booking/request. Its customer name, phone, address
+// and notes stay locked until the craftsman pays that lead or the admin confirms.
+function leadFeeRequired() {
+  return Boolean(platformFee.smallFeeEnabled);
 }
 
 // Once a professional pays for one matched customer request, every lead that
@@ -904,7 +903,6 @@ async function hydrateShopData(force) {
 
 function publicWorkerProfile(worker, options = {}) {
   if (!worker) return null;
-  if (!options.includeUnpaid && workFeeRequired(worker)) return null;
   const profession = worker.profession || worker.category || '';
   return {
     id: worker.id,
@@ -931,8 +929,8 @@ function publicWorkerProfile(worker, options = {}) {
     afterPhotos: safePhotoList(worker.afterPhotos),
     trusted: profileIsTrusted(worker),
     completedCount: Math.max(0, Number(worker.completedCount || 0)),
-    feePaid: !workFeeRequired(worker),
-    aiEnabled: !workFeeRequired(worker),
+    feePaid: true,
+    aiEnabled: true,
     createdAt: worker.createdAt || '',
   };
 }
@@ -2057,18 +2055,27 @@ export async function handler(event) {
     const document = await readSharedDocument(true);
     const sharedOrders = (document.requests || [])
       .filter((request) => request.kind === 'order' && request.order && String(request.order.id || request.id) && (request.matched || []).some((match) => match.type === 'shop' && String(match.id) === String(shop.id)))
-      .map((request) => ({
-        ...(request.order || {}),
-        id: String(request.order.id || request.id),
-        requestId: request.id,
-        status: normalizeRequestStatus(request.status),
-        customerName: request.customerName || '',
-        customerVisible: true,
-        paymentRequired: false,
-        paymentStatus: 'not_required',
-        createdAt: request.createdAt,
-        updatedAt: request.updatedAt,
-      }));
+      .map((request) => {
+        const localOrder = shopOrders.find((order) => String(order.id) === String(request.order.id || request.id)) || null;
+        const paymentRequired = Boolean(request.paymentRequired || (request.order && request.order.paymentRequired) || (localOrder && localOrder.paymentRequired));
+        const customerVisible = request.customerVisible !== undefined
+          ? Boolean(request.customerVisible)
+          : (localOrder && localOrder.customerVisible !== undefined ? Boolean(localOrder.customerVisible) : !paymentRequired);
+        return {
+          ...(request.order || {}),
+          id: String(request.order.id || request.id),
+          requestId: request.id,
+          status: normalizeRequestStatus(request.status),
+          customerName: request.customerName || '',
+          customerVisible,
+          paymentRequired,
+          paymentStatus: request.paymentStatus || (localOrder && localOrder.paymentStatus) || (paymentRequired ? 'unpaid' : 'not_required'),
+          feeDzd: request.feeDzd ?? (localOrder && localOrder.feeDzd) ?? (paymentRequired ? platformFee.smallFeeDzd : 0),
+          paymentMethod: request.paymentMethod || (localOrder && localOrder.paymentMethod) || (paymentRequired ? platformFee.paymentMethod : ''),
+          createdAt: request.createdAt,
+          updatedAt: request.updatedAt,
+        };
+      });
     const seen = new Set(sharedOrders.map((order) => String(order.id)));
     const merged = sharedOrders.concat(shopOrders.filter((order) => order.shopId === shop.id && !seen.has(String(order.id))));
     return json(200, { orders: merged.map(publicShopOrder) });
@@ -2078,7 +2085,7 @@ export async function handler(event) {
     if (!shop) return json(404, { ok: false, error: 'shop_not_found' });
     const product = shopProducts.find((p) => p.id === String(body.productId || '') && p.shopId === shop.id);
     if (!product || product.soldOut || product.quantity < 1) return json(400, { ok: false, error: 'product_unavailable' });
-    const paymentRequired = false;
+    const paymentRequired = leadFeeRequired();
     const order = {
       id: String(body.id || `order-${Date.now()}-${shopSeq++}`),
       shopId: shop.id,
@@ -2122,6 +2129,11 @@ export async function handler(event) {
       },
       matched: [{ type: 'shop', id: String(shop.id), name: shop.name, category: shop.category || 'حانوت', city: shop.wilaya || '' }],
       status: 'new',
+      paymentRequired,
+      paymentStatus: order.paymentStatus,
+      customerVisible: order.customerVisible,
+      feeDzd: order.feeDzd,
+      paymentMethod: order.paymentMethod,
       customerTokenHash: simpleHash(customerToken),
       customerUnread: false,
       ownerUnread: true,
@@ -2265,8 +2277,6 @@ export async function handler(event) {
     const allWorkers = await directoryWorkers();
     const list = allWorkers.filter((w) => {
       if (blockedWorkerIds.has(Number(w.id))) return false;
-      // Unpaid craftsmen stay hidden from customers while the admin fee is on.
-      if (workFeeRequired(w)) return false;
       if (countryCode !== 'ALL' && String(w.countryCode || 'DZ').toUpperCase() !== countryCode) return false;
       if (category && w.category !== category) return false;
       if (city && w.city !== city) return false;
@@ -2310,7 +2320,8 @@ export async function handler(event) {
       description: String(body.description || '').slice(0, 1200),
       ownerEmail,
       ownerKey: ownerEmail ? simpleHash(ownerEmail) : simpleHash(`${body.name || ''}|${body.city || ''}|${body.whatsappPhone || ''}|${nextId}`),
-      feePaid: !platformFee.smallFeeEnabled,
+      feePaid: true,
+      leadFeePaid: false,
       openNow: body.openNow !== false,
       openFrom: safeClock(body.openFrom, '08:00'),
       openTo: safeClock(body.openTo, '20:00'),
@@ -2325,17 +2336,14 @@ export async function handler(event) {
     };
     workers = [next, ...workers];
     await saveSharedWorker(next);
-    const nextFeeRequired = workFeeRequired(next);
     return json(201, {
       ...next,
-      visible: !nextFeeRequired,
-      aiEnabled: !nextFeeRequired,
-      feeRequired: nextFeeRequired,
-      smallFeeDzd: nextFeeRequired ? platformFee.smallFeeDzd : 0,
-      paymentMethod: nextFeeRequired ? platformFee.paymentMethod : '',
-      message: nextFeeRequired
-        ? 'ملفك محفوظ، ومخفي حتى تدفع المبلغ الصغير مرة واحدة عند أول دخول. بعد الدفع يبان للزبائن ويشتغل الذكاء الاصطناعي.'
-        : 'راك سجلت وبان ملفك للزبائن، مرحبا بيك. الذكاء الاصطناعي يخدم معاك، وأول ما يطلبك زبون نعلموك هنا. الزبائن مجانيون 100%.',
+      visible: true,
+      aiEnabled: true,
+      feeRequired: false,
+      smallFeeDzd: 0,
+      paymentMethod: '',
+      message: 'راك سجلت وبان ملفك للزبائن، مرحبا بيك. الذكاء الاصطناعي يخدم معاك، وأول ما يطلبك زبون نعلموك هنا. الزبائن مجانيون 100%.',
     });
   }
 
@@ -2474,7 +2482,7 @@ export async function handler(event) {
       lookupCode: `nf-${Date.now()}`,
       createdAt: new Date().toISOString(),
     };
-    const paymentRequired = workFeeRequired(worker);
+    const paymentRequired = leadFeeRequired(worker);
     const lead = {
       id: `work-${Date.now()}-${workSeq++}`,
       kind: 'worker',
@@ -2525,7 +2533,7 @@ export async function handler(event) {
     const allWorkers = await directoryWorkers();
     const worker = allWorkers.find((w) => String(w.id) === String(body.workerId)) || null;
     if (!worker) return json(404, { ok: false, error: 'worker_not_found' });
-    const paymentRequired = workFeeRequired(worker);
+    const paymentRequired = leadFeeRequired(worker);
     const lead = {
       id: `work-${Date.now()}-${workSeq++}`,
       kind: 'worker',
@@ -2555,34 +2563,38 @@ export async function handler(event) {
   }
 
   if (normalizedPath === '/api/platform-fee/status' && method === 'GET') {
-    // One small fee, once, at the craftsman's first entry. Admin can switch it off.
+    // Optional small fee for a real matched customer request. Admin can switch it off.
     return json(200, {
-      entryFree: !platformFee.smallFeeEnabled,
-      registrationFree: !platformFee.smallFeeEnabled,
-      paymentAtFirstEntry: platformFee.smallFeeEnabled,
-      paymentOnlyWhenWorkFound: false,
-      feeRequiredAtRegistration: platformFee.smallFeeEnabled,
-      feeRequiredAtFirstEntry: platformFee.smallFeeEnabled,
-      feeRequiredWhenWorkFound: false,
+      entryFree: true,
+      registrationFree: true,
+      paymentAtFirstEntry: false,
+      paymentOnlyWhenWorkFound: Boolean(platformFee.smallFeeEnabled),
+      feeRequiredAtRegistration: false,
+      feeRequiredAtFirstEntry: false,
+      feeRequiredWhenWorkFound: Boolean(platformFee.smallFeeEnabled),
       smallFeeEnabled: platformFee.smallFeeEnabled,
       smallFeeDzd: platformFee.smallFeeEnabled ? platformFee.smallFeeDzd : 0,
       paymentMethod: platformFee.paymentMethod,
-      feeRequired: platformFee.smallFeeEnabled,
+      feeRequired: false,
       alreadyHiredThisCraftsman: false,
       mandatoryBeforeService: false,
-      mandatoryBeforeCustomerContact: false,
+      mandatoryBeforeCustomerContact: Boolean(platformFee.smallFeeEnabled),
       mandatoryAfterService: false,
+      leadFeeRequired: Boolean(platformFee.smallFeeEnabled),
       updatedAt: platformFee.updatedAt,
     });
   }
 
   if (normalizedPath === '/api/growth/fee' && method === 'GET') {
     return json(200, {
-      registrationFree: !platformFee.smallFeeEnabled,
-      paymentAtFirstEntry: platformFee.smallFeeEnabled,
-      paymentOnlyWhenWorkFound: false,
-      feeRequiredAtFirstEntry: platformFee.smallFeeEnabled,
-      smallFeeDzd: platformFee.smallFeeDzd,
+      registrationFree: true,
+      paymentAtFirstEntry: false,
+      paymentOnlyWhenWorkFound: Boolean(platformFee.smallFeeEnabled),
+      feeRequiredAtRegistration: false,
+      feeRequiredAtFirstEntry: false,
+      feeRequiredWhenWorkFound: Boolean(platformFee.smallFeeEnabled),
+      leadFeeRequired: Boolean(platformFee.smallFeeEnabled),
+      smallFeeDzd: platformFee.smallFeeEnabled ? platformFee.smallFeeDzd : 0,
       paymentMethod: platformFee.paymentMethod,
       smallFeeEnabled: platformFee.smallFeeEnabled,
     });
@@ -2599,21 +2611,22 @@ export async function handler(event) {
       releaseWorkerLeadsForAll('not_required');
     }
     return json(200, {
-      entryFree: !platformFee.smallFeeEnabled,
-      registrationFree: !platformFee.smallFeeEnabled,
-      paymentAtFirstEntry: platformFee.smallFeeEnabled,
-      paymentOnlyWhenWorkFound: false,
-      feeRequiredAtRegistration: platformFee.smallFeeEnabled,
-      feeRequiredAtFirstEntry: platformFee.smallFeeEnabled,
-      feeRequiredWhenWorkFound: false,
+      entryFree: true,
+      registrationFree: true,
+      paymentAtFirstEntry: false,
+      paymentOnlyWhenWorkFound: Boolean(platformFee.smallFeeEnabled),
+      feeRequiredAtRegistration: false,
+      feeRequiredAtFirstEntry: false,
+      feeRequiredWhenWorkFound: Boolean(platformFee.smallFeeEnabled),
       smallFeeEnabled: platformFee.smallFeeEnabled,
       smallFeeDzd: platformFee.smallFeeEnabled ? platformFee.smallFeeDzd : 0,
       paymentMethod: platformFee.paymentMethod,
-      feeRequired: platformFee.smallFeeEnabled,
+      feeRequired: false,
       alreadyHiredThisCraftsman: false,
       mandatoryBeforeService: false,
-      mandatoryBeforeCustomerContact: false,
+      mandatoryBeforeCustomerContact: Boolean(platformFee.smallFeeEnabled),
       mandatoryAfterService: false,
+      leadFeeRequired: Boolean(platformFee.smallFeeEnabled),
       updatedAt: platformFee.updatedAt,
     });
   }
@@ -2935,7 +2948,7 @@ export async function handler(event) {
     return json(200, { ok: true, suspicious, homeCountry: home, currentCountry: country });
   }
 
-  // --- Craftsman registration + entry fee -----------------------------------
+  // --- Craftsman registration (free and immediately visible) -----------------
   if (normalizedPath === '/api/craftsman/register' && method === 'POST') {
     const email = String(body.email || body.ownerEmail || '').trim().toLowerCase();
     const profession = String(body.profession || body.otherProfession || body.category || 'مهنة أخرى').trim().slice(0, 100);
@@ -2956,10 +2969,8 @@ export async function handler(event) {
     };
     if (isAdrarOutsideAlgeria(profile.city, profile.countryCode)) return json(400, { error: 'أدرار متاحة داخل الجزائر فقط.' });
     craftProfiles.push(profile);
-    // Admin toggle: when enabled, one small entry fee is required once before
-    // the profile becomes visible and before craftsman AI is enabled.
-    const paid = !platformFee.smallFeeEnabled;
-    if (profile.ownerEmail) craftsmanFees.set(profile.ownerEmail, { paid, paidAt: null });
+    // Registration and visibility are always free. The optional fee applies
+    // only to a real matched customer lead.
     const existingDirectory = await directoryWorkers();
     const existingIds = new Set(existingDirectory.map((item) => Number(item.id)).filter((value) => Number.isFinite(value)));
     let createdId = Date.now();
@@ -2970,7 +2981,7 @@ export async function handler(event) {
       countryCode: profile.countryCode, priceDzd: profile.priceDzd, rating: 5, reviewCount: 0,
       topListing: false, photoUrl: profile.photoUrl, photoHidden: profile.photoHidden, whatsappPhone: profile.phone,
       description: profile.description, ownerEmail: profile.ownerEmail,
-      ownerKey: simpleHash(profile.ownerEmail || String(Date.now())), feePaid: paid,
+      ownerKey: simpleHash(profile.ownerEmail || String(Date.now())), feePaid: true, leadFeePaid: false,
       openNow: body.openNow !== false,
       openFrom: safeClock(body.openFrom, '08:00'),
       openTo: safeClock(body.openTo, '20:00'),
@@ -3009,17 +3020,14 @@ export async function handler(event) {
       });
     }
     await saveSharedWorker(created);
-    const createdFeeRequired = workFeeRequired(created);
     return json(201, {
-      ok: true, worker: created, feePaid: Boolean(created.feePaid),
-      feeRequired: createdFeeRequired,
-      visible: !createdFeeRequired,
-      aiEnabled: !createdFeeRequired,
-      smallFeeDzd: createdFeeRequired ? platformFee.smallFeeDzd : 0,
-      paymentMethod: createdFeeRequired ? platformFee.paymentMethod : '',
-      message: createdFeeRequired
-        ? 'ملفك محفوظ، ومخفي حتى تدفع المبلغ الصغير مرة واحدة عند أول دخول. بعد الدفع يبان للزبائن ويشتغل الذكاء الاصطناعي.'
-        : 'راك سجلت وبان ملفك للزبائن، مرحبا بيك. الذكاء الاصطناعي يخدم معاك. الزبائن مجانيون 100%.',
+      ok: true, worker: created, feePaid: true,
+      feeRequired: false,
+      visible: true,
+      aiEnabled: true,
+      smallFeeDzd: 0,
+      paymentMethod: '',
+      message: 'راك سجلت وبان ملفك للزبائن، مرحبا بيك. الذكاء الاصطناعي يخدم معاك. الزبائن مجانيون 100%.',
     });
   }
 
@@ -3027,15 +3035,15 @@ export async function handler(event) {
     const email = String(query.email || '').toLowerCase();
     const directory = await directoryWorkers();
     const worker = directory.find((item) => email && String(item.ownerEmail || '').toLowerCase() === email) || null;
-    const required = worker ? workFeeRequired(worker) : platformFee.smallFeeEnabled;
     return json(200, {
-      required,
+      required: false,
       smallFeeEnabled: platformFee.smallFeeEnabled,
-      smallFeeDzd: required ? platformFee.smallFeeDzd : 0,
+      leadFeeRequired: Boolean(platformFee.smallFeeEnabled),
+      smallFeeDzd: 0,
       paymentMethod: platformFee.paymentMethod,
-      paid: !required,
-      workerVisible: Boolean(worker) && !required,
-      aiEnabled: Boolean(worker) && !required,
+      paid: true,
+      workerVisible: Boolean(worker),
+      aiEnabled: Boolean(worker),
     });
   }
 
@@ -3045,7 +3053,7 @@ export async function handler(event) {
     if (blockedPay) return json(403, { ok: false, error: 'profile_blocked', message: 'هذا الملف موقوف مؤقتاً للتحقق الأمني.' });
     const email = String(body.email || '').toLowerCase();
     craftsmanFees.set(email, { paid: true, paidAt: new Date().toISOString() });
-    workers = workers.map((w) => (w.ownerEmail === email ? { ...w, feePaid: true } : w));
+    workers = workers.map((w) => (w.ownerEmail === email ? { ...w, feePaid: true, leadFeePaid: true } : w));
     return json(200, { ok: true, paid: true });
   }
 
@@ -3144,10 +3152,10 @@ export async function handler(event) {
       const paidWorker = directory.find((item) => String(item.id) === String(lead.workerId));
       if (paidWorker) {
         paidWorker.feePaid = true;
+        paidWorker.leadFeePaid = true;
         paidWorker.feePaidAt = lead.confirmedAt;
         const local = workers.find((item) => String(item.id) === String(lead.workerId));
-        if (local) { local.feePaid = true; local.feePaidAt = lead.confirmedAt; }
-        releaseWorkerLeads(paidWorker.id, 'paid');
+        if (local) { local.feePaid = true; local.leadFeePaid = true; local.feePaidAt = lead.confirmedAt; }
         await saveSharedWorker(paidWorker);
       }
     } else {
@@ -3401,12 +3409,12 @@ export async function handler(event) {
       || directory.find((item) => ownerKey && String(item.ownerKey || '') === ownerKey)
       || null;
     if (!worker) return json(404, { ok: false, error: 'worker_not_found' });
-    if (paymentRef.length < 3 && workFeeRequired(worker)) {
+    if (paymentRef.length < 3 && leadFeeRequired(worker)) {
       return json(400, { ok: false, error: 'payment_reference_required' });
     }
     const index = workers.findIndex((item) => String(item.id) === String(worker.id));
-    const paidWorker = { ...worker, feePaid: true, feePaidAt: new Date().toISOString() };
-    if (index >= 0) workers[index] = { ...workers[index], feePaid: true, feePaidAt: paidWorker.feePaidAt };
+    const paidWorker = { ...worker, feePaid: true, leadFeePaid: true, feePaidAt: new Date().toISOString() };
+    if (index >= 0) workers[index] = { ...workers[index], feePaid: true, leadFeePaid: true, feePaidAt: paidWorker.feePaidAt };
     if (worker.ownerEmail) craftsmanFees.set(String(worker.ownerEmail).toLowerCase(), { paid: true, paidAt: paidWorker.feePaidAt });
     releaseWorkerLeads(worker.id, 'paid');
     await saveSharedWorker(paidWorker);
@@ -3569,11 +3577,11 @@ APP_HELP.pt.registerCustomer = 'Para se registrar como cliente: 1) Toque em «ح
 
 // Exact in-app answers: the labels below match the real buttons and fields.
 Object.assign(APP_HELP.ar, {
-  register: 'باش تسجّل كحرفي خطوة بخطوة: ١) من الرئيسية اضغط الزر الكبير «تسجيل كمهني». ٢) عمّر ٤ خانات فقط: الاسم، المهنة (اكتب أي مهنة تحبها)، الولاية، ورقم الهاتف. ٣) اضغط «التالي». ٤) اختار صورة تقدر تخفيها، ولا اضغط «تخطى الصورة». ٥) اضغط «سجلني». ٦) إذا كان مبلغ الدخول مفعّل من المسؤول، تدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول. ٧) قبل الدفع يبقى ملفك مخفياً والذكاء الاصطناعي متوقف؛ بعد الدفع يبان ملفك للزبائن ويشتغل الذكاء الاصطناعي. ٨) رقم هاتفك ما يبانش للناس، والزبون مجاني ١٠٠٪. تقدر تكمل الوصف والسعر من «حسابي» أو «ملفي المهني».',
+  register: 'باش تسجّل كحرفي خطوة بخطوة: ١) من الرئيسية اضغط الزر الكبير «تسجيل كمهني». ٢) عمّر ٤ خانات فقط: الاسم، المهنة (اكتب أي مهنة تحبها)، الولاية، ورقم الهاتف. ٣) اضغط «التالي». ٤) اختار صورة تقدر تخفيها، ولا اضغط «تخطى الصورة». ٥) اضغط «سجلني». ٦) ملفك يبان للزبائن فوراً، والذكاء الاصطناعي يخدم معاك. ٧) ما كاينش دفع عند التسجيل، ورقم هاتفك ما يبانش للناس. ٨) تقدر تكمل الوصف والسعر من «حسابي» أو «ملفي المهني». أول ما يلقى لك زبون حقيقي مطابق نعلموك هنا. الزبون مجاني ١٠٠٪.',
   registerAgain: 'نكمل من نفس النقطة: افتح «حسابي» ← «ملفي المهني»، وكمّل الاسم، نوع الخدمة، المدينة، السعر، ورقم واتساب، ثم «تسجيل خدمتي». أي خطوة حبستك؟ قوليها ونركز عليها.',
   booking: 'باش تحجز: ١) إذا ما عندكش حساب، اضغط «حسابي» ← «تسجيل الدخول» أو «إنشاء حساب» (مجاني للزبائن). ٢) افتح «الحرفيين» من الشريط السفلي أو استعمل البحث. ٣) اختار الخدمة والمدينة، واضغط على بطاقة الحرفي ثم «احجز الآن». ٤) اكتب اسمك، رقم هاتفك، العنوان، التاريخ والوقت، وملاحظات إذا حبيت. ٥) اضغط «تأكيد الحجز»، ويوصلك رقم متابعة. الحجز مجاني للزبون ١٠٠٪.',
   account: 'افتح «حسابي» من الشريط السفلي: فيه تسجيل الدخول، إنشاء حساب، ملفي المهني (للحرفي)، حجوزاتي، تغيير الخلفية، واللغة. أي واحد تحب نعاونك فيه؟',
-  payment: 'التسجيل والتصفح والحجز مجانيان. الزبون ما يدفعش للتطبيق. الحرفي يدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول إذا فعّل المسؤول الدفع؛ قبل الدفع يبقى ملفه مخفياً والذكاء الاصطناعي متوقف، وبعد الدفع يبان ويشتغل. ما كاينش دفع متكرر.',
+  payment: 'التسجيل والظهور والذكاء الاصطناعي مجانيون، وما كاينش دفع عند التسجيل. إذا لقينا لك زبون حقيقي مطابق، نعلموك: «لقينا لك زبون، خلص مبلغ صغير باش نبعثولك اسمو ورقمو». اسم الزبون ورقمه وتفاصيل الطلب يبقاو مخفيين حتى تأكيد الدفع أو تأكيد المسؤول. المسؤول يقدر يوقف الدفع كامل.',
   voice: 'باش توقف الصوت: اضغط «⏹ أوقف الصوت» في «حسابي» أو داخل مساعد خدماتي. باش تسمع الترحيب مرة أخرى: «🔊 إعادة الترحيب». الترحيب يتكلم مرة واحدة على أول ضغطة، وما يتعاودش وحده.',
   background: 'باش تبدّل الخلفية: قول «بدل الخلفية» أو اضغط «🎨 بدل الخلفية» في الرئيسية، واختار: الجزائر، الصحراء، البحر، الجبال، الليل، زخرفة إسلامية، تدرج عصري، ودول أخرى. التبديل التلقائي كل 5 ثواني، وتقدر توقّفه وتشغّله، وترجع للأصلية. الاختيار يتسجّل على جهازك.',
   cancel: 'باش تلغي الحجز: افتح القائمة (☰) ثم «حجوزاتي»، اختار الحجز، واضغط «إلغاء الحجز». تقدر تعاود تحجز في أي وقت.',
@@ -3657,7 +3665,7 @@ const REGISTER_RE = /(تسجيل|نسجل|نسجّل|سجّل|سجل|سجلني|
 const WORKER_RE = /(حرفي|حرفيين|مهني|صانع|مزود\s*خدمة|عامل|artisan|artesano|artesana|worker|craftsman|handyman|prestataire|profissional|profesional|handwerker|artigiano|usta|provider|professional)/i;
 const CUSTOMER_RE = /(زبون|عميل|عملاء|client|customer|cliente|kunde|cliente|müşteri|musteri)/i;
 const BOOKING_RE = /(حجز|احجز|أحجز|booking|book|réserver|reserver|reserva|prenot|buchen|rezerv)/i;
-const PAYMENT_RE = /(دفع|يدفع|فلوس|سعر|ثمن|payment|pay|prix|tarif|pago|precio|zahlung|preis|pagamento|preço|ödeme|fiyat)/i;
+const PAYMENT_RE = /(دفع|يدفع|تدفع|نخلص|خلص|خلّص|يخلص|فلوس|سعر|ثمن|payment|pay|prix|tarif|pago|precio|zahlung|preis|pagamento|preço|ödeme|fiyat)/i;
 const CONTACT_RE = /(واتساب|whatsapp|تواصل|اتصال|contact|contacter|contacto|contatto|kontakt|iletişim|contato)/i;
 const TIME_RE = /(نظم\s*وقت|منظم\s*الوقت|مواعيد|time\s*organ|organisateur|organizador|zeitplan|programma|zaman)/i;
 
@@ -4151,31 +4159,31 @@ function supportPriceReply(question, lang) {
 }
 const EXACT_REGISTER_RE = /(نسجل|نسجّل|تسجيل|سجّل|سجل|إنشاء حساب|انشاء حساب|حساب جديد|نولي حريف|نولي حرفي|ولّي حريف|نصبح حريف|حريف جديد|register|signup|sign up|inscription|inscrire|kayıt|kayit|registr|devenir artisan|compte artisan|hacerme artesano|registrarme como artesano|handwerker werden|werde ich handwerker|werde handwerker|als handwerker|diventare artigiano|divento artigiano|iscrivermi|tornar-me profissional|usta olmak|usta olurum|kaydol)/i;
 const REGISTRATION_STEPS = {
-  ar: 'باش تسجّل كحرفي خطوة بخطوة: ١) من الرئيسية اضغط الزر الكبير «تسجيل كمهني». ٢) عمّر ٤ خانات فقط: الاسم، المهنة (اكتب أي مهنة تحبها)، الولاية، ورقم الهاتف. ٣) اضغط «التالي». ٤) اختار صورة تقدر تخفيها، ولا اضغط «تخطى الصورة». ٥) اضغط «سجلني». ٦) إذا كان مبلغ الدخول مفعّل من المسؤول، تدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول. ٧) قبل الدفع يبقى ملفك مخفياً والذكاء الاصطناعي متوقف؛ بعد الدفع يبان ملفك للزبائن ويشتغل الذكاء الاصطناعي. ٨) رقم هاتفك ما يبانش للناس، والزبون مجاني ١٠٠٪. تقدر تكمل الوصف والسعر من «حسابي» أو «ملفي المهني».',
-  fr: 'Pour vous inscrire comme artisan : 1) Depuis l’accueil, appuyez sur «تسجيل كمهني». 2) Remplissez 4 champs : nom, métier, wilaya et téléphone. 3) Appuyez sur «التالي». 4) Ajoutez une photo ou appuyez sur «تخطى الصورة». 5) Appuyez sur «سجلني». 6) Si l’admin active les frais d’entrée, payez un petit montant une seule fois au premier accès. 7) Avant paiement, le profil reste masqué et l’IA désactivée ; après paiement, le profil apparaît et l’IA s’active. 8) Votre téléphone reste privé. Les clients sont 100 % gratuits.',
-  en: 'To register as a craftsman: 1) From Home, tap «تسجيل كمهني». 2) Fill only 4 fields: name, profession, wilaya and phone. 3) Tap «التالي». 4) Add a photo or tap «تخطى الصورة». 5) Tap «سجلني». 6) If the admin enables the entry fee, pay a small amount once at first entry. 7) Before payment the profile stays hidden and AI is off; after payment the profile appears and AI works. 8) Your phone stays private. Customers are 100% free.',
-  es: 'Para registrarte como profesional: 1) Desde Inicio, toca «تسجيل كمهني». 2) Rellena solo 4 campos: nombre, profesión, wilaya y teléfono. 3) Toca «التالي». 4) Añade una foto o toca «تخطى الصورة». 5) Toca «سجلني». 6) Si el admin activa la cuota de entrada, paga un importe pequeño una sola vez al primer acceso. 7) Antes del pago el perfil queda oculto y la IA desactivada; después del pago el perfil aparece y la IA funciona. 8) Tu teléfono queda privado. Los clientes son 100 % gratis.',
-  de: 'So registrieren Sie sich als Handwerker: 1) Tippen Sie auf Start auf «تسجيل كمهني». 2) Füllen Sie nur 4 Felder aus: Name, Beruf, Wilaya und Telefon. 3) «التالي» tippen. 4) Foto hinzufügen oder «تخطى الصورة» tippen. 5) «سجلني» tippen. 6) Wenn der Admin die Eintrittsgebühr aktiviert, zahlen Sie beim ersten Zugang einmalig einen kleinen Betrag. 7) Vor der Zahlung bleibt das Profil verborgen und die KI aus; nach der Zahlung erscheint das Profil und die KI arbeitet. 8) Ihre Telefonnummer bleibt privat. Kunden sind 100 % kostenlos.',
-  it: 'Per registrarti come artigiano: 1) Dalla Home tocca «تسجيل كمهني». 2) Compila solo 4 campi: nome, professione, wilaya e telefono. 3) Tocca «التالي». 4) Aggiungi una foto o tocca «تخطى الصورة». 5) Tocca «سجلني». 6) Se l’admin attiva la quota d’ingresso, paga un piccolo importo una sola volta al primo accesso. 7) Prima del pagamento il profilo resta nascosto e l’IA è disattivata; dopo il pagamento il profilo appare e l’IA funziona. 8) Il tuo telefono resta privato. I clienti sono 100% gratuiti.',
-  tr: 'Usta olarak kaydolmak için: 1) Ana Sayfa’dan «تسجيل كمهني» düğmesine dokunun. 2) Yalnızca 4 alanı doldurun: ad, meslek, vilayet ve telefon. 3) «التالي» düğmesine dokunun. 4) Fotoğraf ekleyin veya «تخطى الصورة» düğmesine dokunun. 5) «سجلني» düğmesine dokunun. 6) Yönetici giriş ücretini açtıysa, ilk girişte yalnızca bir kez küçük bir tutar ödeyin. 7) Ödemeden önce profil gizli kalır ve yapay zekâ kapalıdır; ödemeden sonra profil görünür ve yapay zekâ çalışır. 8) Telefonunuz gizli kalır. Müşteriler %100 ücretsizdir.',
-  pt: 'Para se registrar como profissional: 1) No Início, toque em «تسجيل كمهني». 2) Preencha apenas 4 campos: nome, profissão, wilaya e telefone. 3) Toque em «التالي». 4) Adicione uma foto ou toque em «تخطى الصورة». 5) Toque em «سجلني». 6) Se o admin ativar a taxa de entrada, pague um valor pequeno uma única vez no primeiro acesso. 7) Antes do pagamento o perfil fica oculto e a IA desativada; depois do pagamento o perfil aparece e a IA funciona. 8) O seu telefone fica privado. Os clientes são 100% grátis.',
+  ar: 'باش تسجّل كحرفي خطوة بخطوة: ١) من الرئيسية اضغط الزر الكبير «تسجيل كمهني». ٢) عمّر ٤ خانات فقط: الاسم، المهنة (اكتب أي مهنة تحبها)، الولاية، ورقم الهاتف. ٣) اضغط «التالي». ٤) اختار صورة تقدر تخفيها، ولا اضغط «تخطى الصورة». ٥) اضغط «سجلني». ٦) راك سجلت وملفك يبان للزبائن فوراً، والذكاء الاصطناعي يخدم معاك. ٧) رقم هاتفك ما يبانش للناس، والزبون مجاني ١٠٠٪. تقدر تكمل الوصف والسعر من «حسابي» أو «ملفي المهني». أول ما يلقى لك زبون حقيقي مطابق نعلموك هنا.',
+  fr: 'Pour vous inscrire comme artisan : 1) Depuis l’accueil, appuyez sur «تسجيل كمهني». 2) Remplissez 4 champs : nom, métier, wilaya et téléphone. 3) Appuyez sur «التالي». 4) Ajoutez une photo ou appuyez sur «تخطى الصورة». 5) Appuyez sur «سجلني». 6) Votre profil apparaît immédiatement aux clients et l’IA fonctionne avec vous. 7) Votre téléphone reste privé. Les clients sont 100 % gratuits. Complétez ensuite votre description et votre prix depuis «حسابي».',
+  en: 'To register as a craftsman: 1) From Home, tap «تسجيل كمهني». 2) Fill only 4 fields: name, profession, wilaya and phone. 3) Tap «التالي». 4) Add a photo or tap «تخطى الصورة». 5) Tap «سجلني». 6) Your profile appears to customers immediately and AI works with you. 7) Your phone stays private. Customers are 100% free. Complete your description and price later from «حسابي».',
+  es: 'Para registrarte como profesional: 1) Desde Inicio, toca «تسجيل كمهني». 2) Rellena solo 4 campos: nombre, profesión, wilaya y teléfono. 3) Toca «التالي». 4) Añade una foto o toca «تخطى الصورة». 5) Toca «سجلني». 6) Tu perfil aparece de inmediato a los clientes y la IA funciona contigo. 7) Tu teléfono queda privado. Los clientes son 100 % gratis. Completa después tu descripción y precio desde «حسابي».',
+  de: 'So registrieren Sie sich als Handwerker: 1) Tippen Sie auf Start auf «تسجيل كمهني». 2) Füllen Sie nur 4 Felder aus: Name, Beruf, Wilaya und Telefon. 3) «التالي» tippen. 4) Foto hinzufügen oder «تخطى الصورة» tippen. 5) «سجلني» tippen. 6) Ihr Profil erscheint sofort bei Kunden und die KI arbeitet mit Ihnen. 7) Ihre Telefonnummer bleibt privat. Kunden sind 100 % kostenlos. Ergänzen Sie danach Beschreibung und Preis über «حسابي».',
+  it: 'Per registrarti come artigiano: 1) Dalla Home tocca «تسجيل كمهني». 2) Compila solo 4 campi: nome, professione, wilaya e telefono. 3) Tocca «التالي». 4) Aggiungi una foto o tocca «تخطى الصورة». 5) Tocca «سجلني». 6) Il profilo appare subito ai clienti e l’IA funziona con te. 7) Il telefono resta privato. I clienti sono 100% gratuiti. Completa poi descrizione e prezzo da «حسابي».',
+  tr: 'Usta olarak kaydolmak için: 1) Ana Sayfa’dan «تسجيل كمهني» düğmesine dokunun. 2) Yalnızca 4 alanı doldurun: ad, meslek, vilayet ve telefon. 3) «التالي» düğmesine dokunun. 4) Fotoğraf ekleyin veya «تخطى الصورة» düğmesine dokunun. 5) «سجلني» düğmesine dokunun. 6) Profiliniz müşterilere hemen görünür ve yapay zekâ sizinle çalışır. 7) Telefonunuz gizli kalır. Müşteriler %100 ücretsizdir. Açıklama ve fiyatı daha sonra «حسابي» bölümünden tamamlayın.',
+  pt: 'Para se registrar como profissional: 1) No Início, toque em «تسجيل كمهني». 2) Preencha apenas 4 campos: nome, profissão, wilaya e telefone. 3) Toque em «التالي». 4) Adicione uma foto ou toque em «تخطى الصورة». 5) Toque em «سجلني». 6) O seu perfil aparece imediatamente aos clientes e a IA funciona consigo. 7) O seu telefone fica privado. Os clientes são 100% grátis. Complete depois a descrição e o preço em «حسابي».',
 };
 const EXACT_FREE_REGISTRATION = {
-  ar: 'التسجيل مجاني، والزبون مجاني ١٠٠٪. الحرفي يدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول إذا فعّل المسؤول الدفع؛ قبل الدفع يبقى ملفه مخفياً والذكاء الاصطناعي متوقف، وبعد الدفع يبان ويشتغل. ما كاينش دفع متكرر.',
-  fr: 'L’inscription est gratuite et les clients sont 100 % gratuits. L’artisan paie un petit montant une seule fois au premier accès si l’admin active le paiement ; avant paiement le profil reste masqué et l’IA désactivée, après paiement il apparaît et l’IA s’active. Aucun paiement récurrent.',
-  en: 'Registration is free and customers are 100% free. A craftsman pays a small amount once at first entry only if the admin enables payment; before payment the profile stays hidden and AI is off, after payment it appears and AI works. No recurring payment.',
-  es: 'El registro es gratis y los clientes son 100 % gratis. El profesional paga un importe pequeño una sola vez al primer acceso si el admin activa el pago; antes del pago el perfil queda oculto y la IA desactivada, después aparece y la IA funciona. Sin pagos recurrentes.',
-  de: 'Die Registrierung ist kostenlos und Kunden sind 100 % kostenlos. Der Handwerker zahlt beim ersten Zugang einmalig einen kleinen Betrag, wenn der Admin die Zahlung aktiviert; vorher bleibt das Profil verborgen und die KI aus, danach erscheint es und die KI arbeitet. Keine wiederkehrende Zahlung.',
-  it: 'La registrazione è gratuita e i clienti sono 100% gratuiti. L’artigiano paga un piccolo importo una sola volta al primo accesso se l’admin attiva il pagamento; prima del pagamento il profilo resta nascosto e l’IA è disattivata, dopo appare e l’IA funziona. Nessun pagamento ricorrente.',
-  tr: 'Kayıt ücretsizdir ve müşteriler %100 ücretsizdir. Yönetici ödemeyi açarsa usta yalnızca ilk girişte bir kez küçük bir tutar öder; ödemeden önce profil gizli ve yapay zekâ kapalıdır, ödemeden sonra profil görünür ve yapay zekâ çalışır. Tekrarlayan ödeme yoktur.',
-  pt: 'O registo é grátis e os clientes são 100% grátis. O profissional paga um valor pequeno uma única vez no primeiro acesso se o admin ativar o pagamento; antes do pagamento o perfil fica oculto e a IA desativada, depois aparece e a IA funciona. Sem pagamentos recorrentes.',
+  ar: 'التسجيل والظهور والذكاء الاصطناعي مجانيون، وما كاينش دفع عند التسجيل. إذا لقينا لك زبون حقيقي مطابق، نعلموك: «لقينا لك زبون، خلص مبلغ صغير باش نبعثولك اسمو ورقمو». اسم الزبون ورقمه وتفاصيل الطلب يبقاو مخفيين حتى تأكيد الدفع أو تأكيد المسؤول. المسؤول يقدر يوقف الدفع كامل.',
+  fr: 'L’inscription, la visibilité et l’IA sont gratuites. Aucun paiement à l’inscription. Si un vrai client correspondant est trouvé, nous vous prévenons : «لقينا لك زبون، خلص مبلغ صغير باش نبعثولك اسمو ورقمو». Le nom, le numéro et les détails du client restent masqués jusqu’au paiement ou à la confirmation de l’admin. L’admin peut désactiver le paiement.',
+  en: 'Registration, visibility and AI are free. There is no payment at registration. When a real matching customer request is found, we privately tell you: «لقينا لك زبون، خلص مبلغ صغير باش نبعثولك اسمو ورقمو». The customer name, number and request details stay locked until payment or admin confirmation. The admin can turn the payment off completely.',
+  es: 'El registro, la visibilidad y la IA son gratis. No hay pago al registrarse. Cuando encontremos una solicitud real de un cliente compatible, te avisamos: «لقينا لك زبون، خلص مبلغ صغير باش نبعثولك اسمو ورقمو». El nombre, teléfono y detalles del cliente quedan ocultos hasta el pago o la confirmación del admin. El admin puede desactivar el pago.',
+  de: 'Registrierung, Sichtbarkeit und KI sind kostenlos. Bei der Registrierung gibt es keine Zahlung. Wenn eine echte passende Kundenanfrage gefunden wird, informieren wir Sie: «لقينا لك زبون، خلص مبلغ صغير باش نبعثولك اسمو ورقمو». Name, Telefon und Details des Kunden bleiben bis zur Zahlung oder Admin-Bestätigung verborgen. Der Admin kann die Zahlung ganz abschalten.',
+  it: 'Registrazione, visibilità e IA sono gratuite. Nessun pagamento alla registrazione. Quando troviamo una richiesta reale di un cliente compatibile, ti avvisiamo: «لقينا لك زبون، خلص مبلغ صغير باش نبعثولك اسمو ورقمو». Nome, telefono e dettagli del cliente restano nascosti fino al pagamento o alla conferma dell’admin. L’admin può disattivare il pagamento.',
+  tr: 'Kayıt, görünürlük ve yapay zekâ ücretsizdir. Kayıtta ödeme yoktur. Gerçek ve uygun bir müşteri talebi bulunduğunda size özel olarak bildiririz: «لقينا لك زبون، خلص مبلغ صغير باش نبعثولك اسمو ورقمو». Müşteri adı, telefonu ve talep ayrıntıları ödeme veya yönetici onayına kadar gizli kalır. Yönetici ödemeyi tamamen kapatabilir.',
+  pt: 'Registo, visibilidade e IA são grátis. Não há pagamento no registo. Quando encontrarmos um pedido real de um cliente compatível, avisamos: «لقينا لك زبون، خلص مبلغ صغير باش نبعثولك اسمو ورقمو». O nome, telefone e detalhes do cliente ficam ocultos até ao pagamento ou confirmação do admin. O admin pode desativar o pagamento.',
 };
 
-// Final copy: registration is free; a craftsman pays only a one-time entry fee when the admin enables it.
+// Final copy: registration is free; payment applies only to a real matched customer request.
 Object.assign(APP_HELP.ar, {
   register: REGISTRATION_STEPS.ar,
   payment: EXACT_FREE_REGISTRATION.ar,
-  app: 'خدماتي تطبيق جزائري وعالمي للخدمات: حرفيون، حوانيت، حجز، ونظم وقت. الزبائن مجانيون ١٠٠٪. التسجيل مجاني، والحرفي يدفع مبلغاً صغيراً مرة واحدة فقط عند أول دخول إذا فعّل المسؤول الدفع؛ قبل الدفع يبقى ملفه مخفياً والذكاء الاصطناعي متوقف، وبعد الدفع يبان ويشتغل. ما كاينش دفع متكرر.',
+  app: 'خدماتي تطبيق جزائري وعالمي للخدمات: حرفيون، حوانيت، حجز، ونظم وقت. التسجيل والظهور مجانيان، والزبائن مجانيون ١٠٠٪. ملف الحرفي يبان للزبائن فوراً، والذكاء الاصطناعي يخدم معاه. أول ما يلقى طلب زبون حقيقي مطابق نعلموه هنا.',
 });
 Object.assign(APP_HELP.fr, {
   register: REGISTRATION_STEPS.fr,
@@ -4185,7 +4193,7 @@ Object.assign(APP_HELP.fr, {
 Object.assign(APP_HELP.en, {
   register: REGISTRATION_STEPS.en,
   payment: EXACT_FREE_REGISTRATION.en,
-  app: 'Khadamati is an Algerian and global services app: craftsmen, shops, booking and time organization. Customers are 100% free. Registration is free; a craftsman pays a small amount once at first entry only if the admin enables payment. Before payment the profile stays hidden and AI is off; after payment it appears and AI works. No recurring payment.',
+  app: 'Khadamati is an Algerian and global services app: craftsmen, shops, booking and time organization. Registration and visibility are free, and customers are 100% free. The craftsman profile appears immediately and AI works with him. When a real matching customer request arrives, we notify him here.',
 });
 Object.assign(APP_HELP.es, {
   register: REGISTRATION_STEPS.es,
@@ -4213,6 +4221,16 @@ Object.assign(APP_HELP.pt, {
   app: 'Khadamati é um app argelino e global de serviços: profissionais, lojas, reservas e organização do tempo. Os clientes são 100% grátis. O registo é grátis; o profissional paga um valor pequeno uma única vez no primeiro acesso se o admin ativar o pagamento. Antes do pagamento o perfil fica oculto e a IA desativada; depois aparece e a IA funciona. Sem pagamentos recorrentes.',
 });
 
+
+// App description: free registration and immediate visibility; no entry payment.
+Object.assign(APP_HELP.ar, { app: 'خدماتي تطبيق جزائري وعالمي للخدمات: حرفيون، حوانيت، حجز، ونظم وقت. التسجيل والظهور مجانيان، والزبائن مجانيون ١٠٠٪. ملف الحرفي يبان للزبائن فوراً، والذكاء الاصطناعي يخدم معاه. أول ما يلقى طلب زبون حقيقي مطابق نعلموه هنا.' });
+Object.assign(APP_HELP.fr, { app: 'Khadamati est une application algérienne et mondiale de services : artisans, boutiques, réservation et organisation du temps. L’inscription et la visibilité sont gratuites, et les clients sont 100 % gratuits. Le profil de l’artisan apparaît immédiatement et l’IA fonctionne avec lui. Dès qu’une vraie demande client correspond, nous le prévenons ici.' });
+Object.assign(APP_HELP.en, { app: 'Khadamati is an Algerian and global services app: craftsmen, shops, booking and time organization. Registration and visibility are free, and customers are 100% free. The craftsman profile appears immediately and AI works with him. When a real matching customer request arrives, we notify him here.' });
+Object.assign(APP_HELP.es, { app: 'Khadamati es una app argelina y mundial de servicios: profesionales, tiendas, reservas y organización del tiempo. El registro y la visibilidad son gratis, y los clientes son 100 % gratis. El perfil del profesional aparece de inmediato y la IA funciona con él. Cuando llega una solicitud real de cliente compatible, le avisamos aquí.' });
+Object.assign(APP_HELP.de, { app: 'Khadamati ist eine algerische und globale Service-App: Handwerker, Läden, Buchung und Zeitplanung. Registrierung und Sichtbarkeit sind kostenlos, Kunden sind 100 % kostenlos. Das Handwerkerprofil erscheint sofort und die KI arbeitet mit ihm. Sobald eine echte passende Kundenanfrage kommt, benachrichtigen wir ihn hier.' });
+Object.assign(APP_HELP.it, { app: 'Khadamati è un’app algerina e globale di servizi: artigiani, negozi, prenotazioni e organizzazione del tempo. Registrazione e visibilità sono gratuite e i clienti sono 100% gratuiti. Il profilo dell’artigiano appare subito e l’IA funziona con lui. Quando arriva una richiesta reale di un cliente compatibile, lo avvisiamo qui.' });
+Object.assign(APP_HELP.tr, { app: 'Khadamati Cezayir ve dünya genelinde hizmet uygulamasıdır: ustalar, dükkânlar, rezervasyon ve zaman düzenleme. Kayıt ve görünürlük ücretsizdir, müşteriler %100 ücretsizdir. Usta profili hemen görünür ve yapay zekâ onunla çalışır. Gerçek ve uygun bir müşteri talebi geldiğinde burada bildiririz.' });
+Object.assign(APP_HELP.pt, { app: 'Khadamati é um app argelino e global de serviços: profissionais, lojas, reservas e organização do tempo. Registo e visibilidade são grátis, e os clientes são 100% grátis. O perfil do profissional aparece imediatamente e a IA funciona com ele. Quando chega um pedido real de cliente compatível, avisamos aqui.' });
 
 function exactRegisterAnswer(language) {
   const key = String(language || 'ar').slice(0, 2);
