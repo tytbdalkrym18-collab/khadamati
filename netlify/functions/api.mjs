@@ -380,30 +380,38 @@ async function readSharedWorkers(force) {
 
 async function mutateSharedDocument(mutator) {
   sharedWriteChain = sharedWriteChain.then(async () => {
-    const current = await readSharedDocument(true);
-    const next = mutator(current) || current;
-    const document = {
-      version: 1,
-      workers: Array.isArray(next.workers) ? next.workers : [],
-      shops: Array.isArray(next.shops) ? next.shops : [],
-      products: Array.isArray(next.products) ? next.products : [],
-      reviews: Array.isArray(next.reviews) ? next.reviews : [],
-      requests: Array.isArray(next.requests) ? next.requests : [],
-      offers: Array.isArray(next.offers) ? next.offers : [],
-      messages: Array.isArray(next.messages) ? next.messages : [],
-    };
-    const original = sharedStoreCache.raw || JSON.stringify({ version: 2, workers: current.workers, shops: current.shops, products: current.products, reviews: current.reviews, requests: current.requests, offers: current.offers || [], messages: current.messages || [] });
-    const contents = JSON.stringify(document);
-    if (contents === original) return true;
-    const response = await fetch(SHARED_STORE_EDIT, {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json', 'user-agent': 'Khadamati/1.0' },
-      body: JSON.stringify({ contents, originalContents: original }),
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!response.ok) throw new Error(`shared store write ${response.status}`);
-    sharedStoreCache = { at: Date.now(), raw: contents, workers: document.workers, shops: document.shops, products: document.products, reviews: document.reviews, requests: document.requests, offers: document.offers, messages: document.messages };
-    return true;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const current = await readSharedDocument(true);
+      const next = mutator(current) || current;
+      const document = {
+        version: 1,
+        workers: Array.isArray(next.workers) ? next.workers : [],
+        shops: Array.isArray(next.shops) ? next.shops : [],
+        products: Array.isArray(next.products) ? next.products : [],
+        reviews: Array.isArray(next.reviews) ? next.reviews : [],
+        requests: Array.isArray(next.requests) ? next.requests : [],
+        offers: Array.isArray(next.offers) ? next.offers : [],
+        messages: Array.isArray(next.messages) ? next.messages : [],
+      };
+      const original = sharedStoreCache.raw || JSON.stringify({ version: 2, workers: current.workers, shops: current.shops, products: current.products, reviews: current.reviews, requests: current.requests, offers: current.offers || [], messages: current.messages || [] });
+      const contents = JSON.stringify(document);
+      if (contents === original) return true;
+      try {
+        const response = await fetch(SHARED_STORE_EDIT, {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json', 'user-agent': 'Khadamati/1.0' },
+          body: JSON.stringify({ contents, originalContents: original }),
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!response.ok) throw new Error(`shared store write ${response.status}`);
+        sharedStoreCache = { at: Date.now(), raw: contents, workers: document.workers, shops: document.shops, products: document.products, reviews: document.reviews, requests: document.requests, offers: document.offers, messages: document.messages };
+        return true;
+      } catch (error) {
+        console.warn(`shared store write attempt ${attempt + 1} failed`, error && error.message);
+        if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)));
+      }
+    }
+    return false;
   }).catch((error) => {
     console.warn('shared store write failed', error && error.message);
     return false;
@@ -414,7 +422,7 @@ async function mutateSharedDocument(mutator) {
 async function saveSharedWorker(worker) {
   const publicWorker = publicDirectoryWorker(worker, { includeUnpaid: true });
   if (!publicWorker) return false;
-  return mutateSharedDocument((current) => {
+  const saved = await mutateSharedDocument((current) => {
     const key = String(publicWorker.ownerKey || '');
     const next = [
       publicWorker,
@@ -423,6 +431,14 @@ async function saveSharedWorker(worker) {
     ].slice(0, 250);
     return { ...current, workers: next };
   });
+  if (!saved) return false;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const fresh = await readSharedDocument(true);
+    if ((fresh.workers || []).some((item) => String(item.id) === String(publicWorker.id)
+      || (publicWorker.ownerKey && String(item.ownerKey || '') === String(publicWorker.ownerKey)))) return true;
+    if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  return false;
 }
 
 async function removeSharedWorker(id, ownerKey) {
@@ -574,8 +590,8 @@ async function deleteSharedProduct(id) {
   }));
 }
 
-async function directoryWorkers() {
-  const shared = await readSharedWorkers();
+async function directoryWorkers(force = false) {
+  const shared = await readSharedWorkers(force);
   const sharedIds = new Set(shared.map((item) => String(item.id || '')));
   const localCutoff = Date.now() - 5 * 60 * 1000;
   const local = workers.filter((item) => sharedIds.has(String(item.id || ''))
@@ -1522,8 +1538,9 @@ export async function handler(event) {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
-      await saveSharedRequest(request);
-      return json(201, { ok: true, request: publicVoiceRequest(request), customerToken: token, answer: parsed.language === 'fr' ? 'تم إرسال طلبك. المهني راح يتواصل معاك.' : parsed.language === 'en' ? 'Your request was sent. The professional will contact you.' : 'تم إرسال طلبك. المهني راح يتواصل معاك.', matches });
+      const persisted = await saveSharedRequest(request);
+      if (!persisted) return json(503, { error: 'shared_store_unavailable', message: 'تعذر حفظ الطلب في قاعدة البيانات المشتركة. عاود المحاولة.' });
+      return json(201, { ok: true, request: publicVoiceRequest(request), customerToken: token, persisted: true, shared: true, answer: parsed.language === 'fr' ? 'تم إرسال طلبك. المهني راح يتواصل معاك.' : parsed.language === 'en' ? 'Your request was sent. The professional will contact you.' : 'تم إرسال طلبك. المهني راح يتواصل معاك.', matches });
     }
     return json(200, { ok: true, parsed, missing, answer, question: answer, matches, shops: shopMatches.map(publicShop) });
   }
@@ -1746,7 +1763,7 @@ export async function handler(event) {
       createdAt: new Date().toISOString(),
     };
     let summary = reviewSummary(review.targetType, actualTarget, [review, ...document.reviews]);
-    await mutateSharedDocument((current) => {
+    const persisted = await mutateSharedDocument((current) => {
       const reviews = [review, ...current.reviews.filter((item) => String(item.id) !== String(review.id))].slice(0, 500);
       summary = reviewSummary(review.targetType, review.targetId, reviews);
       const nextWorkers = current.workers.map((worker) => {
@@ -1764,7 +1781,8 @@ export async function handler(event) {
       const nextRequests = current.requests.map((request) => String(request.id) === String(requestId) ? { ...request, reviewId: review.id, updatedAt: new Date().toISOString() } : request);
       return { ...current, reviews, workers: nextWorkers, shops: nextShops, requests: nextRequests };
     });
-    return json(201, { ok: true, review: publicReview(review), summary });
+    if (!persisted) return json(503, { error: 'shared_store_unavailable', message: 'تعذر حفظ التقييم في قاعدة البيانات المشتركة. عاود المحاولة.' });
+    return json(201, { ok: true, review: publicReview(review), summary, persisted: true, shared: true });
   }
 
   const reviewHideMatch = normalizedPath.match(/^\/api\/reviews\/([^/]+)\/hide$/);
@@ -1856,8 +1874,9 @@ export async function handler(event) {
       endsAt: endDate.toISOString(),
       createdAt: new Date().toISOString(),
     };
-    await saveSharedOffer(offer);
-    return json(201, { ok: true, offer: publicOffer(offer) });
+    const persisted = await saveSharedOffer(offer);
+    if (!persisted) return json(503, { error: 'shared_store_unavailable', message: 'تعذر حفظ العرض في قاعدة البيانات المشتركة. عاود المحاولة.' });
+    return json(201, { ok: true, offer: publicOffer(offer), persisted: true, shared: true });
   }
 
   const offerDeleteMatch = normalizedPath.match(/^\/api\/offers\/([^/]+)$/);
@@ -2043,8 +2062,12 @@ export async function handler(event) {
       createdAt: new Date().toISOString(),
     };
     shops.unshift(shop);
-    await saveSharedShop(shop);
-    return json(201, { ok: true, shop: publicShop(shop), sellerToken: token });
+    const persisted = await saveSharedShop(shop);
+    if (!persisted) {
+      shops = shops.filter((item) => String(item.id) !== String(shop.id));
+      return json(503, { error: 'shared_store_unavailable', message: 'تعذر حفظ الحانوت في قاعدة البيانات المشتركة. عاود المحاولة.' });
+    }
+    return json(201, { ok: true, shop: publicShop(shop), sellerToken: token, persisted: true, shared: true });
   }
 
   const shopOrdersMatch = normalizedPath.match(/^\/api\/shops\/([^/]+)\/orders$/);
@@ -2216,8 +2239,12 @@ export async function handler(event) {
     const requestedProductId = String(body.id || '').trim();
     const product = { id: requestedProductId || `product-${Date.now()}-${shopSeq++}`, shopId: shop.id, ...data, createdAt: new Date().toISOString() };
     shopProducts.unshift(product);
-    await saveSharedProduct(product);
-    return json(201, { ok: true, product });
+    const persisted = await saveSharedProduct(product);
+    if (!persisted) {
+      shopProducts = shopProducts.filter((item) => String(item.id) !== String(product.id));
+      return json(503, { error: 'shared_store_unavailable', message: 'تعذر حفظ المنتج في قاعدة البيانات المشتركة. عاود المحاولة.' });
+    }
+    return json(201, { ok: true, product, persisted: true, shared: true });
   }
 
   const shopMatch = normalizedPath.match(/^\/api\/shops\/([^/]+)$/);
@@ -2274,7 +2301,7 @@ export async function handler(event) {
     const city = String(query.city || '').trim();
     const category = String(query.category || '').trim();
     const countryCode = String(query.countryCode || 'DZ').toUpperCase();
-    const allWorkers = await directoryWorkers();
+    const allWorkers = await directoryWorkers(true);
     const list = allWorkers.filter((w) => {
       if (blockedWorkerIds.has(Number(w.id))) return false;
       if (countryCode !== 'ALL' && String(w.countryCode || 'DZ').toUpperCase() !== countryCode) return false;
@@ -2297,8 +2324,50 @@ export async function handler(event) {
     if (isAdrarOutsideAlgeria(body.city, body.countryCode)) return json(400, { error: 'أدرار متاحة داخل الجزائر فقط.' });
     const profession = String(body.category || body.profession || 'مهنة').slice(0, 100);
     const requestedEmail = String(body.ownerEmail || body.email || '').trim().toLowerCase().slice(0, 160);
+    const requestedOwnerKey = String(body.ownerKey || '').trim().slice(0, 80);
     const photoHidden = body.photoHidden === true || !String(body.photoUrl || '').trim();
-    const directory = await directoryWorkers();
+    const directory = await directoryWorkers(true);
+    const existing = directory.find((item) => (
+      (requestedOwnerKey && String(item.ownerKey || '') === requestedOwnerKey)
+      || (requestedEmail && String(item.ownerEmail || '').toLowerCase() === requestedEmail)
+    )) || null;
+    if (existing) {
+      const updated = {
+        ...existing,
+        name: String(body.name || existing.name || 'حرفي جديد').slice(0, 100),
+        category: profession || existing.category,
+        profession: profession || existing.profession,
+        city: String(body.city || existing.city || 'الجزائر').slice(0, 80),
+        countryCode: String(body.countryCode || existing.countryCode || 'DZ').toUpperCase().slice(0, 2),
+        priceDzd: Math.max(0, Number(body.priceDzd ?? existing.priceDzd ?? 0)),
+        photoUrl: publicPhotoUrl(body.photoUrl || existing.photoUrl, profession || existing.profession, photoHidden),
+        photoHidden,
+        whatsappPhone: String(body.whatsappPhone || body.phone || existing.whatsappPhone || '').slice(0, 40),
+        description: String(body.description ?? existing.description ?? '').slice(0, 1200),
+        ownerEmail: requestedEmail || existing.ownerEmail || '',
+        ownerKey: existing.ownerKey || requestedOwnerKey || simpleHash(requestedEmail || `${body.name || ''}|${body.city || ''}`),
+        feePaid: true,
+        leadFeePaid: existing.leadFeePaid === true,
+        openNow: body.openNow !== false,
+        openFrom: safeClock(body.openFrom, existing.openFrom || '08:00'),
+        openTo: safeClock(body.openTo, existing.openTo || '20:00'),
+        openDays: body.openDays !== undefined ? safeOpenDays(body.openDays) : safeOpenDays(existing.openDays),
+        hoursNote: body.hoursNote !== undefined ? String(body.hoursNote || '').slice(0, 160) : String(existing.hoursNote || '').slice(0, 160),
+        lat: body.lat !== undefined ? safeCoord(body.lat, -90, 90) : existing.lat,
+        lng: body.lng !== undefined ? safeCoord(body.lng, -180, 180) : existing.lng,
+        beforePhotos: body.beforePhotos !== undefined ? safePhotoList(body.beforePhotos) : safePhotoList(existing.beforePhotos),
+        afterPhotos: body.afterPhotos !== undefined ? safePhotoList(body.afterPhotos) : safePhotoList(existing.afterPhotos),
+        updatedAt: new Date().toISOString(),
+      };
+      const saved = await saveSharedWorker(updated);
+      if (!saved) return json(503, { error: 'shared_store_unavailable', message: 'تعذر حفظ الملف في قاعدة البيانات المشتركة. عاود المحاولة.' });
+      workers = [updated, ...workers.filter((item) => String(item.id) !== String(updated.id))];
+      return json(200, {
+        ...publicWorkerProfile(updated), ownerKey: updated.ownerKey || '', visible: true, aiEnabled: true, feeRequired: false,
+        smallFeeDzd: 0, paymentMethod: '', persisted: true, shared: true,
+        message: 'راك سجلت وبان ملفك للزبائن، مرحبا بيك. الذكاء الاصطناعي يخدم معاك.',
+      });
+    }
     const existingIds = new Set(directory.map((item) => Number(item.id)).filter((value) => Number.isFinite(value)));
     let nextId = Date.now();
     while (existingIds.has(nextId)) nextId += 1;
@@ -2316,10 +2385,10 @@ export async function handler(event) {
       topListing: false,
       photoUrl: publicPhotoUrl(body.photoUrl, profession, photoHidden),
       photoHidden,
-      whatsappPhone: String(body.whatsappPhone || '').slice(0, 40),
+      whatsappPhone: String(body.whatsappPhone || body.phone || '').slice(0, 40),
       description: String(body.description || '').slice(0, 1200),
       ownerEmail,
-      ownerKey: ownerEmail ? simpleHash(ownerEmail) : simpleHash(`${body.name || ''}|${body.city || ''}|${body.whatsappPhone || ''}|${nextId}`),
+      ownerKey: requestedOwnerKey || simpleHash(ownerEmail),
       feePaid: true,
       leadFeePaid: false,
       openNow: body.openNow !== false,
@@ -2335,7 +2404,11 @@ export async function handler(event) {
       createdAt: new Date().toISOString(),
     };
     workers = [next, ...workers];
-    await saveSharedWorker(next);
+    const saved = await saveSharedWorker(next);
+    if (!saved) {
+      workers = workers.filter((item) => String(item.id) !== String(next.id));
+      return json(503, { error: 'shared_store_unavailable', message: 'تعذر حفظ الملف في قاعدة البيانات المشتركة. عاود المحاولة.' });
+    }
     return json(201, {
       ...next,
       visible: true,
@@ -2343,86 +2416,10 @@ export async function handler(event) {
       feeRequired: false,
       smallFeeDzd: 0,
       paymentMethod: '',
+      persisted: true,
+      shared: true,
       message: 'راك سجلت وبان ملفك للزبائن، مرحبا بيك. الذكاء الاصطناعي يخدم معاك، وأول ما يطلبك زبون نعلموك هنا. الزبائن مجانيون 100%.',
     });
-  }
-
-  if (normalizedPath === '/api/workers/photo' && method === 'POST') {
-    const email = String(body.email || cookieValue(event, USER_EMAIL_COOKIE) || '').trim().toLowerCase();
-    const ownerKey = String(body.ownerKey || cookieValue(event, USER_KEY_COOKIE) || '').trim();
-    const workerId = String(body.workerId || '').trim();
-    const directory = await directoryWorkers();
-    const worker = directory.find((item) => workerId && String(item.id) === workerId)
-      || directory.find((item) => email && item.ownerKey === simpleHash(email))
-      || directory.find((item) => ownerKey && item.ownerKey === ownerKey);
-    if (!worker) return json(404, { ok: false, error: 'worker_not_found' });
-    const emailMatches = Boolean(email && worker.ownerKey && simpleHash(email) === worker.ownerKey);
-    const keyMatches = Boolean(ownerKey && worker.ownerKey && ownerKey === worker.ownerKey);
-    if (!emailMatches && !keyMatches) return json(403, { ok: false, error: 'worker_owner_required' });
-    const profession = String(worker.profession || worker.category || 'مهنة').slice(0, 100);
-    const requestedHidden = body.photoHidden === true || !String(body.photoUrl || '').trim();
-    const updated = {
-      ...worker,
-      photoHidden: requestedHidden,
-      photoUrl: publicPhotoUrl(body.photoUrl, profession, requestedHidden),
-      updatedAt: new Date().toISOString(),
-    };
-    const index = workers.findIndex((item) => String(item.id) === String(worker.id));
-    if (index >= 0) workers[index] = { ...workers[index], ...updated };
-    else workers = [updated, ...workers];
-    await saveSharedWorker(updated);
-    return json(200, {
-      ok: true,
-      worker: {
-        ...publicWorkerProfile(updated),
-        ownerKey: updated.ownerKey || '',
-        ownerEmail: updated.ownerEmail || email,
-      },
-    });
-  }
-
-  if (normalizedPath === '/api/workers/owner' && method === 'GET') {
-    const ownerKey = String(query.ownerKey || '').trim() || simpleHash(String(query.email || '').trim().toLowerCase());
-    if (!ownerKey) return json(400, { ok: false, error: 'owner_required' });
-    const directory = await directoryWorkers();
-    const worker = directory.find((item) => String(item.ownerKey || '') === ownerKey);
-    if (!worker) return json(404, { ok: false, error: 'worker_not_found' });
-    return json(200, { ok: true, worker: publicWorkerProfile(worker, { includeUnpaid: true }), ownerKey });
-  }
-
-  if (normalizedPath === '/api/workers/profile' && (method === 'POST' || method === 'PATCH')) {
-    const email = String(body.email || cookieValue(event, USER_EMAIL_COOKIE) || '').trim().toLowerCase();
-    const ownerKey = String(body.ownerKey || cookieValue(event, USER_KEY_COOKIE) || '').trim();
-    const workerId = String(body.workerId || '').trim();
-    const directory = await directoryWorkers();
-    const worker = directory.find((item) => workerId && String(item.id) === workerId)
-      || directory.find((item) => email && String(item.ownerKey || '') === simpleHash(email))
-      || directory.find((item) => ownerKey && String(item.ownerKey || '') === ownerKey);
-    if (!worker) return json(404, { ok: false, error: 'worker_not_found' });
-    const emailMatches = Boolean(email && worker.ownerKey && worker.ownerKey === simpleHash(email));
-    const keyMatches = Boolean(ownerKey && worker.ownerKey && ownerKey === worker.ownerKey);
-    if (!emailMatches && !keyMatches) return json(403, { ok: false, error: 'worker_owner_required' });
-    const updated = {
-      ...worker,
-      name: body.name !== undefined ? String(body.name || '').trim().slice(0, 100) : worker.name,
-      description: body.description !== undefined ? String(body.description || '').trim().slice(0, 1200) : worker.description,
-      openNow: body.openNow === false || body.openNow === '0' || body.openNow === 'false' ? false : true,
-      openFrom: safeClock(body.openFrom, safeClock(worker.openFrom, '08:00')),
-      openTo: safeClock(body.openTo, safeClock(worker.openTo, '20:00')),
-      openDays: body.openDays !== undefined ? safeOpenDays(body.openDays) : safeOpenDays(worker.openDays),
-      hoursNote: body.hoursNote !== undefined ? String(body.hoursNote || '').slice(0, 160) : String(worker.hoursNote || '').slice(0, 160),
-      lat: body.lat !== undefined ? safeCoord(body.lat, -90, 90) : worker.lat,
-      lng: body.lng !== undefined ? safeCoord(body.lng, -180, 180) : worker.lng,
-      beforePhotos: body.beforePhotos !== undefined ? safePhotoList(body.beforePhotos) : safePhotoList(worker.beforePhotos),
-      afterPhotos: body.afterPhotos !== undefined ? safePhotoList(body.afterPhotos) : safePhotoList(worker.afterPhotos),
-      updatedAt: new Date().toISOString(),
-    };
-    updated.trusted = profileIsTrusted(updated);
-    const index = workers.findIndex((item) => String(item.id) === String(worker.id));
-    if (index >= 0) workers[index] = { ...workers[index], ...updated };
-    else workers = [updated, ...workers];
-    await saveSharedWorker(updated);
-    return json(200, { ok: true, worker: publicWorkerProfile(updated, { includeUnpaid: true }) });
   }
 
   if (normalizedPath === '/api/workers/delete' && method === 'POST') {
@@ -3019,7 +3016,14 @@ export async function handler(event) {
         message: 'تم إيقاف هذا الملف مؤقتاً لأنه مشابه لملف آخر. تواصل مع المسؤول للتحقق.',
       });
     }
-    await saveSharedWorker(created);
+    const persisted = await saveSharedWorker(created);
+    if (!persisted) {
+      workers = workers.filter((item) => String(item.id) !== String(created.id));
+      return json(503, {
+        error: 'shared_store_unavailable',
+        message: 'تعذر حفظ الملف في قاعدة البيانات المشتركة. عاود المحاولة بعد لحظات.',
+      });
+    }
     return json(201, {
       ok: true, worker: created, feePaid: true,
       feeRequired: false,
@@ -3027,6 +3031,8 @@ export async function handler(event) {
       aiEnabled: true,
       smallFeeDzd: 0,
       paymentMethod: '',
+      persisted: true,
+      shared: true,
       message: 'راك سجلت وبان ملفك للزبائن، مرحبا بيك. الذكاء الاصطناعي يخدم معاك. الزبائن مجانيون 100%.',
     });
   }

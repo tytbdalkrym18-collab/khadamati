@@ -403,6 +403,7 @@
           }
         });
         if (result.blocked) { showProBlocked(result); return; }
+        if (result.persisted !== true) throw new Error("تعذر حفظ ملفك في قاعدة البيانات المشتركة. عاود المحاولة.");
         localStorage.setItem(PRO_EMAIL_KEY, email);
         localStorage.setItem(PRO_KEY, JSON.stringify(result.worker));
         state.worker = result.worker;
@@ -424,6 +425,7 @@
             photo: photoHidden ? "" : photo, logo: photoHidden ? "" : photo, openNow: true
           }
         });
+        if (result.persisted !== true) throw new Error("تعذر حفظ الحانوت في قاعدة البيانات المشتركة. عاود المحاولة.");
         const shop = Object.assign({}, result.shop || {}, {
           name: draft.name, category: draft.trade, wilaya: draft.city, phone: draft.phone,
           whatsapp: draft.phone, photo: photoHidden ? "" : photo, logo: photoHidden ? "" : photo,
