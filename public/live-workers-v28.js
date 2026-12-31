@@ -105,7 +105,7 @@
     var allowed = path === "/" || path === "/local-services";
     var existing = document.getElementById("khadamati-live-workers");
     if (!allowed || !main) { if (existing) existing.remove(); return; }
-    var list = sortNewest(workers).slice(0, 12);
+    var list = sortNewest(workers);
     if (!list.length) { if (existing) existing.remove(); return; }
     var copy = COPY[lang()] || COPY.ar;
     var key = list.map(function (worker) { return String(worker.id) + ":" + worker.name + ":" + worker.photoUrl; }).join("|") + ":" + lang();
@@ -140,7 +140,7 @@
       var worker = event && event.detail && event.detail.worker;
       if (worker && worker.id) {
         worker.__pendingAt = Date.now();
-        pending = [worker].concat(pending.filter(function (item) { return String(item.id) !== String(worker.id); })).slice(0, 12);
+        pending = [worker].concat(pending.filter(function (item) { return String(item.id) !== String(worker.id); }));
       }
       refresh();
     });
