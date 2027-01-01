@@ -477,7 +477,7 @@
       ? [item.category, item.wilaya].filter(Boolean).join(" · ")
       : [item.profession || item.category, item.city, item.countryCode].filter(Boolean).join(" · ");
     const photo = kind === "seller"
-      ? (item.photo || item.logo || "/backgrounds/shops.jpg")
+      ? (item.photo || item.logo || "/backgrounds/shops.webp")
       : (item.photoUrl || avatarFor(item.profession || item.category || "مهنة"));
     const link = kind === "pro" ? "/worker/" + encodeURIComponent(item.id) : kind === "seller" ? "/shops/" + encodeURIComponent(item.id) : "/services";
     return '<article class="kh-live-card kh-wiz-public-card"><img class="kh-live-avatar" src="' + esc(photo) + '" alt=""><div class="kh-live-copy"><strong dir="auto">' + esc(name || "ملف") + '</strong><small dir="auto">' + esc(meta || "") + '</small></div><a class="kh-live-link" href="' + link + '">عرض الملف</a></article>';

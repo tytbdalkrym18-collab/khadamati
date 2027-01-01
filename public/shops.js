@@ -90,7 +90,7 @@
     return list.has(key);
   }
   function shopPhoto(shop) {
-    return (shop && (shop.photo || shop.logo)) || "/backgrounds/shops.jpg";
+    return (shop && (shop.photo || shop.logo)) || "/backgrounds/shops.webp";
   }
   function shopCategory(shop) {
     if (shop && shop.category) return shop.category;
@@ -366,18 +366,18 @@
   }
 
   const SHOP_SCENES = [
-    { tone: "market", src: "/backgrounds/shops.jpg" },
-    { tone: "craftsmen", src: "/backgrounds/craftsmen.jpg" },
-    { tone: "algeria", src: "/backgrounds/algeria.jpg" },
-    { tone: "desert", src: "/backgrounds/desert.jpg" },
-    { tone: "mountains", src: "/backgrounds/mountains.jpg" },
-    { tone: "sea", src: "/backgrounds/sea.jpg" },
-    { tone: "night", src: "/backgrounds/night.jpg" },
-    { tone: "islamic", src: "/backgrounds/islamic.jpg" },
-    { tone: "gradient", src: "/backgrounds/gradient.jpg" },
-    { tone: "world", src: "/backgrounds/world.jpg" },
-    { tone: "city", src: "/backgrounds/city.jpg" },
-    { tone: "landmark", src: "/backgrounds/landmark.jpg" }
+    { tone: "market", src: "/backgrounds/shops.webp" },
+    { tone: "craftsmen", src: "/backgrounds/craftsmen.webp" },
+    { tone: "algeria", src: "/backgrounds/algeria.webp" },
+    { tone: "desert", src: "/backgrounds/desert.webp" },
+    { tone: "mountains", src: "/backgrounds/mountains.webp" },
+    { tone: "sea", src: "/backgrounds/sea.webp" },
+    { tone: "night", src: "/backgrounds/night.webp" },
+    { tone: "islamic", src: "/backgrounds/islamic.webp" },
+    { tone: "gradient", src: "/backgrounds/gradient.webp" },
+    { tone: "world", src: "/backgrounds/world.webp" },
+    { tone: "city", src: "/backgrounds/city.webp" },
+    { tone: "landmark", src: "/backgrounds/landmark.webp" }
   ];
   const SHOP_BG_KEY = "khadamati.khBackground";
   const SHOP_BG_MANUAL_KEY = "khadamati.khBackgroundManual";
@@ -386,6 +386,21 @@
   let shopSkyIndex = 0;
   let shopSkyLayers = [];
   let shopSkyInitialised = false;
+  let shopSwapToken = 0;
+  const shopImageCache = new Set();
+  function preloadShopScene(scene, callback) {
+    if (!scene || !scene.src) { if (callback) callback(); return; }
+    if (shopImageCache.has(scene.src)) { if (callback) callback(); return; }
+    const image = new Image();
+    image.decoding = "async";
+    let done = false;
+    const finish = function () { if (done) return; done = true; shopImageCache.add(scene.src); if (callback) callback(); };
+    image.onload = finish;
+    image.onerror = finish;
+    image.src = scene.src;
+    if (image.complete) finish();
+    window.setTimeout(finish, 2500);
+  }
   function shopSceneFor(id) {
     const key = String(id || "").trim();
     return SHOP_SCENES.find(function (scene) { return scene.tone === key; }) || SHOP_SCENES[0];
@@ -407,16 +422,23 @@
     if (!shopSkyLayers.length || shopBgStopped() || shopBgManual()) return;
     shopSkyTimer = window.setInterval(function () {
       if (!shopSkyLayers.length || document.hidden || shopBgStopped() || shopBgManual()) return;
+      const active = document.activeElement;
+      if (active && (active.matches("input, textarea, select, [contenteditable=true]") || active.isContentEditable)) return;
       shopSkyIndex = (shopSkyIndex + 1) % SHOP_SCENES.length;
-      const next = shopSkyLayers[1];
-      const current = shopSkyLayers[0];
       const scene = SHOP_SCENES[shopSkyIndex];
-      next.dataset.tone = scene.tone;
-      next.style.backgroundImage = 'url("' + scene.src + '")';
-      next.classList.add("is-active");
-      current.classList.remove("is-active");
-      shopSkyLayers = [next, current];
-    }, 5000);
+      const token = ++shopSwapToken;
+      preloadShopScene(scene, function () {
+        if (token !== shopSwapToken) return;
+        const next = shopSkyLayers[1];
+        const current = shopSkyLayers[0];
+        if (!next || !current) return;
+        next.dataset.tone = scene.tone;
+        next.style.backgroundImage = 'url("' + scene.src + '")';
+        next.classList.add("is-active");
+        current.classList.remove("is-active");
+        shopSkyLayers = [next, current];
+      });
+    }, 12000);
   }
   function syncShopSkyMode() {
     if (!shopSkyLayers.length) return;
@@ -451,7 +473,7 @@
         layer.style.backgroundImage = 'url("' + scene.src + '")';
       });
       shopSkyIndex = 0;
-      SHOP_SCENES.forEach(function (scene) { const img = new Image(); img.src = scene.src; });
+      preloadShopScene(SHOP_SCENES[1]);
       shopSkyInitialised = true;
       syncShopSkyMode();
     } else if (!shopSkyInitialised) {

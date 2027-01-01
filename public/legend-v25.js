@@ -1442,22 +1442,34 @@
     const stopped = api && typeof api.autoStopped === "function" ? api.autoStopped() : false;
     const c = copy();
     $$("[data-kh-bg-pick]").forEach((button) => {
-      button.classList.toggle("is-active", button.getAttribute("data-kh-bg-pick") === current);
+      const active = button.getAttribute("data-kh-bg-pick") === current;
+      if (button.classList.contains("is-active") !== active) button.classList.toggle("is-active", active);
     });
     const autoButton = $("[data-kh-bg-auto]");
     if (autoButton) {
-      autoButton.textContent = cleanLabel(stopped ? c.bgAutoStart : c.bgAutoStop);
-      autoButton.classList.toggle("kh-bg-auto-on", !stopped);
+      const label = cleanLabel(stopped ? c.bgAutoStart : c.bgAutoStop);
+      if (autoButton.textContent !== label) autoButton.textContent = label;
+      if (autoButton.classList.contains("kh-bg-auto-on") === stopped) autoButton.classList.toggle("kh-bg-auto-on", !stopped);
     }
     const status = $("[data-kh-bg-status]");
-    if (status) status.textContent = stopped ? c.bgOff : c.bgOn;
+    if (status) {
+      const text = stopped ? c.bgOff : c.bgOn;
+      if (status.textContent !== text) status.textContent = text;
+    }
     const pillName = $("[data-kh-bg-name]");
-    if (pillName) pillName.textContent = backgroundLabel(current);
+    if (pillName) {
+      const text = backgroundLabel(current);
+      if (pillName.textContent !== text) pillName.textContent = text;
+    }
     const mini = $("[data-kh-bg-auto-mini]");
     if (mini) {
-      mini.innerHTML = stopped ? ICON.play : ICON.pause;
-      mini.setAttribute("aria-label", stopped ? c.bgAutoStart : c.bgAutoStop);
-      mini.title = stopped ? c.bgAutoStart : c.bgAutoStop;
+      const state = stopped ? "off" : "on";
+      if (mini.dataset.state !== state) {
+        mini.dataset.state = state;
+        mini.innerHTML = stopped ? ICON.play : ICON.pause;
+        mini.setAttribute("aria-label", stopped ? c.bgAutoStart : c.bgAutoStop);
+        mini.title = stopped ? c.bgAutoStart : c.bgAutoStop;
+      }
     }
   }
 

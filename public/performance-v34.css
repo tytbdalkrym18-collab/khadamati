@@ -1,0 +1,94 @@
+/* Stable, composited background layer and lightweight mobile cards. */
+#khadamati-bg-a,
+#khadamati-bg-b {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+  background-color: #F8FAFC !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  filter: none !important;
+  opacity: 0;
+  transition: opacity .9s ease !important;
+  will-change: opacity;
+  contain: strict;
+  transform: translateZ(0);
+}
+
+#khadamati-bg-a { opacity: 1; }
+
+#khadamati-bg-a::before,
+#khadamati-bg-b::before {
+  animation: none !important;
+  transform: none !important;
+  opacity: .34 !important;
+}
+
+#khadamati-bg-a::after,
+#khadamati-bg-b::after {
+  background: linear-gradient(180deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,.28) 48%, rgba(255,255,255,.52) 100%) !important;
+}
+
+#root,
+.app-shell {
+  position: relative;
+  z-index: 1;
+}
+
+main {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+#khadamati-home-assistants {
+  position: relative;
+  z-index: 2;
+  contain: layout style;
+}
+
+@media (max-width: 768px) {
+  #khadamati-bg-a,
+  #khadamati-bg-b {
+    transition-duration: .75s !important;
+  }
+
+  #khadamati-home-assistants a.k-assistant-card,
+  #khadamati-home-assistants .k-assistant-card {
+    box-shadow: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+
+  #khadamati-home-assistants,
+  #khadamati-home-assistants .k-service,
+  #khadamati-home-assistants .k-lessons,
+  #khadamati-home-assistants .k-assistant-icon {
+    box-shadow: none !important;
+  }
+
+  main .worker-card,
+  main .card,
+  main .k-card,
+  main .service-card,
+  main .booking-card,
+  main .kh-live-card,
+  #khadamati-ask .kh-welcome,
+  #khadamati-ask .kh-ask,
+  #khadamati-live-workers,
+  .topbar,
+  .bottom-nav {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #khadamati-bg-a,
+  #khadamati-bg-b {
+    transition: none !important;
+  }
+}

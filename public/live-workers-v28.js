@@ -119,8 +119,8 @@
       '<div class="kh-live-grid">' + list.map(function (worker) { return card(worker, copy); }).join("") + '</div>';
     var assistants = document.getElementById("khadamati-home-assistants");
     var ask = document.getElementById("khadamati-ask");
-    if (assistants && assistants.parentNode) assistants.insertAdjacentElement("afterend", section);
-    else if (ask && ask.parentNode) ask.insertAdjacentElement("afterend", section);
+    if (ask && ask.parentNode) ask.insertAdjacentElement("afterend", section);
+    else if (assistants && assistants.parentNode) assistants.insertAdjacentElement("afterend", section);
     else main.prepend(section);
   }
 
@@ -148,10 +148,14 @@
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden) refresh();
     });
-    new MutationObserver(function () {
-      window.clearTimeout(mutationTimer);
-      mutationTimer = window.setTimeout(refresh, 650);
-    }).observe(document.body, { childList: true, subtree: true });
+    var main = document.querySelector("main");
+    if (main) {
+      new MutationObserver(function () {
+        if (document.getElementById("khadamati-live-workers")) return;
+        window.clearTimeout(mutationTimer);
+        mutationTimer = window.setTimeout(refresh, 1200);
+      }).observe(main, { childList: true });
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

@@ -7,13 +7,13 @@
   filter: saturate(1.04) contrast(1.02) !important;
 }
 
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="craftsmen"] { background-image: url("/backgrounds/craftsmen.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="shops"] { background-image: url("/backgrounds/shops.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="city"] { background-image: url("/backgrounds/city.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="world"] { background-image: url("/backgrounds/world.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="study"] { background-image: url("/backgrounds/study.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="time"] { background-image: url("/backgrounds/time.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="protection"] { background-image: url("/backgrounds/protection.jpg") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="craftsmen"] { background-image: url("/backgrounds/craftsmen.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="shops"] { background-image: url("/backgrounds/shops.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="city"] { background-image: url("/backgrounds/city.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="world"] { background-image: url("/backgrounds/world.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="study"] { background-image: url("/backgrounds/study.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="time"] { background-image: url("/backgrounds/time.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="protection"] { background-image: url("/backgrounds/protection.webp") !important; }
 
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="craftsmen"]::after,
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="shops"]::after,
@@ -112,19 +112,19 @@ main .booking-card,
 
 /* Scene thumbnails in both background pickers. */
 .k-bg-swatch[data-scene="craftsmen"],
-.kh-bg-swatch[data-scene="craftsmen"] { background-image: url("/backgrounds/craftsmen.jpg") !important; background-size: cover !important; background-position: center !important; }
+.kh-bg-swatch[data-scene="craftsmen"] { background-image: url("/backgrounds/craftsmen.webp") !important; background-size: cover !important; background-position: center !important; }
 .k-bg-swatch[data-scene="shops"],
-.kh-bg-swatch[data-scene="shops"] { background-image: url("/backgrounds/shops.jpg") !important; background-size: cover !important; background-position: center !important; }
+.kh-bg-swatch[data-scene="shops"] { background-image: url("/backgrounds/shops.webp") !important; background-size: cover !important; background-position: center !important; }
 .k-bg-swatch[data-scene="city"],
-.kh-bg-swatch[data-scene="city"] { background-image: url("/backgrounds/city.jpg") !important; background-size: cover !important; background-position: center !important; }
+.kh-bg-swatch[data-scene="city"] { background-image: url("/backgrounds/city.webp") !important; background-size: cover !important; background-position: center !important; }
 .k-bg-swatch[data-scene="world"],
-.kh-bg-swatch[data-scene="world"] { background-image: url("/backgrounds/world.jpg") !important; background-size: cover !important; background-position: center !important; }
+.kh-bg-swatch[data-scene="world"] { background-image: url("/backgrounds/world.webp") !important; background-size: cover !important; background-position: center !important; }
 .k-bg-swatch[data-scene="study"],
-.kh-bg-swatch[data-scene="study"] { background-image: url("/backgrounds/study.jpg") !important; background-size: cover !important; background-position: center !important; }
+.kh-bg-swatch[data-scene="study"] { background-image: url("/backgrounds/study.webp") !important; background-size: cover !important; background-position: center !important; }
 .k-bg-swatch[data-scene="time"],
-.kh-bg-swatch[data-scene="time"] { background-image: url("/backgrounds/time.jpg") !important; background-size: cover !important; background-position: center !important; }
+.kh-bg-swatch[data-scene="time"] { background-image: url("/backgrounds/time.webp") !important; background-size: cover !important; background-position: center !important; }
 .k-bg-swatch[data-scene="protection"],
-.kh-bg-swatch[data-scene="protection"] { background-image: url("/backgrounds/protection.jpg") !important; background-size: cover !important; background-position: center !important; }
+.kh-bg-swatch[data-scene="protection"] { background-image: url("/backgrounds/protection.webp") !important; background-size: cover !important; background-position: center !important; }
 
 /* Splash: same logo + app name over changing scenes. Removed after load. */
 #khadamati-splash {
@@ -149,10 +149,10 @@ main .booking-card,
   animation: kh-splash-cycle 5.6s ease-in-out infinite;
   will-change: opacity;
 }
-.kh-splash-scene.s1 { background-image: url("/backgrounds/craftsmen.jpg"); animation-delay: 0s; }
-.kh-splash-scene.s2 { background-image: url("/backgrounds/shops.jpg"); animation-delay: 1.4s; }
-.kh-splash-scene.s3 { background-image: url("/backgrounds/city.jpg"); animation-delay: 2.8s; }
-.kh-splash-scene.s4 { background-image: url("/backgrounds/world.jpg"); animation-delay: 4.2s; }
+.kh-splash-scene.s1 { background-image: url("/backgrounds/craftsmen.webp"); animation-delay: 0s; }
+.kh-splash-scene.s2 { background-image: url("/backgrounds/shops.webp"); animation-delay: 1.4s; }
+.kh-splash-scene.s3 { background-image: url("/backgrounds/city.webp"); animation-delay: 2.8s; }
+.kh-splash-scene.s4 { background-image: url("/backgrounds/world.webp"); animation-delay: 4.2s; }
 @keyframes kh-splash-cycle {
   0% { opacity: 0; }
   4%, 24% { opacity: 1; }
@@ -221,16 +221,16 @@ body.kh-sheet-open #kh-audio-error {
 }
 
 /* Real profession and place scenes (free, built into the app). */
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="plumber"] { background-image: url("/backgrounds/plumber.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="electrician"] { background-image: url("/backgrounds/electrician.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="carpenter"] { background-image: url("/backgrounds/carpenter.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="painter"] { background-image: url("/backgrounds/painter.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="mechanic"] { background-image: url("/backgrounds/mechanic.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="pastry"] { background-image: url("/backgrounds/pastry.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="market"] { background-image: url("/backgrounds/market.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="street"] { background-image: url("/backgrounds/street.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="home"] { background-image: url("/backgrounds/home.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="landmark"] { background-image: url("/backgrounds/landmark.jpg") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="plumber"] { background-image: url("/backgrounds/plumber.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="electrician"] { background-image: url("/backgrounds/electrician.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="carpenter"] { background-image: url("/backgrounds/carpenter.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="painter"] { background-image: url("/backgrounds/painter.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="mechanic"] { background-image: url("/backgrounds/mechanic.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="pastry"] { background-image: url("/backgrounds/pastry.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="market"] { background-image: url("/backgrounds/market.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="street"] { background-image: url("/backgrounds/street.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="home"] { background-image: url("/backgrounds/home.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="landmark"] { background-image: url("/backgrounds/landmark.webp") !important; }
 
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="plumber"]::after,
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="electrician"]::after,
@@ -260,28 +260,28 @@ body.kh-sheet-open #kh-audio-error {
   #khadamati-bg-a, #khadamati-bg-b { animation: none; transform: none; }
 }
 
-.k-bg-swatch[data-scene="plumber"], .kh-bg-swatch[data-scene="plumber"] { background-image: url("/backgrounds/plumber.jpg") !important; background-size: cover !important; background-position: center !important; }
-.k-bg-swatch[data-scene="electrician"], .kh-bg-swatch[data-scene="electrician"] { background-image: url("/backgrounds/electrician.jpg") !important; background-size: cover !important; background-position: center !important; }
-.k-bg-swatch[data-scene="carpenter"], .kh-bg-swatch[data-scene="carpenter"] { background-image: url("/backgrounds/carpenter.jpg") !important; background-size: cover !important; background-position: center !important; }
-.k-bg-swatch[data-scene="painter"], .kh-bg-swatch[data-scene="painter"] { background-image: url("/backgrounds/painter.jpg") !important; background-size: cover !important; background-position: center !important; }
-.k-bg-swatch[data-scene="mechanic"], .kh-bg-swatch[data-scene="mechanic"] { background-image: url("/backgrounds/mechanic.jpg") !important; background-size: cover !important; background-position: center !important; }
-.k-bg-swatch[data-scene="pastry"], .kh-bg-swatch[data-scene="pastry"] { background-image: url("/backgrounds/pastry.jpg") !important; background-size: cover !important; background-position: center !important; }
-.k-bg-swatch[data-scene="market"], .kh-bg-swatch[data-scene="market"] { background-image: url("/backgrounds/market.jpg") !important; background-size: cover !important; background-position: center !important; }
-.k-bg-swatch[data-scene="street"], .kh-bg-swatch[data-scene="street"] { background-image: url("/backgrounds/street.jpg") !important; background-size: cover !important; background-position: center !important; }
-.k-bg-swatch[data-scene="home"], .kh-bg-swatch[data-scene="home"] { background-image: url("/backgrounds/home.jpg") !important; background-size: cover !important; background-position: center !important; }
-.k-bg-swatch[data-scene="landmark"], .kh-bg-swatch[data-scene="landmark"] { background-image: url("/backgrounds/landmark.jpg") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="plumber"], .kh-bg-swatch[data-scene="plumber"] { background-image: url("/backgrounds/plumber.webp") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="electrician"], .kh-bg-swatch[data-scene="electrician"] { background-image: url("/backgrounds/electrician.webp") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="carpenter"], .kh-bg-swatch[data-scene="carpenter"] { background-image: url("/backgrounds/carpenter.webp") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="painter"], .kh-bg-swatch[data-scene="painter"] { background-image: url("/backgrounds/painter.webp") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="mechanic"], .kh-bg-swatch[data-scene="mechanic"] { background-image: url("/backgrounds/mechanic.webp") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="pastry"], .kh-bg-swatch[data-scene="pastry"] { background-image: url("/backgrounds/pastry.webp") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="market"], .kh-bg-swatch[data-scene="market"] { background-image: url("/backgrounds/market.webp") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="street"], .kh-bg-swatch[data-scene="street"] { background-image: url("/backgrounds/street.webp") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="home"], .kh-bg-swatch[data-scene="home"] { background-image: url("/backgrounds/home.webp") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="landmark"], .kh-bg-swatch[data-scene="landmark"] { background-image: url("/backgrounds/landmark.webp") !important; background-size: cover !important; background-position: center !important; }
 
 /* Country scenes reuse the strongest local photographs so the rotation never
    lands on an empty layer, and every scene keeps the same readable overlay. */
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="morocco"] { background-image: url("/backgrounds/market.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="tunisia"] { background-image: url("/backgrounds/street.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="egypt"] { background-image: url("/backgrounds/landmark.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="saudi"] { background-image: url("/backgrounds/city.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="turkey"] { background-image: url("/backgrounds/landmark.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="france"] { background-image: url("/backgrounds/world.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="usa"] { background-image: url("/backgrounds/city.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="qatar"] { background-image: url("/backgrounds/city.jpg") !important; }
-:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="uae"] { background-image: url("/backgrounds/landmark.jpg") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="morocco"] { background-image: url("/backgrounds/market.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="tunisia"] { background-image: url("/backgrounds/street.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="egypt"] { background-image: url("/backgrounds/landmark.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="saudi"] { background-image: url("/backgrounds/city.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="turkey"] { background-image: url("/backgrounds/landmark.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="france"] { background-image: url("/backgrounds/world.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="usa"] { background-image: url("/backgrounds/city.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="qatar"] { background-image: url("/backgrounds/city.webp") !important; }
+:is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="uae"] { background-image: url("/backgrounds/landmark.webp") !important; }
 
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="morocco"]::after,
 :is(#khadamati-bg-a,#khadamati-bg-b)[data-kh-bg="tunisia"]::after,
@@ -295,12 +295,12 @@ body.kh-sheet-open #kh-audio-error {
   background: linear-gradient(180deg, rgba(2,6,23,.34) 0%, rgba(2,6,23,.09) 40%, rgba(2,6,23,.38) 100%) !important;
 }
 
-.k-bg-swatch[data-scene="morocco"], .kh-bg-swatch[data-scene="morocco"] { background-image: url("/backgrounds/market.jpg") !important; background-size: cover !important; background-position: center !important; }
-.k-bg-swatch[data-scene="tunisia"], .kh-bg-swatch[data-scene="tunisia"] { background-image: url("/backgrounds/street.jpg") !important; background-size: cover !important; background-position: center !important; }
-.k-bg-swatch[data-scene="egypt"], .kh-bg-swatch[data-scene="egypt"] { background-image: url("/backgrounds/landmark.jpg") !important; background-size: cover !important; background-position: center !important; }
-.k-bg-swatch[data-scene="saudi"], .kh-bg-swatch[data-scene="saudi"] { background-image: url("/backgrounds/city.jpg") !important; background-size: cover !important; background-position: center !important; }
-.k-bg-swatch[data-scene="turkey"], .kh-bg-swatch[data-scene="turkey"] { background-image: url("/backgrounds/landmark.jpg") !important; background-size: cover !important; background-position: center !important; }
-.k-bg-swatch[data-scene="france"], .kh-bg-swatch[data-scene="france"] { background-image: url("/backgrounds/world.jpg") !important; background-size: cover !important; background-position: center !important; }
-.k-bg-swatch[data-scene="usa"], .kh-bg-swatch[data-scene="usa"] { background-image: url("/backgrounds/city.jpg") !important; background-size: cover !important; background-position: center !important; }
-.k-bg-swatch[data-scene="qatar"], .kh-bg-swatch[data-scene="qatar"] { background-image: url("/backgrounds/city.jpg") !important; background-size: cover !important; background-position: center !important; }
-.k-bg-swatch[data-scene="uae"], .kh-bg-swatch[data-scene="uae"] { background-image: url("/backgrounds/landmark.jpg") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="morocco"], .kh-bg-swatch[data-scene="morocco"] { background-image: url("/backgrounds/market.webp") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="tunisia"], .kh-bg-swatch[data-scene="tunisia"] { background-image: url("/backgrounds/street.webp") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="egypt"], .kh-bg-swatch[data-scene="egypt"] { background-image: url("/backgrounds/landmark.webp") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="saudi"], .kh-bg-swatch[data-scene="saudi"] { background-image: url("/backgrounds/city.webp") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="turkey"], .kh-bg-swatch[data-scene="turkey"] { background-image: url("/backgrounds/landmark.webp") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="france"], .kh-bg-swatch[data-scene="france"] { background-image: url("/backgrounds/world.webp") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="usa"], .kh-bg-swatch[data-scene="usa"] { background-image: url("/backgrounds/city.webp") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="qatar"], .kh-bg-swatch[data-scene="qatar"] { background-image: url("/backgrounds/city.webp") !important; background-size: cover !important; background-position: center !important; }
+.k-bg-swatch[data-scene="uae"], .kh-bg-swatch[data-scene="uae"] { background-image: url("/backgrounds/landmark.webp") !important; background-size: cover !important; background-position: center !important; }

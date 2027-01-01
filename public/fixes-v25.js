@@ -214,6 +214,14 @@
   let bgLayerB = null;
   let bgActiveLayer = null;
   let autoBackgroundTimer = null;
+  const BG_CHANGE_MS = 12000;
+  const BG_CROSSFADE_MS = 900;
+  let bgSwapToken = 0;
+  let bgPausedUntil = 0;
+  const bgImageCache = new Map();
+  let bgInteractionBound = false;
+  let refreshInjectedTimer = 0;
+  let refreshInjectedRunning = false;
 
   const NAV_ITEMS = [
     { href: "/", label: "الرئيسية", icon: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/>' },
@@ -572,28 +580,89 @@
     });
   }
 
+  function bgImageUrl(scene) {
+    return `/backgrounds/${String(scene || "")}.webp`;
+  }
+
+  function hasSceneImage(scene) {
+    return Boolean(scene && scene !== "original");
+  }
+
+  function pauseAutoBackground(ms) {
+    bgPausedUntil = Math.max(bgPausedUntil, Date.now() + ms);
+  }
+
+  function isTypingInApp() {
+    const target = document.activeElement;
+    return Boolean(target && (target.matches?.("input, textarea, select, [contenteditable=true]") || target.isContentEditable));
+  }
+
+  function bindBackgroundInteraction() {
+    if (bgInteractionBound) return;
+    bgInteractionBound = true;
+    document.addEventListener("input", () => pauseAutoBackground(12000), true);
+    document.addEventListener("keydown", () => pauseAutoBackground(8000), true);
+    document.addEventListener("focusin", (event) => {
+      if (event.target?.matches?.("input, textarea, select, [contenteditable=true]")) pauseAutoBackground(12000);
+    }, true);
+    document.addEventListener("pointerdown", () => pauseAutoBackground(5000), true);
+    window.addEventListener("scroll", () => pauseAutoBackground(3500), { passive: true });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) pauseAutoBackground(600);
+    });
+  }
+
+  function preloadBackgroundImage(scene, callback) {
+    if (!hasSceneImage(scene)) {
+      if (callback) callback();
+      return;
+    }
+    const url = bgImageUrl(scene);
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      if (callback) callback();
+    };
+    const cached = bgImageCache.get(url);
+    if (cached) {
+      if (cached.complete) finish();
+      else {
+        cached.addEventListener("load", finish, { once: true });
+        cached.addEventListener("error", finish, { once: true });
+      }
+      return;
+    }
+    const image = new Image();
+    image.decoding = "async";
+    try { image.fetchPriority = "low"; } catch { /* older browser */ }
+    bgImageCache.set(url, image);
+    image.addEventListener("load", finish, { once: true });
+    image.addEventListener("error", finish, { once: true });
+    image.src = url;
+    if (image.complete) finish();
+    setTimeout(finish, 3000);
+  }
+
   function startAutoBackground() {
     clearInterval(autoBackgroundTimer);
     autoBackgroundTimer = null;
     if (autoStopped()) return;
     setAutoStopped(false);
+    bindBackgroundInteraction();
     preloadBackgroundScenes();
     autoBackgroundTimer = setInterval(() => {
-      if (document.hidden || autoStopped()) return;
+      if (document.hidden || autoStopped() || Date.now() < bgPausedUntil || isTypingInApp()) return;
       const current = document.body.dataset.khBg || "original";
       applyBackground(nextScene(current, location.pathname), { persist: false });
-    }, 5000);
+    }, BG_CHANGE_MS);
   }
 
-  let scenesPreloaded = false;
   function preloadBackgroundScenes() {
-    if (scenesPreloaded) return;
-    scenesPreloaded = true;
-    ["craftsmen", "shops", "market", "city", "street", "home", "landmark", "world", "night", "sea", "mountains", "desert", "algeria", "islamic", "pastry", "plumber", "electrician", "carpenter", "painter", "mechanic", "study", "time", "protection", "gradient"].forEach((scene) => {
-      const image = new Image();
-      image.decoding = "async";
-      image.src = `/backgrounds/${scene}.jpg`;
-    });
+    const country = readRegion().countryCode || "DZ";
+    const current = document.body.dataset.khBg || primaryScene(location.pathname, country);
+    preloadBackgroundImage(current);
+    preloadBackgroundImage(nextScene(current, location.pathname));
   }
 
   function stopAutoBackground() {
@@ -610,28 +679,8 @@
     document.dispatchEvent(new CustomEvent("khadamati:backgroundchange", { detail: { id: document.body.dataset.khBg, auto: true } }));
   }
 
-  function injectHomeAssistants() {
-    const existing = document.getElementById("khadamati-home-assistants");
-    if (location.pathname !== "/") {
-      existing?.remove();
-      return;
-    }
-    const main = document.querySelector("main");
-    if (!main) return;
-    if (existing && existing.dataset.lang === lang()) {
-      const ask = document.getElementById("khadamati-ask");
-      if (ask && ask.parentElement === main) {
-        if (ask.nextElementSibling !== existing) ask.insertAdjacentElement("afterend", existing);
-      } else if (main.firstElementChild !== existing) main.prepend(existing);
-      return;
-    }
-    existing?.remove();
-    const copy = ASSISTANT_COPY[lang()] || ASSISTANT_COPY.ar;
-    const section = document.createElement("section");
-    section.id = "khadamati-home-assistants";
-    section.dataset.lang = lang();
-    section.setAttribute("aria-label", copy.eyebrow);
-    section.innerHTML = `
+  function homeAssistantMarkup(copy) {
+    return `
       <div class="k-assist-head"><h2>${copy.title}</h2><span class="k-assist-note">${copy.eyebrow}</span></div>
       <div class="k-assist-grid">
         <a class="k-assistant-card k-service" href="/support" aria-label="${copy.service}">
@@ -643,8 +692,42 @@
           <span><strong>${copy.lessons}</strong><small>${copy.lessonsSub}</small></span>
         </a>
       </div>`;
+  }
+
+  function injectHomeAssistants() {
+    const existing = document.getElementById("khadamati-home-assistants");
+    if (location.pathname !== "/") {
+      existing?.remove();
+      return;
+    }
+    const main = document.querySelector("main");
+    if (!main) return;
+    if (existing) {
+      if (!main.contains(existing)) {
+        const ask = document.getElementById("khadamati-ask");
+        const askButton = ask && ask.querySelector(".kh-ask");
+        if (askButton && ask.parentElement === main) askButton.insertAdjacentElement("afterend", existing);
+        else if (ask && ask.parentElement === main) ask.insertAdjacentElement("afterend", existing);
+        else main.prepend(existing);
+      }
+      if (existing.dataset.lang !== lang()) {
+        const copy = ASSISTANT_COPY[lang()] || ASSISTANT_COPY.ar;
+        existing.dataset.lang = lang();
+        existing.setAttribute("aria-label", copy.eyebrow);
+        existing.innerHTML = homeAssistantMarkup(copy);
+      }
+      return;
+    }
+    const copy = ASSISTANT_COPY[lang()] || ASSISTANT_COPY.ar;
+    const section = document.createElement("section");
+    section.id = "khadamati-home-assistants";
+    section.dataset.lang = lang();
+    section.setAttribute("aria-label", copy.eyebrow);
+    section.innerHTML = homeAssistantMarkup(copy);
     const ask = document.getElementById("khadamati-ask");
-    if (ask && ask.parentElement === main) ask.insertAdjacentElement("afterend", section);
+    const askButton = ask && ask.querySelector(".kh-ask");
+    if (askButton && ask.parentElement === main) askButton.insertAdjacentElement("afterend", section);
+    else if (ask && ask.parentElement === main) ask.insertAdjacentElement("afterend", section);
     else main.prepend(section);
   }
 
@@ -674,20 +757,31 @@
     }
     if (!BG_ORDER.includes(chosen)) chosen = primaryScene(location.pathname, readRegion().countryCode || "DZ");
     ensureBgLayers();
+    const previous = bgActiveLayer;
+    const same = Boolean(previous && previous.dataset.khBg === chosen && previous.style.opacity !== "0");
     document.body.dataset.khBg = chosen;
     document.documentElement.dataset.khBg = chosen;
-    if (bgActiveLayer && bgActiveLayer.dataset.khBg !== chosen) {
-      const next = bgActiveLayer === bgLayerA ? bgLayerB : bgLayerA;
-      next.dataset.khBg = chosen;
-      next.style.opacity = "1";
-      bgActiveLayer.style.opacity = "0";
-      bgActiveLayer = next;
-    } else if (!bgActiveLayer) {
-      bgActiveLayer = bgLayerA;
-      bgLayerA.dataset.khBg = chosen;
-      bgLayerA.style.opacity = "1";
-      bgLayerB.style.opacity = "0";
+
+    if (previous && !previous.dataset.khBg) {
+      previous.dataset.khBg = chosen;
+      previous.style.opacity = "1";
+      bgActiveLayer = previous;
+      if (options.persist) {
+        try {
+          localStorage.setItem(BG_KEY, chosen);
+          localStorage.setItem(BG_MANUAL_KEY, "1");
+        } catch { /* storage unavailable */ }
+        clearInterval(autoBackgroundTimer);
+        autoBackgroundTimer = null;
+        setAutoStopped(true);
+      }
+      document.querySelectorAll("button[data-kh-bg]").forEach((button) => {
+        button.classList.toggle("is-active", button.getAttribute("data-kh-bg") === chosen);
+      });
+      document.dispatchEvent(new CustomEvent("khadamati:backgroundchange", { detail: { id: chosen, auto: !hasManualBackground() && !autoStopped() } }));
+      return;
     }
+
     if (options.persist) {
       try {
         localStorage.setItem(BG_KEY, chosen);
@@ -697,10 +791,32 @@
       autoBackgroundTimer = null;
       setAutoStopped(true);
     }
-    document.querySelectorAll("button[data-kh-bg]").forEach((button) => {
-      button.classList.toggle("is-active", button.getAttribute("data-kh-bg") === chosen);
-    });
-    document.dispatchEvent(new CustomEvent("khadamati:backgroundchange", { detail: { id: chosen, auto: !hasManualBackground() && !autoStopped() } }));
+
+    const updateButtons = () => {
+      document.querySelectorAll("button[data-kh-bg]").forEach((button) => {
+        button.classList.toggle("is-active", button.getAttribute("data-kh-bg") === chosen);
+      });
+      document.dispatchEvent(new CustomEvent("khadamati:backgroundchange", { detail: { id: chosen, auto: !hasManualBackground() && !autoStopped() } }));
+    };
+
+    if (same) {
+      updateButtons();
+      return;
+    }
+
+    const token = ++bgSwapToken;
+    const target = previous === bgLayerA ? bgLayerB : bgLayerA;
+    const swap = () => {
+      if (token !== bgSwapToken) return;
+      target.dataset.khBg = chosen;
+      target.style.opacity = "1";
+      if (previous) previous.style.opacity = "0";
+      bgActiveLayer = target;
+      updateButtons();
+    };
+
+    if (hasSceneImage(chosen)) preloadBackgroundImage(chosen, swap);
+    else swap();
   }
 
   function resetBackground() {
@@ -920,27 +1036,41 @@
   }
 
   function refreshInjected() {
-    removePublicAdminEntry();
-    markMobileMenu();
-    decorateBrand();
-    injectAccountTools();
-    injectAssistantVoiceControls();
-    injectBottomNav();
-    injectHomeAssistants();
-    injectSignupHeading();
-    syncRegionSummary();
-    syncProfileBrand();
-    stripPageEmoji();
-    syncPageBackground();
-    optimizeImages();
+    if (refreshInjectedRunning) return;
+    refreshInjectedRunning = true;
+    try {
+      removePublicAdminEntry();
+      markMobileMenu();
+      decorateBrand();
+      injectAccountTools();
+      injectAssistantVoiceControls();
+      injectBottomNav();
+      injectHomeAssistants();
+      injectSignupHeading();
+      syncRegionSummary();
+      syncProfileBrand();
+      stripPageEmoji();
+      syncPageBackground();
+      optimizeImages();
+    } finally {
+      refreshInjectedRunning = false;
+    }
+  }
+
+  function scheduleRefreshInjected() {
+    if (refreshInjectedTimer) return;
+    refreshInjectedTimer = setTimeout(() => {
+      refreshInjectedTimer = 0;
+      refreshInjected();
+    }, 300);
   }
 
   function armAccountTools() {
     refreshInjected();
-    const observer = new MutationObserver(refreshInjected);
+    const observer = new MutationObserver(scheduleRefreshInjected);
     observer.observe(document.body, { childList: true, subtree: true });
-    new MutationObserver(refreshInjected).observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "dir"] });
-    window.addEventListener("popstate", refreshInjected);
+    new MutationObserver(scheduleRefreshInjected).observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "dir"] });
+    window.addEventListener("popstate", scheduleRefreshInjected);
   }
 
   function isAiRequest(input) {
@@ -1327,7 +1457,7 @@
     syncRegionSummary();
     syncProfileBrand();
     stripPageEmoji();
-    setInterval(() => { syncCountryBackground(); syncRegionButton(); refreshInjected(); stripPageEmoji(); hideStray404(); fixRouteTitles(); reminderPanel(); }, 1200);
+    setInterval(() => { syncCountryBackground(); syncRegionButton(); refreshInjected(); hideStray404(); fixRouteTitles(); reminderPanel(); }, 4000);
   }
 
   if (document.readyState === "loading") {

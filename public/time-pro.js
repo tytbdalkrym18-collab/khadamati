@@ -28,14 +28,14 @@
     { id: "siren", name: "إنذار قوي", icon: "🚨", notes: [740, 990, 740, 990, 740, 990] },
   ];
   const TIME_SKY = [
-    { id: "sunrise", image: "/backgrounds/desert.jpg", tone: "sunrise" },
-    { id: "morning", image: "/backgrounds/city.jpg", tone: "morning" },
-    { id: "work", image: "/backgrounds/craftsmen.jpg", tone: "work" },
-    { id: "study", image: "/backgrounds/study.jpg", tone: "study" },
-    { id: "sunset", image: "/backgrounds/sea.jpg", tone: "sunset" },
-    { id: "night", image: "/backgrounds/night.jpg", tone: "night" },
-    { id: "nature", image: "/backgrounds/mountains.jpg", tone: "nature" },
-    { id: "world", image: "/backgrounds/world.jpg", tone: "world" },
+    { id: "sunrise", image: "/backgrounds/desert.webp", tone: "sunrise" },
+    { id: "morning", image: "/backgrounds/city.webp", tone: "morning" },
+    { id: "work", image: "/backgrounds/craftsmen.webp", tone: "work" },
+    { id: "study", image: "/backgrounds/study.webp", tone: "study" },
+    { id: "sunset", image: "/backgrounds/sea.webp", tone: "sunset" },
+    { id: "night", image: "/backgrounds/night.webp", tone: "night" },
+    { id: "nature", image: "/backgrounds/mountains.webp", tone: "nature" },
+    { id: "world", image: "/backgrounds/world.webp", tone: "world" },
   ];
 
   let plan = [];

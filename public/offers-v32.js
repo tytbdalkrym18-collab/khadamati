@@ -21,7 +21,7 @@
   function placeOffers(main, section) {
     if (!main || !section) return;
     var ask = document.getElementById("khadamati-ask");
-    if (window.innerHeight < 780 && ask && ask.parentElement === main) {
+    if (ask && ask.parentElement === main) {
       if (ask.nextElementSibling !== section) ask.insertAdjacentElement("afterend", section);
       return;
     }
